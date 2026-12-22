@@ -22,6 +22,10 @@ def require(condition, message):
     [
         ("independent", 15, "e82b92b2df2fd13f61b42fc0a70ff2d0c2f898db1572ab701020ccf56b01cc3e"),
         ("validation", 22, "da788a71b1d3755d2a306991623b96a47b2d0e89969a0b7cde3a2d00d8040f39"),
+        ("lease_holdout", 16, "d7fdd9b27b865adca48dd9584d27b8ade7e572ec77e636a0b88ea3177abd4295"),
+        ("lease_validation", 20, "c57b5133ba37433fbe6e02b081530e1d30725f44ea1b665763bd051b866f5ed6"),
+        ("lease_acceptance", 24, "f44f9c27afc3869516257595bd3b900f9bfb4bfb9256253c8dca4acd261c3228"),
+        ("lease_unseen", 32, "46ea0684f52ecc563fc84d26b17c5281028cc5534b472f6b3454a8a322089ee4"),
     ],
 )
 def test_independent_integrity(split, size, digest_expected):
@@ -33,6 +37,12 @@ def test_independent_integrity(split, size, digest_expected):
     require(len({r["id"] for r in rows}) == len(rows), "duplicate case IDs")
     fingerprints = set()
     domains = {"acceptance", "payment", "liability", "ip"}
+    if split.startswith("lease_"):
+        domains = {"rent", "deposit", "lease_liability", "housing", "privacy", "lease_term"}
+        require(
+            all(r["contract_type"] == "lease" and r["perspective"] == "tenant" for r in rows),
+            "invalid lease profile",
+        )
     for row in rows:
         paragraphs = row["paragraphs"]
         require(
@@ -61,6 +71,13 @@ def test_independent_integrity(split, size, digest_expected):
             not fingerprints.intersection(r["fingerprint"] for r in run.load_split("independent")),
             "second independent sample overlaps first sample",
         )
+    if split.startswith("lease_"):
+        for other in run.SEALED:
+            if other.startswith("lease_") and other != split:
+                require(
+                    not fingerprints.intersection(r["fingerprint"] for r in run.load_split(other)),
+                    "lease contracts overlap between samples",
+                )
 
 
 def test_split_loader_preserves_legacy_and_requires_model_permission():

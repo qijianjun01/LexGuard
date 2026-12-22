@@ -46,7 +46,19 @@ Future<void> _runSample(LexApi api, String filename) async {
   String? id;
   try {
     final bytes = await File('../docs/samples/$filename').readAsBytes();
-    final created = await api.upload(Uint8List.fromList(bytes), mode: 'rules');
+    final doc = Uint8List.fromList(bytes);
+    final detected = await api.detectContract(doc, mode: 'rules');
+    final lease = filename == '模拟住宅租赁合同.docx';
+    final expectedType = lease ? 'lease' : 'software';
+    if (detected['contract_type'] != expectedType) {
+      throw StateError('Unexpected contract type');
+    }
+    final created = await api.upload(
+      doc,
+      mode: 'rules',
+      contractType: expectedType,
+      perspective: lease ? 'tenant' : 'developer',
+    );
     id = created['id'] as String;
     stdout.writeln('$filename: uploaded');
 
@@ -54,6 +66,21 @@ Future<void> _runSample(LexApi api, String filename) async {
     stdout.writeln('$filename: reached review');
     final findings = current['findings'];
     if (findings is! List) throw StateError('Review findings missing');
+    if (lease) {
+      final rent = (await api.obligations(id))
+          .where((x) => x['domain'] == 'rent');
+      if (rent.length != 12 ||
+          findings.length != 2 ||
+          !findings.every(
+            (f) => f['domain'] == 'lease_liability' && f['verified'] == true,
+          ) ||
+          !findings.any((f) => f['reason'].toString().contains('6,400'))) {
+        throw StateError('Unexpected lease review or rent schedule');
+      }
+      stdout.writeln(
+        'Tenant perspective, 2 verified findings and 12 installments passed',
+      );
+    }
     for (final finding in findings) {
       if (finding is! Map || finding['id'] is! String) {
         throw StateError('Review finding has no ID');
@@ -94,6 +121,7 @@ Future<void> main() async {
   try {
     await _runSample(api, 'standard.docx');
     await _runSample(api, 'missing.docx');
+    await _runSample(api, '模拟住宅租赁合同.docx');
     stdout.writeln('HTTPS smoke check passed');
   } finally {
     api.close();

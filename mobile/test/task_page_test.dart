@@ -50,7 +50,14 @@ class FakeApi implements ReviewApi {
   @override
   Future<List<Json>> tasks() async => [value];
   @override
-  Future<Json> upload(Uint8List bytes, {String? mode}) async => value;
+  Future<Json> upload(
+    Uint8List bytes, {
+    String? mode,
+    String? contractType,
+    String? perspective,
+  }) async => value;
+  @override
+  Future<Json> detectContract(Uint8List bytes, {String? mode}) async => {};
   @override
   Future<List<Json>> versions(String id) async => [];
   @override
@@ -442,5 +449,35 @@ void main() {
     await tester.pump();
     expect(find.text('操作记录'), findsOneWidget);
     expect(find.textContaining('决定版本'), findsWidgets);
+  });
+
+  testWidgets('租赁风险没有提取成履约事项时详情页保持为空', (tester) async {
+    final api = FakeApi();
+    api.value = {
+      ...api.value,
+      'contract_type': 'lease',
+      'perspective': 'tenant',
+      'findings': [
+        {
+          'id': 'risk-rent',
+          'severity': 'high',
+          'domain': 'rent',
+          'clause_id': 'c1',
+          'title': '租金违约风险',
+          'verified': true,
+          'issues': [],
+        },
+      ],
+    };
+    await tester.pumpWidget(
+      MaterialApp(
+        home: TaskPage(api: api, id: 't1'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('履约').last);
+    await tester.pumpAndSettle();
+    expect(find.text('租金违约风险'), findsNothing);
+    expect(find.textContaining('不会自动作为日期待办'), findsOneWidget);
   });
 }

@@ -175,6 +175,9 @@ def setup():
 def serve():
     values = read_env()
     env = {**os.environ, **values}
+    # Only the loopback development server can issue simulated codes for .test addresses.
+    if not env.get("LEXGUARD_SMTP_HOST"):
+        env.setdefault("LEXGUARD_DEV_CODES", "1")
     command = [
         sys.executable,
         "-m",

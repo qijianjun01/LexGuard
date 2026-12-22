@@ -9,7 +9,7 @@ from langgraph.checkpoint.postgres import PostgresSaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, interrupt
 
-from . import model, quality, rules
+from . import contracts, lease, model, quality, rules
 from .db import purge_expired
 
 logger = logging.getLogger("lexguard")
@@ -32,8 +32,11 @@ def reset_workflow(conn, task_id):
     conn.execute("DELETE FROM parts WHERE task_id=%s", (task_id,))
 
 
-def build_graph(db, conn, task):
+def build_graph(db, conn, task, *, checkpoint_conn=None):
     tid, cycle, mode = task["id"], task["cycle"], task["mode"]
+    rental = task["contract_type"] == "lease"
+    perspective = task["perspective"]
+    routes = contracts.lease_routes if rental else rules.routes
 
     def progress(step):
         conn.execute("UPDATE tasks SET step=%s WHERE id=%s", (step, tid))
@@ -61,11 +64,12 @@ def build_graph(db, conn, task):
         progress("scanning")
         masked, _ = inputs()
         if mode != "full" and not read_part("rules")[1]:
-            save("rules", {"findings": rules.scan(masked)})
+            findings = lease.scan(masked, perspective) if rental else rules.scan(masked)
+            save("rules", {"findings": findings})
         if mode == "rules":
             branches = []
         elif mode == "dual":
-            branches = list(rules.routes(masked))
+            branches = list(routes(masked))
         else:
             branches = ["all"]
         return {"branches": branches, "cycle": cycle}
@@ -79,7 +83,7 @@ def build_graph(db, conn, task):
             masked, missing = inputs()
             selected = masked
             if name != "all":
-                ids = set(rules.routes(masked)[name])
+                ids = set(routes(masked)[name])
                 selected = [c for c in masked if c["id"] in ids]
             # A completed window is never resubmitted after a partial failure.
             result = model.analyze(
@@ -87,6 +91,7 @@ def build_graph(db, conn, task):
                 name,
                 missing,
                 mode=mode,
+                perspective=perspective,
                 all_clauses=masked,
                 retry_ids=previous["failed_ids"] or None if previous else None,
             )
@@ -102,7 +107,9 @@ def build_graph(db, conn, task):
     def aggregate(state):
         progress("verifying")
         parts = {name: read_part(name)[1] for name in ["rules"] + state["branches"]}
-        report = quality.build_report(db.unpack(task, "document"), parts)
+        document = db.unpack(task, "document")
+        document.update(contract_type=task["contract_type"], perspective=perspective)
+        report = quality.build_report(document, parts)
         conn.execute("UPDATE tasks SET report=%s WHERE id=%s", (db.seal(tid, "report", report), tid))
         return {}
 
@@ -121,7 +128,9 @@ def build_graph(db, conn, task):
     builder.add_node("human", human)
     builder.add_edge("aggregate", "human")
     builder.add_conditional_edges("human", lambda s: END if s["confirmed"] else "scan")
-    return builder.compile(checkpointer=PostgresSaver(conn))
+    return builder.compile(
+        checkpointer=PostgresSaver(checkpoint_conn if checkpoint_conn is not None else conn)
+    )
 
 
 def confirm(db, conn, task):
@@ -155,17 +164,22 @@ def process_one(db):
             if not task:
                 continue
             try:
-                graph = build_graph(db, conn, task)
-                cfg = config(tid)
-                snapshot = graph.get_state(cfg)
-                if snapshot.interrupts:
-                    if snapshot.values["cycle"] < task["cycle"]:
-                        graph.invoke(Command(resume="retry"), cfg, durability="sync")
-                elif snapshot.next:
-                    graph.invoke(None, cfg, durability="sync")
-                else:
-                    graph.invoke({"task_id": str(tid), "cycle": task["cycle"]}, cfg, durability="sync")
-                snapshot = graph.get_state(cfg)
+                # LangGraph writes checkpoints in pipeline mode on a separate
+                # thread. Keep branch queries off that connection.
+                with db.connect() as checkpoint_conn:
+                    graph = build_graph(db, conn, task, checkpoint_conn=checkpoint_conn)
+                    cfg = config(tid)
+                    snapshot = graph.get_state(cfg)
+                    if snapshot.interrupts:
+                        if snapshot.values["cycle"] < task["cycle"]:
+                            graph.invoke(Command(resume="retry"), cfg, durability="sync")
+                    elif snapshot.next:
+                        graph.invoke(None, cfg, durability="sync")
+                    else:
+                        graph.invoke(
+                            {"task_id": str(tid), "cycle": task["cycle"]}, cfg, durability="sync"
+                        )
+                    snapshot = graph.get_state(cfg)
                 if not snapshot.interrupts or snapshot.values["cycle"] != task["cycle"]:
                     raise RuntimeError("checkpoint missing")
                 conn.execute("UPDATE tasks SET status='review',step='review' WHERE id=%s", (tid,))

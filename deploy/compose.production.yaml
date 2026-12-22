@@ -1,0 +1,79 @@
+name: lexguard-production
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: lexguard
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set a long base64url password in deploy/.env}
+      POSTGRES_DB: lexguard
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lexguard -d lexguard"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    networks: [data]
+  api:
+    build: ../backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      LEXGUARD_ENV: production
+      LEXGUARD_DATABASE_URL: postgresql://lexguard:${POSTGRES_PASSWORD}@db:5432/lexguard
+      LEXGUARD_KEY: ${LEXGUARD_KEY:?Set an offline backed-up Fernet key}
+      LEXGUARD_MODEL: ${LEXGUARD_MODEL:-}
+      LEXGUARD_API_KEY: ${LEXGUARD_API_KEY:-}
+      LEXGUARD_BASE_URL: ${LEXGUARD_BASE_URL:-}
+      LEXGUARD_TIMEOUT: ${LEXGUARD_TIMEOUT:-30}
+      LEXGUARD_RETENTION_DAYS: ${LEXGUARD_RETENTION_DAYS:-30}
+      LEXGUARD_SMTP_HOST: ${LEXGUARD_SMTP_HOST:?Configure authenticated SMTP}
+      LEXGUARD_SMTP_PORT: ${LEXGUARD_SMTP_PORT:-465}
+      LEXGUARD_SMTP_USER: ${LEXGUARD_SMTP_USER:?Configure SMTP user}
+      LEXGUARD_SMTP_PASSWORD: ${LEXGUARD_SMTP_PASSWORD:?Configure SMTP password}
+      LEXGUARD_SMTP_FROM: ${LEXGUARD_SMTP_FROM:?Configure verified sender}
+    command:
+      - uvicorn
+      - lexguard.api:app
+      - --host
+      - 0.0.0.0
+      - --port
+      - '8443'
+      - --forwarded-allow-ips=172.30.0.2
+      - --no-access-log
+    expose: ["8443"]
+    networks:
+      data: {}
+      edge:
+        ipv4_address: 172.30.0.3
+  proxy:
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    depends_on: [api]
+    environment:
+      LEXGUARD_DOMAIN: ${LEXGUARD_DOMAIN:?Set the registered public domain}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      edge:
+        ipv4_address: 172.30.0.2
+networks:
+  data:
+    internal: true
+  edge:
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:

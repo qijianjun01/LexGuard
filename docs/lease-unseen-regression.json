@@ -1,0 +1,92 @@
+{
+  "split": "lease_unseen",
+  "mode": "rules",
+  "annotation_status": "pending_human_review",
+  "summary": {
+    "completed": 32,
+    "failed": 0,
+    "timeouts": 0,
+    "service_errors": [],
+    "service_timeout_count": 0,
+    "high_risk": {
+      "tp": 22,
+      "fp": 0,
+      "fn": 3,
+      "precision": {
+        "numerator": 22,
+        "denominator": 22,
+        "rate": 1.0
+      },
+      "recall": {
+        "numerator": 22,
+        "denominator": 25,
+        "rate": 0.88
+      }
+    },
+    "latency_seconds": {
+      "p50": 0.9764538999988872,
+      "p95": 1.5683148999996774
+    },
+    "citation_verified": {
+      "numerator": 14,
+      "denominator": 14,
+      "rate": 1.0
+    },
+    "insufficient_evidence": {
+      "numerator": 9,
+      "denominator": 23,
+      "rate": 0.391304347826087
+    },
+    "tokens": {
+      "input": 0,
+      "output": 0
+    },
+    "estimated_cost": null,
+    "bad_cases": [
+      {
+        "id": "lease-unseen-13",
+        "tp": 1,
+        "fp": 0,
+        "fn": 1,
+        "false_positives": [],
+        "false_negatives": [
+          [
+            "deposit",
+            4
+          ]
+        ],
+        "unmapped": []
+      },
+      {
+        "id": "lease-unseen-19",
+        "tp": 1,
+        "fp": 0,
+        "fn": 1,
+        "false_positives": [],
+        "false_negatives": [
+          [
+            "deposit",
+            4
+          ]
+        ],
+        "unmapped": []
+      },
+      {
+        "id": "lease-unseen-25",
+        "tp": 1,
+        "fp": 0,
+        "fn": 1,
+        "false_positives": [],
+        "false_negatives": [
+          [
+            "deposit",
+            4
+          ]
+        ],
+        "unmapped": []
+      }
+    ],
+    "failures": []
+  },
+  "cleanup_failures": []
+}

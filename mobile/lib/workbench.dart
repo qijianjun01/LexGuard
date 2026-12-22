@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'api.dart';
+import 'domain_labels.dart';
 import 'glass.dart';
 
 const _workInk = Color(0xff102f32);
@@ -184,7 +185,11 @@ class _ContractListPageState extends State<ContractListPage> {
                     ),
                     const SizedBox(height: 5),
                     Text(
-                      '${date(row)}  ·  ${row['mode'] == 'dual' ? '双路审查' : '规则审查'}',
+                      '${date(row)}  ·  ${row['contract_type'] == 'lease'
+                          ? '房屋租赁合同'
+                          : row['contract_type'] == 'software'
+                          ? '软件开发合同'
+                          : '合同类型待确认'}  ·  ${row['mode'] == 'dual' ? '双路审查' : '规则审查'}',
                       style: const TextStyle(color: _workMuted, fontSize: 12),
                     ),
                     const SizedBox(height: 7),
@@ -265,6 +270,7 @@ class ObligationsPage extends StatefulWidget {
 
 class _ObligationsPageState extends State<ObligationsPage> {
   bool loading = false;
+  DateTime calendarMonth = DateTime(DateTime.now().year, DateTime.now().month);
   String? notice;
   List<Json> items = [];
 
@@ -294,34 +300,41 @@ class _ObligationsPageState extends State<ObligationsPage> {
       notice = null;
     });
     try {
-      final values = await Future.wait(
-        widget.rows.take(12).map((row) async {
-          try {
-            final task = await api.task(row['id'] as String);
-            List<Json> saved;
-            try {
-              saved = await api.obligations(row['id'] as String);
-            } catch (_) {
-              saved = [];
-            }
-            if (saved.isEmpty) return _fromTask(task);
-            return saved
-                .map(
-                  (item) => <String, dynamic>{
-                    ...item,
-                    'task_id': task['id'],
-                    'task': task,
-                    'domain': _domain(item['domain']),
-                    'date_label': item['due_date'] ?? '日期待确认',
-                    'done': item['status'] == 'confirmed',
-                  },
-                )
-                .toList();
-          } catch (_) {
-            return <Json>[];
-          }
-        }),
-      );
+      final values = <List<Json>>[];
+      for (var start = 0; start < widget.rows.length; start += 8) {
+        final batch = widget.rows.skip(start).take(8);
+        values.addAll(
+          await Future.wait(
+            batch.map((row) async {
+              try {
+                final task = await api.task(row['id'] as String);
+                List<Json> saved;
+                try {
+                  saved = await api.obligations(row['id'] as String);
+                } catch (_) {
+                  saved = [];
+                }
+                if (saved.isEmpty) return _fromTask(task);
+                return saved
+                    .map(
+                      (item) => <String, dynamic>{
+                        ...item,
+                        'task_id': task['id'],
+                        'task': task,
+                        'domain': _domain(item['domain']),
+                        'date_label':
+                            item['due_date'] ?? _dateRuleText(item) ?? '日期待确认',
+                        'done': item['status'] == 'confirmed',
+                      },
+                    )
+                    .toList();
+              } catch (_) {
+                return <Json>[];
+              }
+            }),
+          ),
+        );
+      }
       if (mounted) {
         setState(() => items = values.expand((item) => item).toList());
       }
@@ -333,6 +346,7 @@ class _ObligationsPageState extends State<ObligationsPage> {
   }
 
   List<Json> _fromTask(Json task) {
+    if (task['contract_type'] == 'lease') return [];
     final findings = (task['findings'] as List? ?? []).whereType<Json>();
     final decisions = task['decisions'] as Json? ?? {};
     return findings
@@ -358,14 +372,14 @@ class _ObligationsPageState extends State<ObligationsPage> {
         .toList();
   }
 
-  String _domain(dynamic value) =>
-      {
-        'acceptance': '验收',
-        'payment': '回款',
-        'liability': '违约责任',
-        'ip': '知识产权',
-      }[value] ??
-      '合同事项';
+  String? _dateRuleText(Json item) {
+    final rule = item['date_rule'];
+    if (rule is! Json) return null;
+    final text = rule['text'];
+    return text is String && text.isNotEmpty ? text : null;
+  }
+
+  String _domain(dynamic value) => domainLabel(value);
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -410,17 +424,19 @@ class _ObligationsPageState extends State<ObligationsPage> {
       color: Colors.white,
       borderRadius: BorderRadius.circular(22),
     ),
-    child: const Column(
+    child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           '把合同里的时间和动作集中起来',
           style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
         ),
-        SizedBox(height: 7),
+        const SizedBox(height: 7),
         Text(
-          '当前事项来自已识别的验收、回款、违约责任和知识产权条款。具体日期需要在复核时确认。',
-          style: TextStyle(color: _workMuted, height: 1.5),
+          widget.rows.any((row) => row['contract_type'] == 'lease')
+              ? '履约事项来自合同约定及日期信息。租赁风险发现会单独展示，不作为日期待办。'
+              : '履约事项来自已识别的验收、回款、违约责任和知识产权条款。具体日期需要人工确认。',
+          style: const TextStyle(color: _workMuted, height: 1.5),
         ),
       ],
     ),
@@ -531,25 +547,33 @@ class _ObligationsPageState extends State<ObligationsPage> {
     }
   }
 
-  Widget _calendar() {
+  void _moveCalendar(int months) => setState(() {
+    calendarMonth = DateTime(calendarMonth.year, calendarMonth.month + months);
+  });
+
+  void _showCurrentMonth() => setState(() {
     final now = DateTime.now();
-    final first = DateTime(now.year, now.month, 1);
-    final days = DateTime(now.year, now.month + 1, 0).day;
+    calendarMonth = DateTime(now.year, now.month);
+  });
+
+  Widget _calendar() {
+    final first = DateTime(calendarMonth.year, calendarMonth.month, 1);
+    final days = DateTime(calendarMonth.year, calendarMonth.month + 1, 0).day;
     final marked = <int>{
       for (final item in items)
         if (DateTime.tryParse(item['due_date']?.toString() ?? '')?.year ==
-                now.year &&
+                calendarMonth.year &&
             DateTime.tryParse(item['due_date']?.toString() ?? '')?.month ==
-                now.month)
+                calendarMonth.month)
           DateTime.parse(item['due_date'].toString()).day,
     };
     final overdueDays = <int>{
       for (final item in items)
         if (item['status'] == 'overdue' &&
             DateTime.tryParse(item['due_date']?.toString() ?? '')?.year ==
-                now.year &&
+                calendarMonth.year &&
             DateTime.tryParse(item['due_date']?.toString() ?? '')?.month ==
-                now.month)
+                calendarMonth.month)
           DateTime.parse(item['due_date'].toString()).day,
     };
     return Container(
@@ -562,9 +586,31 @@ class _ObligationsPageState extends State<ObligationsPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            '${now.year} 年 ${now.month} 月履约日历',
-            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+          Row(
+            children: [
+              const Expanded(
+                child: Text(
+                  '履约日历',
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+                ),
+              ),
+              IconButton(
+                tooltip: '上月',
+                onPressed: () => _moveCalendar(-1),
+                icon: const Icon(Icons.chevron_left_rounded),
+              ),
+              Text('${calendarMonth.year}年${calendarMonth.month}月'),
+              IconButton(
+                tooltip: '下月',
+                onPressed: () => _moveCalendar(1),
+                icon: const Icon(Icons.chevron_right_rounded),
+              ),
+              IconButton(
+                tooltip: '本月',
+                onPressed: _showCurrentMonth,
+                icon: const Icon(Icons.today_outlined),
+              ),
+            ],
           ),
           const SizedBox(height: 10),
           Row(

@@ -34,6 +34,35 @@ void main() {
     expect(seen.url.query, 'mode=rules');
   });
 
+  test(
+    'detects contract type and sends the confirmed type with task upload',
+    () async {
+      final requests = <http.BaseRequest>[];
+      final client = MockClient((request) async {
+        requests.add(request);
+        return http.Response(
+          '{"contract_type":"lease","label":"房屋租赁合同","reason":"检测依据","method":"rules","id":"lease-1"}',
+          request.url.path.endsWith('/detect') ? 200 : 202,
+          headers: {'content-type': 'application/json'},
+        );
+      });
+      final api = LexApi('https://example.test', 'secret', client: client);
+      final bytes = Uint8List.fromList([1, 2]);
+      final detected = await api.detectContract(bytes, mode: 'rules');
+      await api.upload(
+        bytes,
+        mode: 'rules',
+        contractType: 'lease',
+        perspective: 'tenant',
+      );
+      expect(detected['contract_type'], 'lease');
+      expect(requests.first.url.path, '/contracts/detect');
+      expect(requests.first.url.queryParameters['mode'], 'rules');
+      expect(requests.last.url.queryParameters['contract_type'], 'lease');
+      expect(requests.last.url.queryParameters['perspective'], 'tenant');
+    },
+  );
+
   test('maps HTTP errors and rejects redirects', () async {
     final client = MockClient((request) async => http.Response('{}', 409));
     final api = LexApi('https://example.test', 'secret', client: client);
@@ -117,8 +146,7 @@ void main() {
           <int>[1, 2, 3],
           200,
           headers: {
-            'content-type':
-                'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            'content-type': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
           },
         );
       }
@@ -180,10 +208,7 @@ void main() {
       'decision_version': 4,
     };
 
-    expect(
-      await api.exportVersionComparison('t', 'v1', 'v2'),
-      <int>[1, 2, 3],
-    );
+    expect(await api.exportVersionComparison('t', 'v1', 'v2'), <int>[1, 2, 3]);
     expect((await api.collaboration('t'))['members'], isEmpty);
     expect((await api.audit('t')).single['event'], 'comment_added');
     await api.addMember(task, 'reviewer', 'reviewer');

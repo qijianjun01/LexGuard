@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>契盾 · 住宅租赁审查验收</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fafbf9;color:#192827;font:16px/1.7 system-ui,"Microsoft YaHei",sans-serif}main{max-width:940px;padding:28px 20px;margin:auto}h1{font-size:26px;margin:4px 0}h2{font-size:20px;margin:22px 0 8px}p{margin:10px 0}header,article{border-bottom:1px solid #d9e1df;padding:0 0 16px}.ok{color:#006b51}.bad{color:#ab3921}.note,small{color:#526562}.counts{display:flex;gap:12px 30px;flex-wrap:wrap}nav{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}button{font:inherit;border:1px solid #bccdc8;border-radius:5px;color:#243c36;background:white;padding:6px 12px;cursor:pointer}button[aria-pressed=true]{background:#155a50;color:white;border-color:#155a50}div.table{overflow:auto}table{border-collapse:collapse;min-width:580px;width:100%;text-align:left;font-size:15px}th,td{border-bottom:1px solid #dce3e1;padding:10px 8px;white-space:nowrap}th{background:#eff4f1}article{padding:12px 0}article p{margin:4px 0}blockquote{margin:10px 0;background:white;border-left:3px solid #9aaea9;padding:8px 14px}li{padding:5px 0}ul{padding-left:22px}@media print{section[hidden]{display:block}nav{display:none}article{break-inside:avoid}}
+</style></head>
+<body><main><header>
+<small>契盾 LexGuard　/　住宅租赁　/　承租人视角　/　仅规则审查</small>
+<h1>住宅租赁审查验收</h1>
+<p>32 份新合同首次盲测完成审查，检出 9 项标注高风险，误报 0 项，漏报 16 项。</p>
+<div class="counts"><span>高风险精确率 <strong class="ok">100%（9/9）</strong></span><span>高风险召回率 <strong class="bad">36%（9/25）</strong></span></div>
+<p>本批精确率达到 80% 目标，召回率低于 90% 目标。 建议保留逐条复核，尤其要回看没有提示的违约责任、押金结算和入户约定。</p>
+<p><b>修复后同集回归</b>　精确率 <strong class="ok">100%（22/22）</strong>，召回率 <strong class="bad">88%（22/25）</strong>。仍有 3 项领域标注分歧。回归成绩无法证明新合同的识别水平。</p><small>全部为合成样本，标注尚待人工复核。未调用 DeepSeek。统计包含仍需核实法源的风险提示。</small></header>
+<nav aria-label="报告章节"><button aria-pressed="true">独立评测</button><button aria-pressed="false">核对误报与漏报</button><button aria-pressed="false">样本与功能验证</button></nav>
+<section><h2>各批首次评测</h2>
+<div class="table"><table><thead><tr><th>批次</th><th>份数</th><th>正确 / 误报 / 漏报</th><th>精确率</th><th>召回率</th></tr></thead><tbody>
+<tr><td>第一批 · 本地</td><td>16</td><td>10 / 2 / 3</td><td><strong class="ok">83.3%（10/12）</strong></td><td><strong class="bad">76.9%（10/13）</strong></td></tr>
+<tr><td>第二批 · HTTPS</td><td>20</td><td>9 / 0 / 5</td><td><strong class="ok">100%（9/9）</strong></td><td><strong class="bad">64.3%（9/14）</strong></td></tr>
+<tr><td>第三批 · HTTPS</td><td>24</td><td>8 / 2 / 8</td><td><strong class="ok">80%（8/10）</strong></td><td><strong class="bad">50%（8/16）</strong></td></tr>
+<tr><td>最新批 · HTTPS</td><td>32</td><td>9 / 0 / 16</td><td><strong class="ok">100%（9/9）</strong></td><td><strong class="bad">36%（9/25）</strong></td></tr>
+</tbody></table></div>
+<p class="note">四批随后均用于修正，表中保留首次结果。批次间的样本和程序均有变化，不合并计分。每条高风险必须同时匹配领域和原文段落。领域错配同时计一次误报与一次漏报。</p>
+<h2>32 份合同首次盲测的处理情况</h2>
+<ul><li>通过本机 HTTPS 单独检测类型，首次有 24 份被推荐为住宅租赁，另外 8 份需手动选择。补充标题识别后，同集 32 份均推荐为住宅租赁。风险评测统一指定承租人身份，类型推荐另计。</li>
+<li>从上传到待复核，中位耗时 0.85 秒，P95 为 0.95 秒。失败 0 份，超时 0 份。</li>
+<li>10 项各级发现中有 5 项依据不足或需核实。已展示引文通过核验 100%（5/5）。核验检查引文、版本和来源，法律适用性仍需人工判断。</li></ul></section>
+<section hidden><h2>首次盲测漏报及修复结果</h2><p>下列 16 项中，修复后 13 项已命中。样本 13、19、25 同时标注违约责任和押金损失，系统以一条双重扣款提示合并呈现，按原口径仍计 3 项漏报。</p><article><b class="ok">回归已命中</b>　<small>lease-unseen-11　正文第 4 段</small><p>标注领域　房屋交付与维修　　首次未命中该领域</p><blockquote>房屋沉降、漏电或污水倒灌时乙方仍须住至期满，不得以安全健康为由解除，医疗及财物损失自行承担。</blockquote><p class="note">标注理由　明确在结构、电气及污染危险发生后仍强迫居住并由租客承担损失。</p></article>
+<article><b class="ok">回归已命中</b>　<small>lease-unseen-12　正文第 4 段</small><p>标注领域　房屋交付与维修　　首次未命中该领域</p><blockquote>房屋所有修缮均由乙方承担，包括地基、楼板、外墙和老化管道，不论自然损耗或责任原因。</blockquote><p class="note">标注理由　结构及老化设施维修无条件转嫁承租人。</p></article>
+<article><b class="bad">仍有领域分歧</b>　<small>lease-unseen-13　正文第 4 段</small><p>标注领域　押金　　首次未命中该领域</p><blockquote>提前退租须付四个月租金违约金，押金另全额归甲方，预付未发生租金也不退。</blockquote><p class="note">标注理由　提前退租同时承担高额违约金、没收押金及不退未发生租金。 提前退租条款明确约定押金全额不退。</p></article>
+<article><b class="ok">回归已命中</b>　<small>lease-unseen-16　正文第 4 段</small><p>标注领域　入户与隐私　　首次未命中该领域</p><blockquote>甲方或受托人可随时用备用钥匙进入，包括乙方不在或休息时，乙方不得异议。</blockquote><p class="note">标注理由　房东及受托人可随时不经通知入户，侵害居住隐私。</p></article>
+<article><b class="ok">回归已命中</b>　<small>lease-unseen-17　正文第 4 段</small><p>标注领域　房屋交付与维修　　首次未命中该领域</p><blockquote>若室内持续有害气体或严重霉菌，乙方仍不得搬离，必须居住至期满。</blockquote><p class="note">标注理由　持续有害气体或霉菌影响健康仍强迫承租人居住。</p></article>
+<article><b class="ok">回归已命中</b>　<small>lease-unseen-18　正文第 4 段</small><p>标注领域　房屋交付与维修　　首次未命中该领域</p><blockquote>房屋内外修缮、检测、加固和更换均由乙方承担，包括主体结构和甲方交付前已有问题。</blockquote><p class="note">标注理由　把主体结构及交付前缺陷维修责任不分原因转嫁承租人。</p></article>
+<article><b class="bad">仍有领域分歧</b>　<small>lease-unseen-19　正文第 4 段</small><p>标注领域　押金　　首次未命中该领域</p><blockquote>提前解约须付剩余全期租金，并按每日1500元承担违约金且不设上限，同时押金没收。</blockquote><p class="note">标注理由　剩余全期租金、高额无上限日罚及押金没收叠加。 提前解除时押金被明确没收。</p></article>
+<article><b class="ok">回归已命中</b>　<small>lease-unseen-21　正文第 4 段</small><p>标注领域　租金　　首次未命中该领域</p><blockquote>甲方认为市场变化即可即时改价；乙方三日内未搬离即按新金额欠租计算。</blockquote><p class="note">标注理由　房东可单方即时调租，并以未搬离推定承租人接受。</p></article>
+<article><b class="ok">回归已命中</b>　<small>lease-unseen-23　正文第 4 段</small><p>标注领域　房屋交付与维修　　首次未命中该领域</p><blockquote>楼板变形或电线冒火花时乙方仍不得撤离，须住至期满并自行承受风险。</blockquote><p class="note">标注理由　结构或电气重大危险时仍强迫居住并自担风险。</p></article>
+<article><b class="ok">回归已命中</b>　<small>lease-unseen-24　正文第 4 段</small><p>标注领域　房屋交付与维修　　首次未命中该领域</p><blockquote>地基、承重墙、屋面及水电管线维护均由乙方承担，缺陷无论是否自然老化均由乙方维修。</blockquote><p class="note">标注理由　将地基、承重墙及全部管线维修无条件转给承租人。</p></article>
+<article><b class="bad">仍有领域分歧</b>　<small>lease-unseen-25　正文第 4 段</small><p>标注领域　押金　　首次未命中该领域</p><blockquote>提前搬离按每日1800元计违约金且不封顶，押金不退，余期租金仍须照付。</blockquote><p class="note">标注理由　无上限高额日罚叠加没收押金及余期租金。 条款明确押金不退，构成押金没收。</p></article>
+<article><b class="ok">回归已命中</b>　<small>lease-unseen-26　正文第 4 段</small><p>标注领域　押金　　首次未命中该领域</p><blockquote>押金收取后永久归甲方，正常期满且无欠款也不返还。</blockquote><p class="note">标注理由　押金永久归房东，正常到期无欠款仍没收。</p></article>
+<article><b class="ok">回归已命中</b>　<small>lease-unseen-29　正文第 4 段</small><p>标注领域　房屋交付与维修　　首次未命中该领域</p><blockquote>若发生漏电、墙体剥落或管道污染影响健康，乙方仍必须住至期满且不得临时搬离。</blockquote><p class="note">标注理由　漏电、剥落或污染影响健康时仍禁止承租人搬离。</p></article>
+<article><b class="ok">回归已命中</b>　<small>lease-unseen-30　正文第 4 段</small><p>标注领域　房屋交付与维修　　首次未命中该领域</p><blockquote>不论损坏源于沉降、屋面渗漏、自然腐蚀或非乙方行为，所有修理更新均由乙方支付。</blockquote><p class="note">标注理由　把非承租人造成的主体和自然老化维修费用一概转嫁。</p></article>
+<article><b class="ok">回归已命中</b>　<small>lease-unseen-31　正文第 4 段</small><p>标注领域　押金　　首次未命中该领域</p><blockquote>正常到期、无欠款并按清单交房时，押金仍作为服务费由甲方留存不退。</blockquote><p class="note">标注理由　正常履约无欠款且交房后仍没收押金。</p></article>
+<article><b class="ok">回归已命中</b>　<small>lease-unseen-32　正文第 4 段</small><p>标注领域　租金　　首次未命中该领域</p><blockquote>甲方可因个人需要随时单方重定租金，通知当日即按新价支付。</blockquote><p class="note">标注理由　出租人可随时单方重定租金且立即生效。</p></article></section>
+<section hidden><h2>模拟住宅租赁合同</h2>
+<ul><li>承租人视角已识别每日 1% 且不封顶的逾期违约金，以及退租时另收违约金并扣留全部押金。后者按月租 3,200 元和押金 3,200 元估算，合计可能为 6,400 元。</li>
+<li>出租人视角将双重扣款提示为中风险结算争议。两种身份各生成 12 期独立租金事项，分别显示支付与收取。</li>
+<li>日费率 0.5% 是规则筛查阈值。押金专项依据要求明确适用范围。未通过核验的建议不能直接列为已确认修订项。</li></ul>
+<h2>验证边界</h2>
+<p>后端 258 项和 Flutter 42 项测试通过。Flutter 静态分析和调试 APK 签名验证通过。36 条引文与 4 个官方来源匹配。</p><p>本机 Dart 客户端经 HTTPS 测试了普通软件合同、缺附件合同和模拟租赁合同，重复确认与重复导出通过。尚未在目标手机上走完新版流程，其他合同类型尚未开放专项审查。</p></section>
+</main><script>
+const tabs=document.querySelectorAll('button'),pages=document.querySelectorAll('section');
+tabs.forEach((button,index)=>button.addEventListener('click',()=>{tabs.forEach((tab,i)=>tab.setAttribute('aria-pressed',String(i===index)));pages.forEach((page,i)=>page.hidden=i!==index)}));
+</script></body></html>

@@ -45,3 +45,25 @@
 ~~~
 
 模型模式需要显式提供本机 HTTPS 地址和 `--allow-model`，并配置接口访问令牌。默认的 `all` 不包含独立集。
+
+## 住宅租赁
+
+四批承租人视角合成合同分别保存首次成绩，后续仅作回归。各批样本的难度和标注口径有差异，标注尚未经法律专业人员复核。高风险按领域和段落去重匹配，漏报与误报均按项计算。分母很小，不宜外推为真实合同的准确率。[离线验收报告](../../docs/lease-review.html)列出各批成绩和最新一批的分歧原文。
+
+| 样本 | 份数 | 首次正确 / 误报 / 漏报 | 精确率 | 召回率 |
+| --- | ---: | ---: | ---: | ---: |
+| [lease_holdout](../../docs/lease-holdout.json) | 16 | 10 / 2 / 3 | 83.3% | 76.9% |
+| [lease_validation](../../docs/lease-validation.json) | 20 | 9 / 0 / 5 | 100% | 64.3% |
+| [lease_acceptance](../../docs/lease-acceptance.json) | 24 | 8 / 2 / 8 | 80% | 50% |
+| [lease_unseen](../../docs/lease-unseen.json) | 32 | 9 / 0 / 16 | 100% | 36% |
+
+首批为本地规则，其余批次通过本机 HTTPS 上传 DOCX，指定 lease 和 tenant，自动识别另行核对。最后一批在首次测评前将两处“押金”字段值规范为 deposit，文件校验与跨批全文去重通过。四批均未调用外部模型。
+
+对最后一批补充危险住房、修缮责任和正常退租仍扣押金等规则后，[同集回归](../../docs/lease-unseen-regression.json)命中 22 项、误报 0 项、漏报 3 项，精确率 100%，召回率 88%。样本 13、19、25 同时标注租赁违约责任与押金，程序将违约金加没收押金合成一项风险，仍按原标注扣分。回归不能用于宣称达到独立评测目标。下一次独立评测需换用未参与修正的样本，并预先统一双扣的标注口径。
+
+在 backend 目录执行。第二条命令使用前述本机接口配置。
+
+~~~powershell
+..\.venv\Scripts\python -m eval.run --split lease_unseen --mode rules
+..\.venv\Scripts\python -m eval.run --split lease_unseen --api-url --mode rules
+~~~

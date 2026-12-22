@@ -32,6 +32,12 @@ services:
       LEXGUARD_BASE_URL: ${LEXGUARD_BASE_URL:-}
       LEXGUARD_TIMEOUT: ${LEXGUARD_TIMEOUT:-30}
       LEXGUARD_RETENTION_DAYS: ${LEXGUARD_RETENTION_DAYS:-30}
+      LEXGUARD_ENV: ${LEXGUARD_ENV:-development}
+      LEXGUARD_SMTP_HOST: ${LEXGUARD_SMTP_HOST:-}
+      LEXGUARD_SMTP_PORT: ${LEXGUARD_SMTP_PORT:-465}
+      LEXGUARD_SMTP_USER: ${LEXGUARD_SMTP_USER:-}
+      LEXGUARD_SMTP_PASSWORD: ${LEXGUARD_SMTP_PASSWORD:-}
+      LEXGUARD_SMTP_FROM: ${LEXGUARD_SMTP_FROM:-}
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request,ssl; urllib.request.urlopen('https://localhost:8443/health',context=ssl.create_default_context(cafile='/tls/cert.pem'),timeout=4)"]
       interval: 8s

@@ -2,5 +2,8 @@
 !lexguard/
 !lexguard/**
 !requirements.txt
+!tools/
+tools/*
+!tools/bind_legacy.py
 **/__pycache__/
 **/*.pyc

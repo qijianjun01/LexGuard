@@ -122,3 +122,65 @@ These screens are arranged horizontally in the same Mobile Stitch project and sh
 - Tapping “采纳建议”, “保存编辑”, or “跳过此条” returns to the risk list and updates the decision state.
 - Tapping “导出版本修订稿” or “导出 DOCX 对照稿” leads to a save-document state.
 - Keep all buttons and statuses grounded in the visible UI states. Do not add notification permissions, push-notification screens, or invented dashboards.
+
+
+## 账号优先级与 Android 参考稿
+
+[查看 Android 账号与团队的 16 个页面状态](lexguard-account.html)
+
+**P0** 邮箱注册、邮箱和密码登录、邮箱验证码、邮箱验证码找回密码、安全保持登录、验证身份后修改密码、注销当前设备会话。
+
+**P1** 昵称/头像/邮箱等个人资料、设备查看及远程退出、身份确认及关联数据说明的账号注销。
+
+## 功能组四：账号、登录和团队入口
+
+Create a connected set of portrait Android Material 3 screens for LexGuard account access and account management. Keep the existing pale mint, deep teal, ink text, white bordered cards, and liquid-glass primary buttons. Use realistic Chinese labels and compact, accessible forms. The service endpoint is preconfigured. Never show server address, access token, or model API key on consumer sign-in screens.
+
+**SCREEN 11 — 邮箱登录:**
+- Brand header “契盾 LexGuard” and title “欢迎回来”.
+- Fields “邮箱地址” and “登录密码”, a password visibility control, checkbox “保持登录”, primary liquid-glass button “安全登录”, text actions “忘记密码？” and “立即注册”.
+- Show inline invalid credentials state while preserving the email and clearing the password.
+
+**SCREEN 12 — 邮箱注册:**
+- Fields “显示昵称”, “邮箱地址”, “6 位邮箱验证码”, “登录密码” (10–128 characters), “再次输入密码” and a “保持登录” checkbox.
+- The verification row has “获取验证码”, then a visible resend countdown and disabled state.
+- Primary button “创建账号”. Include expired code, incorrect code, password mismatch, and success states.
+
+**SCREEN 13 — 重置密码:**
+- Explain “先验证邮箱，再设置新密码。”
+- Fields for email, verification code, new password (10–128 characters), and confirmation.
+- Button “重置密码”. On success, return to the login form with a confirmation message.
+
+**SCREEN 14 — 我的账号:**
+- Profile summary with a preset avatar, nickname, and verified email.
+- Menu rows “个人资料”, “修改密码”, “登录设备”, “我的团队与邀请”. The team page has a distinct “收到的邀请” entry.
+- Secondary “退出当前设备” action with a confirmation dialog. Other sessions stay active.
+
+**SCREEN 15 — 个人资料:**
+- Profile screen offers preset avatars shield, book, leaf, star, work, and home, nickname editing, verified email display, and “保存个人资料”. Email is read-only in this version.
+
+
+**SCREEN 16 — 修改密码:**
+- Page title “修改密码”, with fields “当前密码”, “新密码（10–128 位）”, and “再次输入新密码”.
+- Primary button “验证身份并修改”. On success, other device sessions are revoked and the current device returns to login, where the user enters the new password.
+
+**SCREEN 17 — 登录设备:**
+- List device label, recent activity, and clearly mark “当前设备”.
+- Other sessions have secondary “远程退出” actions. The current device is marked “当前设备” and cannot be revoked from this list. “退出当前设备” is available in account center.
+
+**SCREEN 18 — 我的团队和收到的邀请:**
+- Team screen supports “创建团队”, member rows with role labels, and inviting by email using “发送邀请”.
+- Invitation inbox card shows team name and inviter with “拒绝” and “接受邀请”.
+- Include the notice “加入团队不会自动开放任何合同。合同所有者需逐份授权访问和角色。”
+- Only the owner may manage members, revoke pending invitations or dissolve a team. Invitations expire in 7 days. A new member can register with the invited email before accepting.
+- Team membership and contract access must appear as separate concepts.
+
+**SCREEN 19 — 注销账号:**
+- Request the current password, then typed confirmation “注销账号”. Explain that owned contracts, files, reviews, obligations, owned teams, sessions and invitations are removed. Collaboration records on other users’ contracts are retained. Use a restrained destructive color and explicit “确认注销”.
+
+**FLOW AND STATES:**
+- Registration and login open the workbench. Password reset and password change revoke all sessions and return to login. The bottom navigation item “我的” opens account center.
+- Show loading, disabled, validation error, expired verification code, network failure, and success states.
+- Keep form labels persistent above fields, support keyboard focus, and make touch targets comfortable. Avoid fabricated account counts or activity statistics.
+
+- For local development only, `.test` email verification can return a development code when backend simulation is enabled, SMTP is unset, and the request is from loopback. The Flutter app displays the returned code with a clear development-only label. Do not hardcode or autofill `name@example.test`, and do not expose this flow in production.

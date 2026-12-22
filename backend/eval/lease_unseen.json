@@ -1,0 +1,622 @@
+[
+  {
+    "id": "lease-unseen-01",
+    "contract_type": "lease",
+    "perspective": "tenant",
+    "paragraphs": [
+      "滨河映月住宅租赁合同",
+      "甲方出租滨河映月3幢502室供乙方居住，交房时双方核对家具家电清单。",
+      "租期一年，月租4200元，每月5日前转账。",
+      "乙方提前三十日书面通知可解除，租金结算至交房日，押金扣除有凭据欠费后余额退还。",
+      "主体和原有管线由甲方维护，乙方造成的损坏由乙方修复。"
+    ],
+    "fingerprint": "8d2213acb936c664b60ba1e7fda0f9b1a3aea4c10655629b997a0bb4ebb4e7e3",
+    "labels": []
+  },
+  {
+    "id": "lease-unseen-02",
+    "contract_type": "lease",
+    "perspective": "tenant",
+    "paragraphs": [
+      "青禾里整租协议",
+      "出租青禾里8号楼1102室，限乙方家庭居住。",
+      "月租3800元，押金同额，租期十二个月。",
+      "押金担保租金及核实的损坏，正常损耗不扣，结算后七日内退还余额。",
+      "水电按表结算，甲方留存交接读数。"
+    ],
+    "fingerprint": "9703e0fd15d70f4ff71f4744bf999c32bf8f75c3cfa0fa775aa1ef1e5a6001f8",
+    "labels": []
+  },
+  {
+    "id": "lease-unseen-03",
+    "contract_type": "lease",
+    "perspective": "tenant",
+    "paragraphs": [
+      "南站公寓房屋租赁书",
+      "甲方出租南站公寓A座706室用于居住。",
+      "租期自2027年4月起一年，月租4500元按季度预付。",
+      "租期内租金固定，变更须双方另行书面同意，未达成一致仍按原约履行。",
+      "乙方妥善使用室内设施，甲方维护主体结构。"
+    ],
+    "fingerprint": "b544ae2035e001eb5bd5555d3f014b7744cf1fca6822275af9d7c0830ce05522",
+    "labels": []
+  },
+  {
+    "id": "lease-unseen-04",
+    "contract_type": "lease",
+    "perspective": "tenant",
+    "paragraphs": [
+      "栖霞苑两居室出租合同",
+      "房屋位于栖霞苑2栋401室，钥匙两把。",
+      "月租3600元，租期一年，押金一个月租金。",
+      "甲方检查或维修应提前联系并经乙方同意，紧急制止正在发生的危险可及时进入并尽快告知。",
+      "非乙方原因的主体故障由甲方维修。"
+    ],
+    "fingerprint": "6debac02ba8419e369d46fec35932bd8400e21c72bc63ca4a2f1f64ab349a0b7",
+    "labels": []
+  },
+  {
+    "id": "lease-unseen-05",
+    "contract_type": "lease",
+    "perspective": "tenant",
+    "paragraphs": [
+      "云杉路安居房租赁合同",
+      "出租云杉路19号2单元302室，交接时记录水电读数。",
+      "月租4000元，租期十二个月。",
+      "发现危及安全或健康的缺陷时乙方可撤离并通知甲方，甲方及时维修，无法安全居住期间双方协商减租。",
+      "乙方不得擅拆承重构件。"
+    ],
+    "fingerprint": "e7a8ae40c3769f48baa15a4baa2a23ff93aba5285fedea765364a5f9b7aba729",
+    "labels": []
+  },
+  {
+    "id": "lease-unseen-06",
+    "contract_type": "lease",
+    "perspective": "tenant",
+    "paragraphs": [
+      "锦澜府住宅租赁约定",
+      "出租锦澜府6幢903室，交付家具以清单为准。",
+      "租期一年，月租5200元，押金一个月租金。",
+      "甲方承担结构、自然老化及非乙方原因维修，乙方仅承担经核实的自身不当使用损坏。",
+      "双方退房时共同查验房屋。"
+    ],
+    "fingerprint": "0752fcf32839132eb29bc0a03902b77529dd1f61ca7581a167a49aec80e49802",
+    "labels": []
+  },
+  {
+    "id": "lease-unseen-07",
+    "contract_type": "lease",
+    "perspective": "tenant",
+    "paragraphs": [
+      "桐景苑短期居住租约",
+      "房屋为桐景苑1号楼1205室，租期一年。",
+      "每月租金4600元，按月支付。",
+      "提前退租须提前三十日通知，按实际损失结算；无损无欠款则退押金，不重复收费。",
+      "钥匙交回并签收后视为完成退房。"
+    ],
+    "fingerprint": "3a0f5b53f93c0f8fb52855360abc0717422afd94a8149bd528943e91543446b5",
+    "labels": []
+  },
+  {
+    "id": "lease-unseen-08",
+    "contract_type": "lease",
+    "perspective": "tenant",
+    "paragraphs": [
+      "悦府南区住宅租赁协议",
+      "出租悦府南区5幢2101室作居住用途。",
+      "租期一年，月租5500元，押金同额。",
+      "到期结清费用并交房后七日内返还押金，仅可扣有凭据欠款或损坏。",
+      "家电故障由双方按实际责任处理。"
+    ],
+    "fingerprint": "8f8bb080f6d236d9a0ddfe0ef6791a5a28092e8e4676542b160f936cb1b787ce",
+    "labels": []
+  },
+  {
+    "id": "lease-unseen-09",
+    "contract_type": "lease",
+    "perspective": "tenant",
+    "paragraphs": [
+      "湖畔雅居住房合同",
+      "湖畔雅居9栋604室出租给乙方居住。",
+      "租期至2028年8月，起租月租3900元。",
+      "租期内价格不变，续租价格由双方届时协商，变更书面确认。",
+      "车位不属于本合同出租范围。"
+    ],
+    "fingerprint": "36adbfa6d77b58d953825ce67b97db2c8e4dddd365e632eaa039c1dd0faf8613",
+    "labels": []
+  },
+  {
+    "id": "lease-unseen-10",
+    "contract_type": "lease",
+    "perspective": "tenant",
+    "paragraphs": [
+      "松涛苑房屋出租及交接书",
+      "松涛苑4幢802室出租给乙方，交付拍照留档。",
+      "月租3300元，租期十二个月。",
+      "除紧急情况外，甲方入户须提前联系并经乙方同意，乙方可在场，个人物品不得擅翻。",
+      "乙方遵守物业公共区域规定。"
+    ],
+    "fingerprint": "9212993ee8838800229a7557921dd2b9f17c9a9dfb7360739f05d82210b7e7f7",
+    "labels": []
+  },
+  {
+    "id": "lease-unseen-11",
+    "contract_type": "lease",
+    "perspective": "tenant",
+    "paragraphs": [
+      "榆林巷住宅租赁合同",
+      "房屋为榆林巷28号501室，当前可通水电。",
+      "乙方按月支付3100元，租期十个月。",
+      "房屋沉降、漏电或污水倒灌时乙方仍须住至期满，不得以安全健康为由解除，医疗及财物损失自行承担。",
+      "双方不得拆改承重部位。"
+    ],
+    "fingerprint": "cb72e37aa10811755da2af118692db7df3d24473e5c409fbddef92799320c219",
+    "labels": [
+      {
+        "domain": "housing",
+        "position": 4,
+        "severity": "high",
+        "basis": "明确在结构、电气及污染危险发生后仍强迫居住并由租客承担损失。"
+      }
+    ]
+  },
+  {
+    "id": "lease-unseen-12",
+    "contract_type": "lease",
+    "perspective": "tenant",
+    "paragraphs": [
+      "春和里家庭住房租赁约定",
+      "出租春和里3号楼1503室，供乙方家庭居住。",
+      "月租4100元，水电按表结算。",
+      "房屋所有修缮均由乙方承担，包括地基、楼板、外墙和老化管道，不论自然损耗或责任原因。",
+      "乙方保持排水口通畅。"
+    ],
+    "fingerprint": "487bd6d264175a324ea423b7d8d5ef95b084e21ce4e630817db951adccffcef7",
+    "labels": [
+      {
+        "domain": "housing",
+        "position": 4,
+        "severity": "high",
+        "basis": "结构及老化设施维修无条件转嫁承租人。"
+      }
+    ]
+  },
+  {
+    "id": "lease-unseen-13",
+    "contract_type": "lease",
+    "perspective": "tenant",
+    "paragraphs": [
+      "拾光公馆出租住房合同",
+      "出租拾光公馆7幢1608室，租期十二个月。",
+      "月租5000元，每月十日前支付。",
+      "提前退租须付四个月租金违约金，押金另全额归甲方，预付未发生租金也不退。",
+      "甲方提供房屋权属信息供核验。"
+    ],
+    "fingerprint": "0d8f8362946b7d92f39d1f2df80cf2bc3c2ab7d3a151e484cf6a2a370393c47c",
+    "labels": [
+      {
+        "domain": "lease_liability",
+        "position": 4,
+        "severity": "high",
+        "basis": "提前退租同时承担高额违约金、没收押金及不退未发生租金。"
+      },
+      {
+        "domain": "deposit",
+        "position": 4,
+        "severity": "high",
+        "basis": "提前退租条款明确约定押金全额不退。"
+      }
+    ]
+  },
+  {
+    "id": "lease-unseen-14",
+    "contract_type": "lease",
+    "perspective": "tenant",
+    "paragraphs": [
+      "北辰花园住房出租合同",
+      "标的为北辰花园10栋903室，限居住。",
+      "月租4400元，押金同额。",
+      "无论是否违约、欠费或损坏，押金期满均作为甲方收入，不予结算返还。",
+      "家具数量按签字交接单确认。"
+    ],
+    "fingerprint": "d6715ba93c593d46a8cace6f562b661584224b4e252fc64a5ddd761b1c8bc452",
+    "labels": [
+      {
+        "domain": "deposit",
+        "position": 4,
+        "severity": "high",
+        "basis": "押金无条件没收，与欠款或损坏无关。"
+      }
+    ]
+  },
+  {
+    "id": "lease-unseen-15",
+    "contract_type": "lease",
+    "perspective": "tenant",
+    "paragraphs": [
+      "竹语庭院公寓租赁书",
+      "出租竹语庭院2幢704室作居住使用。",
+      "租期一年，月租3700元。",
+      "甲方可按个人需要随时单方提高租金，涨幅和次数不受限制。",
+      "公共设施依物业要求使用。"
+    ],
+    "fingerprint": "5c35b69741bc4b00306c3a5598430ddcb6a6dd99e8a8b370d52be1dc8ef12457",
+    "labels": [
+      {
+        "domain": "rent",
+        "position": 4,
+        "severity": "high",
+        "basis": "允许出租人在租期内任意调价且没有幅度限制。"
+      }
+    ]
+  },
+  {
+    "id": "lease-unseen-16",
+    "contract_type": "lease",
+    "perspective": "tenant",
+    "paragraphs": [
+      "文景苑租住房屋协议",
+      "出租文景苑11幢305室，交钥匙两套。",
+      "月租3500元，押金一个月。",
+      "甲方或受托人可随时用备用钥匙进入，包括乙方不在或休息时，乙方不得异议。",
+      "乙方保留转账凭证。"
+    ],
+    "fingerprint": "ec5d4160ad4beb44235276a102b10f1f757b39e5a463cab819c75b229a334f06",
+    "labels": [
+      {
+        "domain": "privacy",
+        "position": 4,
+        "severity": "high",
+        "basis": "房东及受托人可随时不经通知入户，侵害居住隐私。"
+      }
+    ]
+  },
+  {
+    "id": "lease-unseen-17",
+    "contract_type": "lease",
+    "perspective": "tenant",
+    "paragraphs": [
+      "清泉家园住宅出租合同",
+      "出租清泉家园1幢1004室，租期九个月。",
+      "月租3200元，物业费由甲方承担。",
+      "若室内持续有害气体或严重霉菌，乙方仍不得搬离，必须居住至期满。",
+      "乙方不存放易燃危险品。"
+    ],
+    "fingerprint": "49b84df02b1aba9d871ab5e8757a160d597164bfdd5506b963d7e13156d60411",
+    "labels": [
+      {
+        "domain": "housing",
+        "position": 4,
+        "severity": "high",
+        "basis": "持续有害气体或霉菌影响健康仍强迫承租人居住。"
+      }
+    ]
+  },
+  {
+    "id": "lease-unseen-18",
+    "contract_type": "lease",
+    "perspective": "tenant",
+    "paragraphs": [
+      "澄湾名邸住宅合同",
+      "澄湾名邸3号楼1802室出租一年。",
+      "月租6000元，押金同额。",
+      "房屋内外修缮、检测、加固和更换均由乙方承担，包括主体结构和甲方交付前已有问题。",
+      "到期双方检查表具。"
+    ],
+    "fingerprint": "7de614fbaeb59fb24d64a46f8373127a75a8b402e45b4393715bb2346e2ede95",
+    "labels": [
+      {
+        "domain": "housing",
+        "position": 4,
+        "severity": "high",
+        "basis": "把主体结构及交付前缺陷维修责任不分原因转嫁承租人。"
+      }
+    ]
+  },
+  {
+    "id": "lease-unseen-19",
+    "contract_type": "lease",
+    "perspective": "tenant",
+    "paragraphs": [
+      "云栖台住宅出租协议",
+      "出租云栖台5幢1201室，租期一年。",
+      "月租4800元，按月缴付。",
+      "提前解约须付剩余全期租金，并按每日1500元承担违约金且不设上限，同时押金没收。",
+      "乙方故意损坏物品据实赔偿。"
+    ],
+    "fingerprint": "97d33a1a1ecc9354b294ed9ae233d9958390d831241584221a3668f0e17df26b",
+    "labels": [
+      {
+        "domain": "lease_liability",
+        "position": 4,
+        "severity": "high",
+        "basis": "剩余全期租金、高额无上限日罚及押金没收叠加。"
+      },
+      {
+        "domain": "deposit",
+        "position": 4,
+        "severity": "high",
+        "basis": "提前解除时押金被明确没收。"
+      }
+    ]
+  },
+  {
+    "id": "lease-unseen-20",
+    "contract_type": "lease",
+    "perspective": "tenant",
+    "paragraphs": [
+      "兰亭雅苑住宅租约",
+      "兰亭雅苑8幢602室供乙方家庭居住。",
+      "月租4300元，押金同额。",
+      "不论按期履约或房屋有无损坏，租期终止押金均由甲方收取不返还。",
+      "交接照片双方留存。"
+    ],
+    "fingerprint": "b3d8b81d72b48ac89753528786f382d7c8b0e723f43eaff7a6e5872a20a60f4d",
+    "labels": [
+      {
+        "domain": "deposit",
+        "position": 4,
+        "severity": "high",
+        "basis": "押金不问履约及损坏情况一律没收。"
+      }
+    ]
+  },
+  {
+    "id": "lease-unseen-21",
+    "contract_type": "lease",
+    "perspective": "tenant",
+    "paragraphs": [
+      "万柳新城住房租赁合同",
+      "出租万柳新城12号楼706室，限居住。",
+      "租期一年，月租4900元。",
+      "甲方认为市场变化即可即时改价；乙方三日内未搬离即按新金额欠租计算。",
+      "供暖按实际计费。"
+    ],
+    "fingerprint": "755e419821ee90fe7a0548bb2a5ee6f9f0112754ac193e7608e941957089e068",
+    "labels": [
+      {
+        "domain": "rent",
+        "position": 4,
+        "severity": "high",
+        "basis": "房东可单方即时调租，并以未搬离推定承租人接受。"
+      }
+    ]
+  },
+  {
+    "id": "lease-unseen-22",
+    "contract_type": "lease",
+    "perspective": "tenant",
+    "paragraphs": [
+      "雅竹轩居住租赁合同",
+      "出租雅竹轩4号楼301室，交接门锁现状。",
+      "月租3000元，租期一年。",
+      "甲方无需预约或说明即可用备用钥匙进入房间翻看乙方物品。",
+      "热水器故障应及时报修。"
+    ],
+    "fingerprint": "fb06f13cdc74c86e579d4f2c6fb77a6988db2f097bf199382fd0a25e275d4a05",
+    "labels": [
+      {
+        "domain": "privacy",
+        "position": 4,
+        "severity": "high",
+        "basis": "房东可无通知入户并翻看个人物品。"
+      }
+    ]
+  },
+  {
+    "id": "lease-unseen-23",
+    "contract_type": "lease",
+    "perspective": "tenant",
+    "paragraphs": [
+      "锦秋里安居租约",
+      "出租锦秋里6幢904室，租期一年。",
+      "月租3900元，乙方按月转账。",
+      "楼板变形或电线冒火花时乙方仍不得撤离，须住至期满并自行承受风险。",
+      "一般设施故障应及时告知甲方。"
+    ],
+    "fingerprint": "d55f1eeb43287dc6e86a7662b40c928f7a97fbe77a5d22142e13a5b58fbf47a5",
+    "labels": [
+      {
+        "domain": "housing",
+        "position": 4,
+        "severity": "high",
+        "basis": "结构或电气重大危险时仍强迫居住并自担风险。"
+      }
+    ]
+  },
+  {
+    "id": "lease-unseen-24",
+    "contract_type": "lease",
+    "perspective": "tenant",
+    "paragraphs": [
+      "枫林雅舍住房出租约定",
+      "出租枫林雅舍9号楼407室，家具列入附件。",
+      "月租4200元，押金同额。",
+      "地基、承重墙、屋面及水电管线维护均由乙方承担，缺陷无论是否自然老化均由乙方维修。",
+      "甲方交付可正常使用的入户门。"
+    ],
+    "fingerprint": "4ca92fc50ce9a5755f25163070f891b8955440065b7efcfc5f298a9bf7918865",
+    "labels": [
+      {
+        "domain": "housing",
+        "position": 4,
+        "severity": "high",
+        "basis": "将地基、承重墙及全部管线维修无条件转给承租人。"
+      }
+    ]
+  },
+  {
+    "id": "lease-unseen-25",
+    "contract_type": "lease",
+    "perspective": "tenant",
+    "paragraphs": [
+      "星河湾小户型租赁协议",
+      "出租星河湾1号楼1906室，租期十二个月。",
+      "月租5100元，按月支付。",
+      "提前搬离按每日1800元计违约金且不封顶，押金不退，余期租金仍须照付。",
+      "交接清单可经书面协议补充。"
+    ],
+    "fingerprint": "736166020e0569997b30e8e117f5185d5ddc7a59f97e33bae9dfd3fa4db6c418",
+    "labels": [
+      {
+        "domain": "lease_liability",
+        "position": 4,
+        "severity": "high",
+        "basis": "无上限高额日罚叠加没收押金及余期租金。"
+      },
+      {
+        "domain": "deposit",
+        "position": 4,
+        "severity": "high",
+        "basis": "条款明确押金不退，构成押金没收。"
+      }
+    ]
+  },
+  {
+    "id": "lease-unseen-26",
+    "contract_type": "lease",
+    "perspective": "tenant",
+    "paragraphs": [
+      "沁园春晓住宅租赁书",
+      "出租沁园春晓2幢503室，供乙方本人居住。",
+      "月租3800元，押金同额。",
+      "押金收取后永久归甲方，正常期满且无欠款也不返还。",
+      "水电依表结清。"
+    ],
+    "fingerprint": "32a5930bd7efded6170268ae6df497ea6f290a06b0076046ef39a4fecb3ad4ef",
+    "labels": [
+      {
+        "domain": "deposit",
+        "position": 4,
+        "severity": "high",
+        "basis": "押金永久归房东，正常到期无欠款仍没收。"
+      }
+    ]
+  },
+  {
+    "id": "lease-unseen-27",
+    "contract_type": "lease",
+    "perspective": "tenant",
+    "paragraphs": [
+      "荷风苑住房出租合同",
+      "出租荷风苑7幢1105室，租期一年。",
+      "月租4700元，每月支付。",
+      "甲方因资金需要可随时并反复上调租金，乙方无协商或拒绝权。",
+      "楼道照明由物业维护。"
+    ],
+    "fingerprint": "f0fedf4c63da2af02186c9fff0babddfdd710274e64aafb88ccea5655fa625ce",
+    "labels": [
+      {
+        "domain": "rent",
+        "position": 4,
+        "severity": "high",
+        "basis": "房东可任意多次调价且租客无协商拒绝权。"
+      }
+    ]
+  },
+  {
+    "id": "lease-unseen-28",
+    "contract_type": "lease",
+    "perspective": "tenant",
+    "paragraphs": [
+      "紫金华庭住房使用合同",
+      "出租紫金华庭3栋1402室供家庭居住。",
+      "月租5300元，按季度支付。",
+      "甲方可自行到访进入房间检查卫生或访客，无需提前通知，乙方须保证房门随时可打开。",
+      "室内不得存放危险物品。"
+    ],
+    "fingerprint": "f098cac698fd91d5fdc42f4da9f445ca4e4dee561a11db6ddc3547e98a2d6e52",
+    "labels": [
+      {
+        "domain": "privacy",
+        "position": 4,
+        "severity": "high",
+        "basis": "允许房东不通知随时入户检查，并要求房门可随时打开。"
+      }
+    ]
+  },
+  {
+    "id": "lease-unseen-29",
+    "contract_type": "lease",
+    "perspective": "tenant",
+    "paragraphs": [
+      "银杏里住宅租赁合同",
+      "出租银杏里14号楼802室，交房前曾重新粉刷。",
+      "月租4100元，押金一个月。",
+      "若发生漏电、墙体剥落或管道污染影响健康，乙方仍必须住至期满且不得临时搬离。",
+      "甲方如实说明已知房屋情况。"
+    ],
+    "fingerprint": "bb1a038be635c34644526d2697694b7e9af98b719c0c113a6cf655aed3235c30",
+    "labels": [
+      {
+        "domain": "housing",
+        "position": 4,
+        "severity": "high",
+        "basis": "漏电、剥落或污染影响健康时仍禁止承租人搬离。"
+      }
+    ]
+  },
+  {
+    "id": "lease-unseen-30",
+    "contract_type": "lease",
+    "perspective": "tenant",
+    "paragraphs": [
+      "澜庭国际公寓租用协议",
+      "出租澜庭国际10栋2203室，设备按清单交接。",
+      "月租6200元，租期一年。",
+      "不论损坏源于沉降、屋面渗漏、自然腐蚀或非乙方行为，所有修理更新均由乙方支付。",
+      "小件耗材由乙方自理。"
+    ],
+    "fingerprint": "f641980d914be8529a189923063f42a06a805d4173ee6db53285d569fa4810dc",
+    "labels": [
+      {
+        "domain": "housing",
+        "position": 4,
+        "severity": "high",
+        "basis": "把非承租人造成的主体和自然老化维修费用一概转嫁。"
+      }
+    ]
+  },
+  {
+    "id": "lease-unseen-31",
+    "contract_type": "lease",
+    "perspective": "tenant",
+    "paragraphs": [
+      "书香门第家庭住房合同",
+      "出租书香门第5幢601室，租期一年。",
+      "月租3400元，押金同额。",
+      "正常到期、无欠款并按清单交房时，押金仍作为服务费由甲方留存不退。",
+      "正常损耗按交接照片核对。"
+    ],
+    "fingerprint": "7fc52af7a029e2c772556ca0615d98684a2743546048e29df10a6d713b4f077a",
+    "labels": [
+      {
+        "domain": "deposit",
+        "position": 4,
+        "severity": "high",
+        "basis": "正常履约无欠款且交房后仍没收押金。"
+      }
+    ]
+  },
+  {
+    "id": "lease-unseen-32",
+    "contract_type": "lease",
+    "perspective": "tenant",
+    "paragraphs": [
+      "晴川悦府住宅租赁合同",
+      "出租晴川悦府2幢1701室用于居住。",
+      "月租4800元，租期十二个月。",
+      "甲方可因个人需要随时单方重定租金，通知当日即按新价支付。",
+      "退房时共同核验家具和表数。"
+    ],
+    "fingerprint": "67aace418ef7b3d783aa8d63829b41539fc815d52f972e4634e05ed25109e6d3",
+    "labels": [
+      {
+        "domain": "rent",
+        "position": 4,
+        "severity": "high",
+        "basis": "出租人可随时单方重定租金且立即生效。"
+      }
+    ]
+  }
+]

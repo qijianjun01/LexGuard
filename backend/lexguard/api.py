@@ -1,7 +1,6 @@
 """HTTPS task API. Only authenticated owners can dereference document IDs."""
 
 import asyncio
-import hmac
 import json
 import os
 import re
@@ -16,16 +15,27 @@ from cryptography.fernet import InvalidToken
 from fastapi import Depends, FastAPI, HTTPException, Request, Response, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
-from fastapi.security import HTTPBearer
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, model_validator
 
-from . import documents, obligations, quality, versions, workflow
+from . import accounts, contracts, documents, obligations, quality, teams, versions, workflow
+from .accounts import task_user as auth
 from .db import Database, lock_task, remove
 
 DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 WEB_INDEX = Path(__file__).resolve().parents[2] / "frontend" / "index.html"
-PUBLIC = ("id", "version", "mode", "status", "step", "decision_version", "created_at", "expires_at")
+PUBLIC = (
+    "id",
+    "version",
+    "mode",
+    "contract_type",
+    "perspective",
+    "status",
+    "step",
+    "decision_version",
+    "created_at",
+    "expires_at",
+)
 Mode = Literal["rules", "single", "dual", "full"]
 MemberRole = Literal["reviewer", "approver"]
 AssignmentStatus = Literal["open", "in_review", "approved", "changes_requested"]
@@ -74,7 +84,7 @@ class ObligationUpdate(Version):
 
 class MemberCreate(Version):
     model_config = ConfigDict(extra="forbid")
-    member: str = Field(min_length=1, max_length=128, pattern=r"^[A-Za-z0-9_.-]+$")
+    member: str = Field(min_length=1, max_length=254, pattern=r"^[A-Za-z0-9_@+%.\-]+$")
     role: MemberRole
 
 
@@ -96,16 +106,35 @@ class ApprovalUpdate(Version):
         return self
 
 
-def auth(request: Request, bearer=Depends(HTTPBearer(auto_error=False))):
-    if bearer and bearer.credentials.isascii():
-        for key, user in request.app.state.db.tokens.items():
-            if hmac.compare_digest(bearer.credentials, key):
-                return user
-    raise HTTPException(401, "请提供有效的访问令牌")
-
-
 def summary(row):
     return {key: row[key] for key in PUBLIC}
+
+
+def read_contract(file: UploadFile, version: UUID):
+    if not file.filename or not file.filename.lower().endswith(".docx"):
+        raise HTTPException(422, "请上传 DOCX 文件")
+    data = file.file.read(documents.MAX_FILE + 1)
+    try:
+        return data, documents.parse_docx(data, str(version))
+    except (ValueError, RecursionError):
+        raise HTTPException(422, "DOCX 无效、为空或超出解析限制") from None
+
+
+def review_profile(document, contract_type, perspective):
+    detected = contracts.detect(document["clauses"])["contract_type"]
+    if detected == "unsupported":
+        raise HTTPException(422, "暂未支持这类合同的专项审查，请核对文档")
+    if contract_type is None:
+        # Clients from the first release sent only a mode. Keep recognized
+        # software contracts working without guessing the role on a lease.
+        if detected != "software":
+            raise HTTPException(422, "请先确认合同类型及审查身份")
+        contract_type = detected
+    if contract_type == "software" and perspective in (None, "developer"):
+        return "software", "developer"
+    if contract_type == "lease" and perspective in ("tenant", "landlord"):
+        return "lease", perspective
+    raise HTTPException(422, "审查身份与合同类型不匹配，请重新选择")
 
 
 def get_row(conn, tid, user, *, lock=False):
@@ -123,8 +152,7 @@ def get_access_row(conn, tid, user, *, lock=False):
     row = conn.execute(
         "SELECT * FROM tasks WHERE id=%s AND expires_at>now() AND "
         "(owner=%s OR EXISTS (SELECT 1 FROM task_members "
-        "WHERE task_id=tasks.id AND member=%s AND status='active'))"
-        + (" FOR UPDATE" if lock else ""),
+        "WHERE task_id=tasks.id AND member=%s AND status='active'))" + (" FOR UPDATE" if lock else ""),
         (tid, user, user),
     ).fetchone()
     if not row:
@@ -203,8 +231,9 @@ def details(db, row):
 
 def collaboration_payload(db, conn, row):
     members = conn.execute(
-        """SELECT member,role,status,created_by,created_at
-        FROM task_members WHERE task_id=%s ORDER BY created_at,member""",
+        """SELECT m.member,m.role,m.status,m.created_by,m.created_at,u.nickname
+        FROM task_members m LEFT JOIN users u ON m.member=u.id
+        WHERE m.task_id=%s ORDER BY m.created_at,m.member""",
         (row["id"],),
     ).fetchall()
     assignments = conn.execute(
@@ -221,9 +250,7 @@ def collaboration_payload(db, conn, row):
     if approval:
         approval = dict(approval)
         approval["note"] = (
-            db.read(row["id"], "approval", approval["note"])["note"]
-            if approval["note"]
-            else ""
+            db.read(row["id"], "approval", approval["note"])["note"] if approval["note"] else ""
         )
     return {
         "version": row["version"],
@@ -264,10 +291,21 @@ def record_event(db, conn, row, actor, action, payload=None):
     )
 
 
-def obligation_details(db, row):
+def extract_obligations(db, row):
     document = db.unpack(row, "document")
     report = db.unpack(row, "report") if row["report"] else {"findings": []}
-    values = obligations.extract(document["clauses"], report.get("findings", []), str(row["version"]))
+    return obligations.extract(
+        document["clauses"],
+        report.get("findings", []),
+        str(row["version"]),
+        contract_type=row["contract_type"],
+        perspective=row["perspective"],
+    )
+
+
+def obligation_details(db, row):
+    document = db.unpack(row, "document")
+    values = extract_obligations(db, row)
     try:
         mapping = mapping_for(db, row, document)
     except HTTPException:
@@ -342,12 +380,17 @@ def create_app(database=None, *, worker=True):
 
     app = FastAPI(title="契盾 LexGuard", version="0.1.0", lifespan=lifespan)
 
+    app.include_router(accounts.router)
+    app.include_router(teams.router)
+
     @app.middleware("http")
     async def guard(request, call_next):
         if request.url.scheme != "https":
             return JSONResponse({"detail": "需要 HTTPS"}, status_code=400)
         if request.method in ("POST", "PUT"):
-            upload = request.url.path == "/tasks" or request.url.path.endswith("/versions")
+            upload = request.url.path in ("/tasks", "/contracts/detect") or request.url.path.endswith(
+                "/versions"
+            )
             limit = documents.MAX_FILE + 65536 if upload else 65536
             length = request.headers.get("content-length", "")
             if not length.isdigit() or len(length) > 10 or int(length) > limit:
@@ -375,32 +418,49 @@ def create_app(database=None, *, worker=True):
         configured = all(os.getenv("LEXGUARD_" + k) for k in ("BASE_URL", "MODEL", "API_KEY"))
         return {"status": "ok", "model_configured": configured}
 
+    @app.post("/contracts/detect")
+    def detect_contract(file: UploadFile, mode: Literal["rules", "dual"] = "rules", user=Depends(auth)):
+        """Inspect without creating a task. Model assistance is explicitly opt-in."""
+        _, document = read_contract(file, uuid4())
+        return contracts.detect(document["clauses"], assist=mode == "dual")
+
     @app.post("/tasks", status_code=202)
-    def upload(request: Request, file: UploadFile, mode: Mode | None = None, user=Depends(auth)):
+    def upload(
+        request: Request,
+        file: UploadFile,
+        mode: Mode | None = None,
+        contract_type: Literal["software", "lease"] | None = None,
+        perspective: Literal["developer", "tenant", "landlord"] | None = None,
+        user=Depends(auth),
+    ):
         db = request.app.state.db
         mode = mode or ("dual" if os.getenv("LEXGUARD_MODEL") else "rules")
-        if not file.filename or not file.filename.lower().endswith(".docx"):
-            raise HTTPException(422, "请上传 DOCX 文件")
         tid, version = uuid4(), uuid4()
-        data = file.file.read(documents.MAX_FILE + 1)
-        try:
-            document = documents.parse_docx(data, str(version))
-        except (ValueError, RecursionError):
-            raise HTTPException(422, "DOCX 无效、为空或超出解析限制") from None
+        data, document = read_contract(file, version)
+        contract_type, perspective = review_profile(document, contract_type, perspective)
         mapping = document.pop("mapping")
         with db.connect() as conn:
             with conn.transaction():
+                if (
+                    hasattr(request.state, "session_id")
+                    and not conn.execute(
+                        "SELECT 1 FROM users WHERE id=%s AND deleted_at IS NULL FOR SHARE", (user,)
+                    ).fetchone()
+                ):
+                    raise HTTPException(401, "账号不可用")
                 source = db.seal(tid, "source", data)
                 payload = db.seal(tid, "document", document)
                 row = conn.execute(
                     """INSERT INTO tasks
-                    (id,owner,version,mode,source,document,mapping,expires_at)
-                    VALUES (%s,%s,%s,%s,%s,%s,%s,now()+%s*interval '1 day') RETURNING *""",
+                    (id,owner,version,mode,contract_type,perspective,source,document,mapping,expires_at)
+                    VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,now()+%s*interval '1 day') RETURNING *""",
                     (
                         tid,
                         user,
                         version,
                         mode,
+                        contract_type,
+                        perspective,
                         source,
                         payload,
                         db.seal(tid, "mapping", mapping),
@@ -512,14 +572,9 @@ def create_app(database=None, *, worker=True):
         user=Depends(auth),
     ):
         db = request.app.state.db
-        if not file.filename or not file.filename.lower().endswith(".docx"):
-            raise HTTPException(422, "请上传 DOCX 文件")
-        data = file.file.read(documents.MAX_FILE + 1)
         new_version = uuid4()
-        try:
-            document = documents.parse_docx(data, str(new_version))
-        except (ValueError, RecursionError):
-            raise HTTPException(422, "DOCX 无效、为空或超出解析限制") from None
+        data, document = read_contract(file, new_version)
+        detected = contracts.detect(document["clauses"])["contract_type"]
         mapping = document.pop("mapping")
         with db.connect() as conn, conn.transaction():
             row = get_row(conn, tid, user, lock=True)
@@ -527,6 +582,8 @@ def create_app(database=None, *, worker=True):
                 raise HTTPException(409, "合同版本已变化，请重新查询后上传")
             if row["status"] in ("queued", "processing"):
                 raise HTTPException(409, "当前合同仍在审查，请稍后上传新版本")
+            if detected not in ("unknown", row["contract_type"]):
+                raise HTTPException(422, "新版本与原合同类型不一致，请作为新合同导入")
             if not lock_task(conn, tid):
                 raise HTTPException(409, "审查仍在运行，请稍后重试")
             old_version = row["version"]
@@ -552,8 +609,12 @@ def create_app(database=None, *, worker=True):
                     Jsonb(diff["counts"]),
                     db.seal(tid, f"version:{old_version}:source", old_source),
                     db.seal(tid, f"version:{old_version}:document", old_document),
-                    None if old_report is None else db.seal(tid, f"version:{old_version}:report", old_report),
-                    None if old_draft is None else db.seal(tid, f"version:{old_version}:draft", old_draft),
+                    None
+                    if old_report is None
+                    else db.seal(tid, f"version:{old_version}:report", old_report),
+                    None
+                    if old_draft is None
+                    else db.seal(tid, f"version:{old_version}:draft", old_draft),
                 ),
             )
             workflow.reset_workflow(conn, tid)
@@ -698,14 +759,26 @@ def create_app(database=None, *, worker=True):
     @app.post("/tasks/{tid}/members", status_code=201)
     def add_member(request: Request, tid: UUID, body: MemberCreate, user=Depends(auth)):
         db = request.app.state.db
-        if body.member not in db.tokens.values():
-            raise HTTPException(422, "成员必须是已配置访问令牌的用户")
         with collaboration_write(db, tid, user, body, ("owner",)) as (conn, row):
-            if body.member == row["owner"]:
+            member_id = body.member
+            if hasattr(request.state, "session_id"):
+                email = accounts.normalize_email(body.member)
+                target = conn.execute(
+                    "SELECT id FROM users WHERE email=%s AND deleted_at IS NULL FOR SHARE", (email,)
+                ).fetchone()
+                if not target or not teams.share_team(conn, user, target["id"]):
+                    raise HTTPException(422, "请先邀请该邮箱加入团队")
+                member_id = target["id"]
+            elif (
+                member_id not in db.tokens.values()
+                or conn.execute("SELECT 1 FROM users WHERE id=%s", (member_id,)).fetchone()
+            ):
+                raise HTTPException(422, "未找到调试成员")
+            if member_id == row["owner"]:
                 raise HTTPException(409, "合同所有者已经是成员")
             existing = conn.execute(
                 "SELECT status FROM task_members WHERE task_id=%s AND member=%s",
-                (tid, body.member),
+                (tid, member_id),
             ).fetchone()
             if existing and existing["status"] == "active":
                 raise HTTPException(409, "成员已经加入合同")
@@ -716,7 +789,7 @@ def create_app(database=None, *, worker=True):
                     role=EXCLUDED.role,status='active',created_by=EXCLUDED.created_by,
                     created_at=now()
                 RETURNING member,role,status,created_by,created_at""",
-                (tid, body.member, body.role, user),
+                (tid, member_id, body.role, user),
             ).fetchone()
             record_event(
                 db,
@@ -724,7 +797,7 @@ def create_app(database=None, *, worker=True):
                 row,
                 user,
                 "member_added",
-                {"member": body.member, "role": body.role},
+                {"member": member_id, "role": body.role},
             )
             return {
                 "version": row["version"],
@@ -866,11 +939,7 @@ def create_app(database=None, *, worker=True):
         with write(db, tid, user, body) as (conn, row):
             if row["status"] not in ("review", "confirmed"):
                 raise HTTPException(409, "当前状态不能确认履约事项")
-            document = db.unpack(row, "document")
-            report = db.unpack(row, "report") if row["report"] else {"findings": []}
-            generated = obligations.extract(
-                document["clauses"], report.get("findings", []), str(row["version"])
-            )
+            generated = extract_obligations(db, row)
             item = next((value for value in generated if value["id"] == obligation_id), None)
             if item is None:
                 raise HTTPException(404, "履约事项不存在或版本已变化")
@@ -904,6 +973,14 @@ def create_app(database=None, *, worker=True):
 
         def progress():
             with db.connect() as conn:
+                if (
+                    hasattr(request.state, "session_id")
+                    and not conn.execute(
+                        "SELECT 1 FROM user_sessions WHERE id=%s AND access_until>now() AND expires_at>now()",
+                        (request.state.session_id,),
+                    ).fetchone()
+                ):
+                    return None
                 return conn.execute(
                     "SELECT status,step FROM tasks WHERE id=%s AND expires_at>now() AND "
                     "(owner=%s OR EXISTS (SELECT 1 FROM task_members "

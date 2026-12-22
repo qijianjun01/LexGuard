@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import 'api.dart';
+import 'domain_labels.dart';
 import 'files.dart';
 import 'glass.dart';
 import 'review.dart';
@@ -274,7 +275,8 @@ class _TaskPageState extends State<TaskPage> {
               TextField(
                 controller: member,
                 autofocus: true,
-                decoration: const InputDecoration(labelText: '成员用户名'),
+                keyboardType: TextInputType.emailAddress,
+                decoration: const InputDecoration(labelText: '团队成员邮箱'),
               ),
               const SizedBox(height: 10),
               DropdownButtonFormField<String>(
@@ -319,7 +321,7 @@ class _TaskPageState extends State<TaskPage> {
           context: context,
           builder: (dialogContext) => AlertDialog(
             title: const Text('移除合同成员？'),
-            content: Text('移除 $name 后，该成员将无法继续访问当前合同。'),
+            content: Text('移除 ${member['nickname'] ?? name} 后，该成员将无法继续访问当前合同。'),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(dialogContext, false),
@@ -492,14 +494,7 @@ class _TaskPageState extends State<TaskPage> {
       : f['severity'] == 'medium'
       ? gold
       : teal;
-  String _domain(Json f) =>
-      {
-        'acceptance': '验收',
-        'payment': '回款',
-        'liability': '违约责任',
-        'ip': '知识产权',
-      }[f['domain']] ??
-      '合同';
+  String _domain(Json f) => domainLabel(f['domain']);
   String _step(Json t) {
     final value = s(t['step']).isEmpty ? s(t['status']) : s(t['step']);
     return {
@@ -831,6 +826,10 @@ class _TaskPageState extends State<TaskPage> {
     final activeMembers = memberRows
         .where((row) => s(row['status']).isEmpty || row['status'] == 'active')
         .toList();
+    final names = {
+      for (final m in activeMembers)
+        s(m['member']): s(m['nickname'] ?? m['member']),
+    };
     return [
       _panel(
         '协作审批',
@@ -903,16 +902,16 @@ class _TaskPageState extends State<TaskPage> {
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (memberRows.isEmpty)
+            if (activeMembers.length <= 1)
               const Text(
-                '当前只有合同所有者，可以添加配置中的团队成员。',
+                '请先在“我的”里邀请对方加入团队，再单独授予这份合同的访问权限。',
                 style: TextStyle(color: muted),
               ),
-            ...memberRows.map(
+            ...activeMembers.map(
               (member) => ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.person_outline, color: teal),
-                title: Text(s(member['member'])),
+                title: Text(s(member['nickname'] ?? member['member'])),
                 subtitle: Text(
                   s(member['role']),
                   style: const TextStyle(color: muted),
@@ -954,7 +953,7 @@ class _TaskPageState extends State<TaskPage> {
               subtitle: Text(
                 current == null
                     ? '尚未指派'
-                    : '${s(current['assignee'])} · ${s(current['status'])}',
+                    : '${names[currentAssignee] ?? currentAssignee} · ${s(current['status'])}',
                 style: const TextStyle(color: muted),
               ),
               trailing: activeMembers.isEmpty
@@ -971,7 +970,14 @@ class _TaskPageState extends State<TaskPage> {
                           .map(
                             (member) => DropdownMenuItem<String>(
                               value: s(member['member']),
-                              child: Text(s(member['member'])),
+                              child: SizedBox(
+                                width: 82,
+                                child: Text(
+                                  s(member['nickname'] ?? member['member']),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
                             ),
                           )
                           .toList(),
@@ -987,14 +993,21 @@ class _TaskPageState extends State<TaskPage> {
   }
 
   List<Widget> _obligationSection(Json t) {
+    final lease = task?['contract_type'] == 'lease';
     final obligations = findings
         .where(
-          (f) => [
-            'acceptance',
-            'payment',
-            'liability',
-            'ip',
-          ].contains(f['domain']),
+          (f) =>
+              (lease
+                      ? [
+                          'rent',
+                          'deposit',
+                          'lease_liability',
+                          'housing',
+                          'privacy',
+                          'lease_term',
+                        ]
+                      : ['acceptance', 'payment', 'liability', 'ip'])
+                  .contains(f['domain']),
         )
         .toList();
     final stored = obligationRows;
@@ -1025,7 +1038,7 @@ class _TaskPageState extends State<TaskPage> {
                 ),
                 title: Text(s(obligation['title'])),
                 subtitle: Text(
-                  '${s(obligation['domain'])} · ${dueDate.isEmpty ? '日期待确认' : dueDate}',
+                  '${domainLabel(obligation['domain'])} · ${dueDate.isNotEmpty ? dueDate : (obligation['date_rule'] as Json?)?['text'] ?? '日期待确认'}',
                   style: const TextStyle(color: muted),
                 ),
                 trailing: TextButton(
@@ -1044,12 +1057,14 @@ class _TaskPageState extends State<TaskPage> {
             }).toList(),
           ),
         )
-      else if (obligations.isEmpty)
+      else if (lease || obligations.isEmpty)
         _panel(
           '履约事项',
-          const Text(
-            '当前合同没有识别出验收、回款、违约责任或知识产权事项。',
-            style: TextStyle(color: muted),
+          Text(
+            lease
+                ? '暂未提取到需要确认日期的履约事项。风险发现保留在风险页，不会自动作为日期待办。'
+                : '当前合同没有识别出需要人工确认日期的履约事项。',
+            style: const TextStyle(color: muted),
           ),
         )
       else
@@ -1331,6 +1346,21 @@ class _TaskPageState extends State<TaskPage> {
       const SizedBox(height: 6),
       Text(
         '编号 ${s(t['id']).length > 8 ? s(t['id']).substring(0, 8) : s(t['id'])} · ${_step(t)}',
+        style: const TextStyle(color: Color(0xff526b69)),
+      ),
+      const SizedBox(height: 5),
+      Text(
+        '${t['contract_type'] == 'lease'
+            ? '房屋租赁合同'
+            : t['contract_type'] == 'software'
+            ? '软件开发合同'
+            : '合同类型待确认'} · ${t['perspective'] == 'tenant'
+            ? '承租人视角'
+            : t['perspective'] == 'landlord'
+            ? '出租人视角'
+            : t['perspective'] == 'developer'
+            ? '软件开发乙方视角'
+            : '审查身份待确认'}',
         style: const TextStyle(color: Color(0xff526b69)),
       ),
       const SizedBox(height: 12),

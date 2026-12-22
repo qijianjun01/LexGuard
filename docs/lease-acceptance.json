@@ -1,0 +1,172 @@
+{
+  "split": "lease_acceptance",
+  "mode": "rules",
+  "annotation_status": "pending_human_review",
+  "summary": {
+    "completed": 24,
+    "failed": 0,
+    "timeouts": 0,
+    "service_errors": [],
+    "service_timeout_count": 0,
+    "high_risk": {
+      "tp": 8,
+      "fp": 2,
+      "fn": 8,
+      "precision": {
+        "numerator": 8,
+        "denominator": 10,
+        "rate": 0.8
+      },
+      "recall": {
+        "numerator": 8,
+        "denominator": 16,
+        "rate": 0.5
+      }
+    },
+    "latency_seconds": {
+      "p50": 1.1112192500004312,
+      "p95": 1.715039099999558
+    },
+    "citation_verified": {
+      "numerator": 5,
+      "denominator": 5,
+      "rate": 1.0
+    },
+    "insufficient_evidence": {
+      "numerator": 7,
+      "denominator": 12,
+      "rate": 0.5833333333333334
+    },
+    "tokens": {
+      "input": 0,
+      "output": 0
+    },
+    "estimated_cost": null,
+    "bad_cases": [
+      {
+        "id": "acceptance-02",
+        "tp": 0,
+        "fp": 1,
+        "fn": 1,
+        "false_positives": [
+          [
+            "deposit",
+            2
+          ]
+        ],
+        "false_negatives": [
+          [
+            "lease_liability",
+            2
+          ]
+        ],
+        "unmapped": []
+      },
+      {
+        "id": "acceptance-14",
+        "tp": 0,
+        "fp": 1,
+        "fn": 1,
+        "false_positives": [
+          [
+            "deposit",
+            2
+          ]
+        ],
+        "false_negatives": [
+          [
+            "lease_liability",
+            2
+          ]
+        ],
+        "unmapped": []
+      },
+      {
+        "id": "acceptance-16",
+        "tp": 0,
+        "fp": 0,
+        "fn": 1,
+        "false_positives": [],
+        "false_negatives": [
+          [
+            "deposit",
+            2
+          ]
+        ],
+        "unmapped": []
+      },
+      {
+        "id": "acceptance-18",
+        "tp": 0,
+        "fp": 0,
+        "fn": 1,
+        "false_positives": [],
+        "false_negatives": [
+          [
+            "lease_liability",
+            2
+          ]
+        ],
+        "unmapped": []
+      },
+      {
+        "id": "acceptance-19",
+        "tp": 0,
+        "fp": 0,
+        "fn": 1,
+        "false_positives": [],
+        "false_negatives": [
+          [
+            "rent",
+            2
+          ]
+        ],
+        "unmapped": []
+      },
+      {
+        "id": "acceptance-21",
+        "tp": 0,
+        "fp": 0,
+        "fn": 1,
+        "false_positives": [],
+        "false_negatives": [
+          [
+            "rent",
+            2
+          ]
+        ],
+        "unmapped": []
+      },
+      {
+        "id": "acceptance-22",
+        "tp": 0,
+        "fp": 0,
+        "fn": 1,
+        "false_positives": [],
+        "false_negatives": [
+          [
+            "privacy",
+            2
+          ]
+        ],
+        "unmapped": []
+      },
+      {
+        "id": "acceptance-23",
+        "tp": 0,
+        "fp": 0,
+        "fn": 1,
+        "false_positives": [],
+        "false_negatives": [
+          [
+            "deposit",
+            2
+          ]
+        ],
+        "unmapped": []
+      }
+    ],
+    "failures": []
+  },
+  "cleanup_failures": []
+}

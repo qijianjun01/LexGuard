@@ -1,23 +1,22 @@
 [
-{
-  "id": "civil-566",
-  "law": "中华人民共和国民法典",
-  "article": "第五百六十六条",
-  "quote": "合同解除后，尚未履行的，终止履行；已经履行的，根据履行情况和合同性质，当事人可以请求恢复原状或者采取其他补救措施，并有权请求赔偿损失。合同因违约解除的，解除权人可以请求违约方承担违约责任，但是当事人另有约定的除外。主合同解除后，担保人对债务人应当承担的民事责任仍应当承担担保责任，但是担保合同另有约定的除外。",
-  "url": "https://www.court.gov.cn/zixun/xiangqing/233181.html",
-  "version": "2020年5月28日通过",
-  "effective": "2021-01-01",
-  "expires": null,
-  "domain": "liability",
-  "applicability": "合同解除后依履行情况和合同性质处理补救及损失赔偿；因违约解除时另看违约责任约定。",
-  "kind": "statutory",
-  "keywords": [
-    "违约",
-    "赔偿",
-    "损失"
-  ]
-}
-  ,
+  {
+    "id": "civil-566",
+    "law": "中华人民共和国民法典",
+    "article": "第五百六十六条",
+    "quote": "合同解除后，尚未履行的，终止履行；已经履行的，根据履行情况和合同性质，当事人可以请求恢复原状或者采取其他补救措施，并有权请求赔偿损失。合同因违约解除的，解除权人可以请求违约方承担违约责任，但是当事人另有约定的除外。主合同解除后，担保人对债务人应当承担的民事责任仍应当承担担保责任，但是担保合同另有约定的除外。",
+    "url": "https://www.court.gov.cn/zixun/xiangqing/233181.html",
+    "version": "2020年5月28日通过",
+    "effective": "2021-01-01",
+    "expires": null,
+    "domain": "liability",
+    "applicability": "合同解除后依履行情况和合同性质处理补救及损失赔偿；因违约解除时另看违约责任约定。",
+    "kind": "statutory",
+    "keywords": [
+      "违约",
+      "赔偿",
+      "损失"
+    ]
+  },
   {
     "id": "software-11",
     "law": "计算机软件保护条例",
@@ -52,8 +51,7 @@
       "著作权",
       "约定"
     ]
-  }
-  ,
+  },
   {
     "id": "civil-780",
     "law": "中华人民共和国民法典",
@@ -307,6 +305,309 @@
     "keywords": [
       "技术成果",
       "约定"
+    ]
+  },
+  {
+    "id": "lease-civil-579",
+    "law": "中华人民共和国民法典",
+    "article": "第五百七十九条",
+    "quote": "当事人一方未支付价款、报酬、租金、利息，或者不履行其他金钱债务的，对方可以请求其支付。",
+    "url": "https://www.court.gov.cn/zixun/xiangqing/233181.html",
+    "version": "2020年5月28日通过",
+    "effective": "2021-01-01",
+    "expires": null,
+    "domain": "rent",
+    "applicability": "租赁关系中一方未支付租金等金钱债务时的请求权；不决定某一合同约定的付款日期或违约金比例。",
+    "kind": "statutory",
+    "keywords": [
+      "支付",
+      "租金"
+    ]
+  },
+  {
+    "id": "civil-721",
+    "law": "中华人民共和国民法典",
+    "article": "第七百二十一条",
+    "quote": "承租人应当按照约定的期限支付租金。对支付租金的期限没有约定或者约定不明确，依据本法第五百一十条的规定仍不能确定，租赁期限不满一年的，应当在租赁期限届满时支付；租赁期限一年以上的，应当在每届满一年时支付，剩余期限不满一年的，应当在租赁期限届满时支付。",
+    "url": "https://www.court.gov.cn/zixun/xiangqing/233181.html",
+    "version": "2020年5月28日通过",
+    "effective": "2021-01-01",
+    "expires": null,
+    "domain": "rent",
+    "applicability": "租赁合同租金支付期限的约定及缺省规则；不表示合同中的特定日期必然适用缺省期限。",
+    "kind": "statutory",
+    "keywords": [
+      "租金",
+      "支付"
+    ]
+  },
+  {
+    "id": "civil-722",
+    "law": "中华人民共和国民法典",
+    "article": "第七百二十二条",
+    "quote": "承租人无正当理由未支付或者迟延支付租金的，出租人可以请求承租人在合理期限内支付；承租人逾期不支付的，出租人可以解除合同。",
+    "url": "https://www.court.gov.cn/zixun/xiangqing/233181.html",
+    "version": "2020年5月28日通过",
+    "effective": "2021-01-01",
+    "expires": null,
+    "domain": "rent",
+    "applicability": "承租人无正当理由迟延支付租金时，催告及解除权的法定规则。",
+    "kind": "statutory",
+    "keywords": [
+      "租金",
+      "违约"
+    ]
+  },
+  {
+    "id": "lease-civil-585",
+    "law": "中华人民共和国民法典",
+    "article": "第五百八十五条",
+    "quote": "当事人可以约定一方违约时应当根据违约情况向对方支付一定数额的违约金，也可以约定因违约产生的损失赔偿额的计算方法。约定的违约金低于造成的损失的，人民法院或者仲裁机构可以根据当事人的请求予以增加；约定的违约金过分高于造成的损失的，人民法院或者仲裁机构可以根据当事人的请求予以适当减少。当事人就迟延履行约定违约金的，违约方支付违约金后，还应当履行债务。",
+    "url": "https://www.court.gov.cn/zixun/xiangqing/233181.html",
+    "version": "2020年5月28日通过",
+    "effective": "2021-01-01",
+    "expires": null,
+    "domain": "lease_liability",
+    "applicability": "合同违约金及其请求调整的一般规则；是否过高须结合损失、履行情况及个案判断。",
+    "kind": "statutory",
+    "keywords": [
+      "违约",
+      "违约金",
+      "损失"
+    ]
+  },
+  {
+    "id": "lease-civil-566",
+    "law": "中华人民共和国民法典",
+    "article": "第五百六十六条",
+    "quote": "合同解除后，尚未履行的，终止履行；已经履行的，根据履行情况和合同性质，当事人可以请求恢复原状或者采取其他补救措施，并有权请求赔偿损失。合同因违约解除的，解除权人可以请求违约方承担违约责任，但是当事人另有约定的除外。",
+    "url": "https://www.court.gov.cn/zixun/xiangqing/233181.html",
+    "version": "2020年5月28日通过",
+    "effective": "2021-01-01",
+    "expires": null,
+    "domain": "lease_liability",
+    "applicability": "合同依法或依约解除后的履行及损害救济的一般规则；不能单独据此认定押金必须退还或没收。",
+    "kind": "statutory",
+    "keywords": [
+      "违约",
+      "解除",
+      "赔偿"
+    ]
+  },
+  {
+    "id": "civil-708",
+    "law": "中华人民共和国民法典",
+    "article": "第七百零八条",
+    "quote": "出租人应当按照约定将租赁物交付承租人，并在租赁期限内保持租赁物符合约定的用途。",
+    "url": "https://www.court.gov.cn/zixun/xiangqing/233181.html",
+    "version": "2020年5月28日通过",
+    "effective": "2021-01-01",
+    "expires": null,
+    "domain": "housing",
+    "applicability": "出租人的交付和保持租赁物符合约定用途的义务。",
+    "kind": "statutory",
+    "keywords": [
+      "交付",
+      "约定"
+    ]
+  },
+  {
+    "id": "civil-712",
+    "law": "中华人民共和国民法典",
+    "article": "第七百一十二条",
+    "quote": "出租人应当履行租赁物的维修义务，但是当事人另有约定的除外。",
+    "url": "https://www.court.gov.cn/zixun/xiangqing/233181.html",
+    "version": "2020年5月28日通过",
+    "effective": "2021-01-01",
+    "expires": null,
+    "domain": "housing",
+    "applicability": "出租人承担维修义务的一般规则，但须结合合同约定及损坏原因判断。",
+    "kind": "statutory",
+    "keywords": [
+      "约定"
+    ]
+  },
+  {
+    "id": "civil-713",
+    "law": "中华人民共和国民法典",
+    "article": "第七百一十三条",
+    "quote": "承租人在租赁物需要维修时可以请求出租人在合理期限内维修。出租人未履行维修义务的，承租人可以自行维修，维修费用由出租人负担。因维修租赁物影响承租人使用的，应当相应减少租金或者延长租期。因承租人的过错致使租赁物需要维修的，出租人不承担前款规定的维修义务。",
+    "url": "https://www.court.gov.cn/zixun/xiangqing/233181.html",
+    "version": "2020年5月28日通过",
+    "effective": "2021-01-01",
+    "expires": null,
+    "domain": "housing",
+    "applicability": "租赁物维修、维修费用及使用受影响时的处理规则；应审查合同约定和损坏归责。",
+    "kind": "statutory",
+    "keywords": [
+      "维修",
+      "租金"
+    ]
+  },
+  {
+    "id": "civil-731",
+    "law": "中华人民共和国民法典",
+    "article": "第七百三十一条",
+    "quote": "租赁物危及承租人的安全或者健康的，即使承租人订立合同时明知该租赁物质量不合格，承租人仍然可以随时解除合同。",
+    "url": "https://www.court.gov.cn/zixun/xiangqing/233181.html",
+    "version": "2020年5月28日通过",
+    "effective": "2021-01-01",
+    "expires": null,
+    "domain": "housing",
+    "applicability": "租赁物危及承租人安全或健康时的解除权。",
+    "kind": "statutory",
+    "keywords": [
+      "质量",
+      "解除"
+    ]
+  },
+  {
+    "id": "civil-1033",
+    "law": "中华人民共和国民法典",
+    "article": "第一千零三十三条",
+    "quote": "除法律另有规定或者权利人明确同意外，任何组织或者个人不得实施下列行为：（一）以电话、短信、即时通讯工具、电子邮件、传单等方式侵扰他人的私人生活安宁；（二）进入、拍摄、窥视他人的住宅、宾馆房间等私密空间；（三）拍摄、窥视、窃听、公开他人的私密活动；（四）拍摄、窥视他人身体的私密部位；（五）处理他人的私密信息；（六）以其他方式侵害他人的隐私权。",
+    "url": "https://www.court.gov.cn/zixun/xiangqing/233181.html",
+    "version": "2020年5月28日通过",
+    "effective": "2021-01-01",
+    "expires": null,
+    "domain": "privacy",
+    "applicability": "关于进入住宅等私密空间的隐私权规则；是否构成侵害须结合明确同意、法定例外及实际行为判断。",
+    "kind": "statutory",
+    "keywords": [
+      "隐私"
+    ]
+  },
+  {
+    "id": "civil-705",
+    "law": "中华人民共和国民法典",
+    "article": "第七百零五条",
+    "quote": "租赁期限不得超过二十年。超过二十年的，超过部分无效。租赁期限届满，当事人可以续订租赁合同；但是，约定的租赁期限自续订之日起不得超过二十年。",
+    "url": "https://www.court.gov.cn/zixun/xiangqing/233181.html",
+    "version": "2020年5月28日通过",
+    "effective": "2021-01-01",
+    "expires": null,
+    "domain": "lease_term",
+    "applicability": "租赁期限上限及续订期限规则。",
+    "kind": "statutory",
+    "keywords": [
+      "约定"
+    ]
+  },
+  {
+    "id": "civil-716",
+    "law": "中华人民共和国民法典",
+    "article": "第七百一十六条",
+    "quote": "承租人经出租人同意，可以将租赁物转租给第三人。承租人转租的，承租人与出租人之间的租赁合同继续有效；第三人造成租赁物损失的，承租人应当赔偿损失。承租人未经出租人同意转租的，出租人可以解除合同。",
+    "url": "https://www.court.gov.cn/zixun/xiangqing/233181.html",
+    "version": "2020年5月28日通过",
+    "effective": "2021-01-01",
+    "expires": null,
+    "domain": "lease_term",
+    "applicability": "转租及出租人解除权规则；应结合出租人同意和其他法定规则判断。",
+    "kind": "statutory",
+    "keywords": [
+      "违约",
+      "约定"
+    ]
+  },
+  {
+    "id": "civil-718",
+    "law": "中华人民共和国民法典",
+    "article": "第七百一十八条",
+    "quote": "出租人知道或者应当知道承租人转租，但是在六个月内未提出异议的，视为出租人同意转租。",
+    "url": "https://www.court.gov.cn/zixun/xiangqing/233181.html",
+    "version": "2020年5月28日通过",
+    "effective": "2021-01-01",
+    "expires": null,
+    "domain": "lease_term",
+    "applicability": "出租人知道或应当知道转租后的异议期限规则。",
+    "kind": "statutory",
+    "keywords": [
+      "约定"
+    ]
+  },
+  {
+    "id": "civil-730",
+    "law": "中华人民共和国民法典",
+    "article": "第七百三十条",
+    "quote": "当事人对租赁期限没有约定或者约定不明确，依据本法第五百一十条的规定仍不能确定的，视为不定期租赁；当事人可以随时解除合同，但是应当在合理期限之前通知对方。",
+    "url": "https://www.court.gov.cn/zixun/xiangqing/233181.html",
+    "version": "2020年5月28日通过",
+    "effective": "2021-01-01",
+    "expires": null,
+    "domain": "lease_term",
+    "applicability": "租赁期限约定不明时的不定期租赁和解除规则。",
+    "kind": "statutory",
+    "keywords": [
+      "约定",
+      "解除"
+    ]
+  },
+  {
+    "id": "civil-733",
+    "law": "中华人民共和国民法典",
+    "article": "第七百三十三条",
+    "quote": "租赁期限届满，承租人应当返还租赁物。返还的租赁物应当符合按照约定或者根据租赁物的性质使用后的状态。",
+    "url": "https://www.court.gov.cn/zixun/xiangqing/233181.html",
+    "version": "2020年5月28日通过",
+    "effective": "2021-01-01",
+    "expires": null,
+    "domain": "lease_term",
+    "applicability": "租期届满后的租赁物返还及状态要求。",
+    "kind": "statutory",
+    "keywords": [
+      "约定"
+    ]
+  },
+  {
+    "id": "civil-734",
+    "law": "中华人民共和国民法典",
+    "article": "第七百三十四条",
+    "quote": "租赁期限届满，承租人继续使用租赁物，出租人没有提出异议的，原租赁合同继续有效，但是租赁期限为不定期。租赁期限届满，房屋承租人享有以同等条件优先承租的权利。",
+    "url": "https://www.court.gov.cn/zixun/xiangqing/233181.html",
+    "version": "2020年5月28日通过",
+    "effective": "2021-01-01",
+    "expires": null,
+    "domain": "lease_term",
+    "applicability": "租赁期满继续使用及房屋承租人优先承租规则。",
+    "kind": "statutory",
+    "keywords": [
+      "约定"
+    ]
+  },
+  {
+    "id": "housing-rental-2",
+    "law": "住房租赁条例",
+    "article": "第二条",
+    "quote": "城镇国有土地上住房租赁活动及其监督管理，适用本条例。",
+    "url": "https://xzfg.moj.gov.cn/front/law/detail?LawID=1774",
+    "version": "国务院令第812号，2025年7月16日公布",
+    "effective": "2025-09-15",
+    "expires": null,
+    "domain": "deposit",
+    "applicability": "用于核实住房租赁条例的适用范围，押金数额、返还和扣减条件需另查第十条。",
+    "kind": "statutory",
+    "keywords": [
+      "住房",
+      "城镇国有土地"
+    ]
+  },
+  {
+    "id": "housing-rental-10",
+    "law": "住房租赁条例",
+    "article": "第十条",
+    "quote": "出租人收取押金的，应当在住房租赁合同中约定押金的数额、返还时间以及扣减押金的情形等事项。除住房租赁合同约定的情形以外，出租人无正当理由不得扣减押金。",
+    "url": "https://xzfg.moj.gov.cn/front/law/detail?LawID=1774",
+    "version": "国务院令第812号，2025年7月16日公布",
+    "effective": "2025-09-15",
+    "expires": null,
+    "domain": "deposit",
+    "applicability": "仅适用于城镇国有土地上的住房租赁活动及其监督管理；需从合同或可靠资料明确确认适用范围。",
+    "kind": "statutory",
+    "keywords": [
+      "押金",
+      "返还",
+      "扣减"
     ]
   }
 ]

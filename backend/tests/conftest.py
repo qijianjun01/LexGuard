@@ -4,11 +4,12 @@ from uuid import uuid4
 import pytest
 from docx import Document
 from fastapi.testclient import TestClient
+from psycopg import sql
+from psycopg.conninfo import make_conninfo
+
 from lexguard.api import create_app
 from lexguard.db import Database
 from lexguard.workflow import process_one
-from psycopg import sql
-from psycopg.conninfo import make_conninfo
 
 
 def sample(extra=""):
@@ -30,6 +31,9 @@ def sample(extra=""):
 
 @pytest.fixture
 def db(monkeypatch):
+    monkeypatch.setenv("LEXGUARD_ENV", "development")
+    monkeypatch.setenv("LEXGUARD_DEV_CODES", "1")
+    monkeypatch.setenv("LEXGUARD_SMTP_HOST", "")
     monkeypatch.setenv("LEXGUARD_TOKENS", "one:" + "a" * 40 + ",two:" + "b" * 40)
     for k in ("MODEL", "BASE_URL", "API_KEY"):
         monkeypatch.setenv("LEXGUARD_" + k, "")
@@ -51,9 +55,31 @@ def api(db):
     with TestClient(
         create_app(db, worker=False),
         base_url="https://testserver",
+        client=("127.0.0.1", 50000),
         headers={"Authorization": "Bearer " + "a" * 40},
     ) as client:
         yield client
+
+
+@pytest.fixture
+def account(api):
+    def create(email, password="myTestPass12!"):
+        code = api.post("/auth/code", json={"email": email, "purpose": "register"})
+        assert code.status_code == 200, code.text
+        result = api.post(
+            "/auth/register",
+            json={
+                "email": email,
+                "password": password,
+                "nickname": email.split("@")[0],
+                "code": code.json()["dev_code"],
+                "device": "Android test",
+            },
+        )
+        assert result.status_code == 201, result.text
+        return result.json()
+
+    return create
 
 
 @pytest.fixture

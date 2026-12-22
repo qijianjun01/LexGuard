@@ -1,0 +1,4 @@
+storeFile=F:/secure/lexguard-upload-key.jks
+storePassword=replace-with-your-local-keystore-password
+keyAlias=lexguard
+keyPassword=replace-with-your-local-key-password

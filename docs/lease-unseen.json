@@ -1,0 +1,274 @@
+{
+  "split": "lease_unseen",
+  "mode": "rules",
+  "annotation_status": "pending_human_review",
+  "summary": {
+    "completed": 32,
+    "failed": 0,
+    "timeouts": 0,
+    "service_errors": [],
+    "service_timeout_count": 0,
+    "high_risk": {
+      "tp": 9,
+      "fp": 0,
+      "fn": 16,
+      "precision": {
+        "numerator": 9,
+        "denominator": 9,
+        "rate": 1.0
+      },
+      "recall": {
+        "numerator": 9,
+        "denominator": 25,
+        "rate": 0.36
+      }
+    },
+    "latency_seconds": {
+      "p50": 0.848510300000271,
+      "p95": 0.945536399998673
+    },
+    "citation_verified": {
+      "numerator": 5,
+      "denominator": 5,
+      "rate": 1.0
+    },
+    "insufficient_evidence": {
+      "numerator": 5,
+      "denominator": 10,
+      "rate": 0.5
+    },
+    "tokens": {
+      "input": 0,
+      "output": 0
+    },
+    "estimated_cost": null,
+    "bad_cases": [
+      {
+        "id": "lease-unseen-11",
+        "tp": 0,
+        "fp": 0,
+        "fn": 1,
+        "false_positives": [],
+        "false_negatives": [
+          [
+            "housing",
+            4
+          ]
+        ],
+        "unmapped": []
+      },
+      {
+        "id": "lease-unseen-12",
+        "tp": 0,
+        "fp": 0,
+        "fn": 1,
+        "false_positives": [],
+        "false_negatives": [
+          [
+            "housing",
+            4
+          ]
+        ],
+        "unmapped": []
+      },
+      {
+        "id": "lease-unseen-13",
+        "tp": 1,
+        "fp": 0,
+        "fn": 1,
+        "false_positives": [],
+        "false_negatives": [
+          [
+            "deposit",
+            4
+          ]
+        ],
+        "unmapped": []
+      },
+      {
+        "id": "lease-unseen-16",
+        "tp": 0,
+        "fp": 0,
+        "fn": 1,
+        "false_positives": [],
+        "false_negatives": [
+          [
+            "privacy",
+            4
+          ]
+        ],
+        "unmapped": []
+      },
+      {
+        "id": "lease-unseen-17",
+        "tp": 0,
+        "fp": 0,
+        "fn": 1,
+        "false_positives": [],
+        "false_negatives": [
+          [
+            "housing",
+            4
+          ]
+        ],
+        "unmapped": []
+      },
+      {
+        "id": "lease-unseen-18",
+        "tp": 0,
+        "fp": 0,
+        "fn": 1,
+        "false_positives": [],
+        "false_negatives": [
+          [
+            "housing",
+            4
+          ]
+        ],
+        "unmapped": []
+      },
+      {
+        "id": "lease-unseen-19",
+        "tp": 1,
+        "fp": 0,
+        "fn": 1,
+        "false_positives": [],
+        "false_negatives": [
+          [
+            "deposit",
+            4
+          ]
+        ],
+        "unmapped": []
+      },
+      {
+        "id": "lease-unseen-21",
+        "tp": 0,
+        "fp": 0,
+        "fn": 1,
+        "false_positives": [],
+        "false_negatives": [
+          [
+            "rent",
+            4
+          ]
+        ],
+        "unmapped": []
+      },
+      {
+        "id": "lease-unseen-23",
+        "tp": 0,
+        "fp": 0,
+        "fn": 1,
+        "false_positives": [],
+        "false_negatives": [
+          [
+            "housing",
+            4
+          ]
+        ],
+        "unmapped": []
+      },
+      {
+        "id": "lease-unseen-24",
+        "tp": 0,
+        "fp": 0,
+        "fn": 1,
+        "false_positives": [],
+        "false_negatives": [
+          [
+            "housing",
+            4
+          ]
+        ],
+        "unmapped": []
+      },
+      {
+        "id": "lease-unseen-25",
+        "tp": 1,
+        "fp": 0,
+        "fn": 1,
+        "false_positives": [],
+        "false_negatives": [
+          [
+            "deposit",
+            4
+          ]
+        ],
+        "unmapped": []
+      },
+      {
+        "id": "lease-unseen-26",
+        "tp": 0,
+        "fp": 0,
+        "fn": 1,
+        "false_positives": [],
+        "false_negatives": [
+          [
+            "deposit",
+            4
+          ]
+        ],
+        "unmapped": []
+      },
+      {
+        "id": "lease-unseen-29",
+        "tp": 0,
+        "fp": 0,
+        "fn": 1,
+        "false_positives": [],
+        "false_negatives": [
+          [
+            "housing",
+            4
+          ]
+        ],
+        "unmapped": []
+      },
+      {
+        "id": "lease-unseen-30",
+        "tp": 0,
+        "fp": 0,
+        "fn": 1,
+        "false_positives": [],
+        "false_negatives": [
+          [
+            "housing",
+            4
+          ]
+        ],
+        "unmapped": []
+      },
+      {
+        "id": "lease-unseen-31",
+        "tp": 0,
+        "fp": 0,
+        "fn": 1,
+        "false_positives": [],
+        "false_negatives": [
+          [
+            "deposit",
+            4
+          ]
+        ],
+        "unmapped": []
+      },
+      {
+        "id": "lease-unseen-32",
+        "tp": 0,
+        "fp": 0,
+        "fn": 1,
+        "false_positives": [],
+        "false_negatives": [
+          [
+            "rent",
+            4
+          ]
+        ],
+        "unmapped": []
+      }
+    ],
+    "failures": []
+  },
+  "cleanup_failures": []
+}

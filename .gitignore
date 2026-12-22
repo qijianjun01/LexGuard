@@ -3,6 +3,9 @@
 .env
 *.pem
 !mobile/assets/dev-cert.pem
+mobile/android/key.properties
+*.jks
+*.keystore
 __pycache__/
 *.py[cod]
 .pytest_cache/

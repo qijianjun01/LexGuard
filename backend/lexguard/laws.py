@@ -13,7 +13,18 @@ from mcp.server.fastmcp import FastMCP
 from mcp.shared.memory import create_connected_server_and_client_session
 from mcp.types import ToolAnnotations
 
-Domain = Literal["acceptance", "payment", "liability", "ip"]
+Domain = Literal[
+    "acceptance",
+    "payment",
+    "liability",
+    "ip",
+    "rent",
+    "deposit",
+    "lease_liability",
+    "housing",
+    "privacy",
+    "lease_term",
+]
 Keyword = Literal[
     "验收",
     "交付",
@@ -35,8 +46,24 @@ Keyword = Literal[
     "著作权",
     "技术成果",
     "约定",
+    "住房",
+    "城镇国有土地",
+    "押金",
+    "返还",
+    "扣减",
 ]
-_DOMAINS = {"acceptance", "payment", "liability", "ip"}
+_DOMAINS = {
+    "acceptance",
+    "payment",
+    "liability",
+    "ip",
+    "rent",
+    "deposit",
+    "lease_liability",
+    "housing",
+    "privacy",
+    "lease_term",
+}
 _FIELDS = {
     "id",
     "law",
@@ -71,6 +98,24 @@ _APPLICABLE = {
     "civil-875": "ip",
     "civil-876": "ip",
     "civil-885": "ip",
+    "lease-civil-579": "rent",
+    "civil-721": "rent",
+    "civil-722": "rent",
+    "lease-civil-585": "lease_liability",
+    "lease-civil-566": "lease_liability",
+    "civil-708": "housing",
+    "civil-712": "housing",
+    "civil-713": "housing",
+    "civil-731": "housing",
+    "civil-1033": "privacy",
+    "civil-705": "lease_term",
+    "civil-716": "lease_term",
+    "civil-718": "lease_term",
+    "civil-730": "lease_term",
+    "civil-733": "lease_term",
+    "civil-734": "lease_term",
+    "housing-rental-2": "deposit",
+    "housing-rental-10": "deposit",
 }
 _RECORDS = json.loads(Path(__file__).with_name("law_data.json").read_text(encoding="utf-8"))
 _BY_ID = {r["id"]: r for r in _RECORDS}

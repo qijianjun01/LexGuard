@@ -5,6 +5,7 @@ from threading import Barrier
 
 import pytest
 from cryptography.fernet import InvalidToken
+
 from lexguard.db import purge_expired
 from lexguard.workflow import process_one
 
@@ -30,6 +31,15 @@ def race(callables):
 
     with ThreadPoolExecutor(max_workers=len(callables)) as pool:
         return list(pool.map(run, callables))
+
+
+def test_two_workers_can_initialize_a_fresh_database(db):
+    # The checkpoint saver builds indexes concurrently on its first setup.
+    # A second process must not block it with a long-lived active snapshot.
+    race([db.migrate, db.migrate])
+    with db.connect() as conn:
+        assert conn.execute("SELECT 1 FROM migrations WHERE name='006_contract_profiles.sql'").fetchone()
+        assert conn.execute("SELECT to_regclass('checkpoints') AS t").fetchone()["t"]
 
 
 def test_concurrent_decisions_are_serialized(api, upload):

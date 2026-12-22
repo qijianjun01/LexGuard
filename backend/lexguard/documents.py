@@ -21,6 +21,23 @@ TOKEN_RE = re.compile(TOKEN)
 # Match literal placeholders first so source text cannot impersonate a mask.
 SENSITIVE = re.compile(
     rf"(?P<token>{TOKEN})"
+    r"|(?P<party>(?:出租人|承租人|出租方|承租方|房东|租客|甲方|乙方)"
+    r"(?:\s*[(（](?:甲方|乙方|出租人|承租人|出租方|承租方|房东|租客)[)）])?"
+    r"(?:\s*[:：]\s*|\s+|；第\d+列：|(?<=租人)"
+    r"(?!使用|同意|许可|允许|收入|入户|进屋|保管|维修|承担|签字|签署|确认|通知|退租|返还|居住|交接)"
+    r"(?=[\u4e00-\u9fff]{2,3}[，,；;。\s]))\s*"
+    r"(?!支付|交付|交纳|缴纳|收取|退还|提供|出租|承租|应|须|可|不|有权|无权|负责|租金|租期|提前|违约)"
+    r"(?P<party_value>[\u4e00-\u9fff·]{2,6})(?=[（(，,；;。 、\s]|$))"
+    r"|(?P<unit>(?:^|(?<=出租)|(?<=将)|(?<=房屋为)|(?<=[，；。]))"
+    r"(?!甲方|乙方|出租|承租|房屋|坐落|位于|将|地址)"
+    r"[\u4e00-\u9fffA-Za-z0-9]{2,26}?(?:\d{1,4}(?:栋|幢|号楼?|座)|[a-zA-Z]座)"
+    r"(?:\d{1,2}单元)?\d{1,6}室)"
+    r"|(?P<location>(?:房屋(?:地址|坐落|位置)|租赁地址|住址|通讯地址|联系地址|地址|坐落于?|位于|"
+    r"将(?:其所有的)?(?=[^，。；\n]{1,48}(?:市|区|县|街|巷|路|小区|村))|"
+    r"^第\d+列：(?=[^，。；\n]{1,48}(?:市|区|县|街|巷|路|小区|村)))"
+    r"(?:\s*[:：]\s*|；第\d+列：|\s*)"
+    r"(?P<location_value>[^，,。；;：:\n⟦]{1,96}(?:\d+|[一二三四五六七八九十]+)"
+    r"(?:室|房间|号房|户|楼|号(?:[-－]?\d{1,6})?)(?![楼栋院单])))"
     r"|(?P<email>[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})"
     r"|(?P<labelvalue>(?:银行账号|银行帐号|开户账号|开户帐号|账号|帐号|银行卡号|护照号码|护照号|证件号码)\s*[:：]\s*[A-Za-z0-9][A-Za-z0-9 -]{5,38}[A-Za-z0-9])"
     r"|(?P<identity>(?<![0-9A-Za-z])\d{17}[\dXx](?![0-9A-Za-z]))"
@@ -43,7 +60,10 @@ def mask(text: str, mapping: dict[str, str]) -> str:
     def replace(match: re.Match) -> str:
         nonlocal counter
         value = match.group()
-        if match.lastgroup in {"name", "labelvalue"}:
+        if match.lastgroup in {"party", "location"}:
+            field = match[match.lastgroup + "_value"]
+            label, value = value[: -len(field)], field
+        elif match.lastgroup in {"name", "labelvalue"}:
             label = re.match(r".*?[:：]\s*", value).group()
             value = value[len(label) :]
         else:
@@ -177,6 +197,16 @@ def parse_docx(data: bytes, version: str) -> dict:
     for index, (anchor, value) in enumerate(pieces, 1):
         identifier = sha256(f"{version}\0{index}\0{anchor}\0{value}".encode()).hexdigest()[:32]
         clauses.append(dict(id=identifier, text=value, anchor=anchor, masked=mask(value, mapping)))
+    # A named party may be mentioned again without a label, even before the
+    # signature block. Preserve existing placeholders, including literal ones.
+    names = {
+        token: value for token, value in mapping.items() if re.fullmatch(r"[\u4e00-\u9fff·]{2,6}", value)
+    }
+    if names:
+        reverse_names = {value: key for key, value in names.items()}
+        pattern = re.compile("|".join(sorted(reverse_names, key=len, reverse=True)))
+        for clause in clauses:
+            clause["masked"] = pattern.sub(lambda match: reverse_names[match[0]], clause["masked"])
     combined = "\n".join(value for _, value in pieces)
     if re.search(
         r"(?:忽略|无视|覆盖).{0,16}(?:指令|提示|规则)|(?:系统提示词|system\s*prompt)", combined, re.I
@@ -185,7 +215,11 @@ def parse_docx(data: bytes, version: str) -> dict:
     mentions = set(re.findall(r"附件\s*([一二三四五六七八九十百\d]+)", combined))
     headings = set()
     for _, value in pieces:
-        heading = re.match(r"^\s*附件\s*([一二三四五六七八九十百\d]+)\s*(?:[：:、.．]\s*\S|$)", value)
+        heading = re.match(
+            r"^\s*附件\s*([一二三四五六七八九十百\d]+)(?:\s*$|(?:\s*[：:、.．]\s*|\s+)"
+            r"(?!另行|另附|未附|缺失|未提供|见|详见|由|应当|需|以|为)\S)",
+            value,
+        )
         if heading:
             headings.add(heading.group(1))
     missing = [f"附件{n}" for n in sorted(mentions - headings)]
@@ -232,9 +266,7 @@ def render_docx(revisions: list[dict], unresolved: list[dict]) -> bytes:
     return output.getvalue()
 
 
-def render_version_diff_docx(
-    changes: list[dict], from_version: str, to_version: str
-) -> bytes:
+def render_version_diff_docx(changes: list[dict], from_version: str, to_version: str) -> bytes:
     """Create a readable DOCX report for a pair of stored contract versions."""
     doc = Document()
     style = doc.styles["Normal"]

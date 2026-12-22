@@ -16,7 +16,14 @@ from .cases import cases
 MODES = ("rules", "full", "single", "dual")
 DEFAULT_API_URL = "https://127.0.0.1:8443"
 DEFAULT_CA = Path(__file__).resolve().parents[2] / ".local" / "cert.pem"
-SEALED = ("independent", "validation")
+SEALED = (
+    "independent",
+    "validation",
+    "lease_holdout",
+    "lease_validation",
+    "lease_acceptance",
+    "lease_unseen",
+)
 
 
 def load_split(split):
@@ -47,13 +54,17 @@ def docx_bytes(case):
 
 
 def local_run(case):
-    from lexguard.rules import scan
+    from lexguard import documents, lease, rules
 
     clauses = [
         dict(id=str(i), anchor=f"正文第{i}段", masked=t) for i, t in enumerate(case["paragraphs"], 1)
     ]
     start = time.perf_counter()
-    findings = scan(clauses)
+    if case.get("contract_type") == "lease":
+        clauses = documents.parse_docx(docx_bytes(case), case["id"])["clauses"]
+        findings = lease.scan(clauses, case["perspective"])
+    else:
+        findings = rules.scan(clauses)
     return dict(
         findings=findings,
         positions={c["id"]: i for i, c in enumerate(clauses, 1)},
@@ -70,7 +81,11 @@ def api_run(case, mode, client, timeout):
     try:
         response = client.post(
             "/tasks",
-            params={"mode": mode},
+            params={
+                "mode": mode,
+                "contract_type": case.get("contract_type", "software"),
+                "perspective": case.get("perspective", "developer"),
+            },
             files={
                 "file": (
                     "synthetic.docx",

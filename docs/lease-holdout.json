@@ -1,0 +1,103 @@
+{
+  "split": "lease_holdout",
+  "mode": "rules",
+  "annotation_status": "pending_human_review",
+  "summary": {
+    "completed": 16,
+    "failed": 0,
+    "timeouts": 0,
+    "service_errors": [],
+    "service_timeout_count": 0,
+    "high_risk": {
+      "tp": 10,
+      "fp": 2,
+      "fn": 3,
+      "precision": {
+        "numerator": 10,
+        "denominator": 12,
+        "rate": 0.8333333333333334
+      },
+      "recall": {
+        "numerator": 10,
+        "denominator": 13,
+        "rate": 0.7692307692307693
+      }
+    },
+    "latency_seconds": {
+      "p50": 0.029583550000097603,
+      "p95": 0.04478919999746722
+    },
+    "citation_verified": null,
+    "insufficient_evidence": null,
+    "tokens": {
+      "input": null,
+      "output": null
+    },
+    "estimated_cost": null,
+    "bad_cases": [
+      {
+        "id": "lease-holdout-02",
+        "tp": 1,
+        "fp": 0,
+        "fn": 1,
+        "false_positives": [],
+        "false_negatives": [
+          [
+            "deposit",
+            2
+          ]
+        ],
+        "unmapped": []
+      },
+      {
+        "id": "lease-holdout-09",
+        "tp": 1,
+        "fp": 1,
+        "fn": 0,
+        "false_positives": [
+          [
+            "privacy",
+            2
+          ]
+        ],
+        "false_negatives": [],
+        "unmapped": []
+      },
+      {
+        "id": "lease-holdout-11",
+        "tp": 1,
+        "fp": 0,
+        "fn": 1,
+        "false_positives": [],
+        "false_negatives": [
+          [
+            "deposit",
+            2
+          ]
+        ],
+        "unmapped": []
+      },
+      {
+        "id": "lease-holdout-16",
+        "tp": 0,
+        "fp": 1,
+        "fn": 1,
+        "false_positives": [
+          [
+            "lease_liability",
+            3
+          ]
+        ],
+        "false_negatives": [
+          [
+            "deposit",
+            3
+          ]
+        ],
+        "unmapped": []
+      }
+    ],
+    "failures": []
+  },
+  "cleanup_failures": []
+}

@@ -1,8 +1,12 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
+import 'account_client.dart';
+import 'account_pages.dart';
 import 'api.dart';
+import 'session_store.dart';
 import 'files.dart';
 import 'glass.dart';
 import 'task_page.dart';
@@ -50,13 +54,127 @@ class LexGuard extends StatelessWidget {
         ),
       ),
     ),
-    home: Home(api: api),
+    home: api == null ? const AccountGate() : Home(api: api),
   );
 }
 
+class AccountGate extends StatefulWidget {
+  const AccountGate({super.key, this.open = openAccount});
+  final Future<AccountClient> Function(VoidCallback) open;
+
+  @override
+  State<AccountGate> createState() => _AccountGateState();
+}
+
+class _AccountGateState extends State<AccountGate> with WidgetsBindingObserver {
+  AccountClient? client;
+  bool loading = true, signedIn = false;
+  String? error;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _start();
+  }
+
+  Future<void> _start({bool discard = false}) async {
+    setState(() {
+      loading = true;
+      error = null;
+    });
+    try {
+      final current = client ??= await widget.open(_signOut);
+      if (!mounted) {
+        current.close();
+        return;
+      }
+      if (discard) await current.forget();
+      signedIn = !discard && await current.restore();
+    } catch (e) {
+      error = e is ApiError ? e.message : '无法初始化登录，请检查设备安全设置';
+    } finally {
+      if (mounted) setState(() => loading = false);
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) async {
+    if (!signedIn || state != AppLifecycleState.resumed) return;
+    try {
+      await client?.get('/auth/me');
+    } on ApiError {
+      // A revoked session already returned to login. Network loss can be retried.
+    }
+  }
+
+  void _signOut() {
+    if (!mounted || !signedIn) return;
+    Navigator.of(context).popUntil((route) => route.isFirst);
+    ScaffoldMessenger.of(context).clearSnackBars();
+    client?.close();
+    client = null;
+    signedIn = false;
+    _start();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    client?.close();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (loading) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+    if (error != null) {
+      return Scaffold(
+        body: SafeArea(
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(error!, textAlign: TextAlign.center),
+                  const SizedBox(height: 18),
+                  GlassButton(label: '重试', onPressed: _start),
+                  if (client != null)
+                    TextButton(
+                      onPressed: () => _start(discard: true),
+                      child: const Text('清除本机登录凭据并重新登录'),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+    final account = client!;
+    if (signedIn) {
+      return Home(api: account.api, account: account, onLogout: _signOut);
+    }
+    return AccountLogin(
+      client: account,
+      onLogin: () => setState(() => signedIn = true),
+      onDebug: kDebugMode
+          ? () =>
+                Navigator.of(context)
+                    .push(MaterialPageRoute<void>(builder: (_) => const Home()))
+          : null,
+    );
+  }
+}
+
 class Home extends StatefulWidget {
-  const Home({super.key, this.api});
+  const Home({super.key, this.api, this.account, this.onLogout});
   final ReviewApi? api;
+  final AccountClient? account;
+  final VoidCallback? onLogout;
   @override
   State<Home> createState() => _HomeState();
 }
@@ -73,6 +191,7 @@ class _HomeState extends State<Home> {
   void initState() {
     super.initState();
     api = widget.api;
+    url = widget.account?.url ?? url;
     if (api != null) {
       refresh();
     }
@@ -88,6 +207,10 @@ class _HomeState extends State<Home> {
 
   Future<void> connect() async {
     if (busy) return;
+    if (widget.account != null) {
+      setState(() => section = 4);
+      return;
+    }
     final result = await showModalBottomSheet<_Connection>(
       context: context,
       isScrollControlled: true,
@@ -167,7 +290,9 @@ class _HomeState extends State<Home> {
                   onChanged: (v) => update(() => model = v),
                 ),
                 Text(
-                  model ? '服务端会将脱敏条款片段发给模型，可能产生费用。' : '仅使用服务端规则和法源核验，不调用外部模型。',
+                  model
+                      ? '合同会先上传至服务端。类型识别和审查可能调用模型，条款将经过脱敏，可能产生费用。'
+                      : '合同会先上传至服务端。识别和审查仅使用本地规则，不调用模型。',
                   style: const TextStyle(fontSize: 14, color: muted),
                 ),
               ],
@@ -186,7 +311,16 @@ class _HomeState extends State<Home> {
         ),
       );
       if (mode == null || !mounted) return;
-      final result = await api!.upload(bytes, mode: mode);
+      final detected = await api!.detectContract(bytes, mode: mode);
+      if (!mounted) return;
+      final selection = await _chooseContract(detected);
+      if (selection == null || !mounted) return;
+      final result = await api!.upload(
+        bytes,
+        mode: mode,
+        contractType: selection.$1,
+        perspective: selection.$2,
+      );
       created = result['id'] as String?;
       if (created == null) throw const ApiError(0, '无法获取任务编号');
     } on FilesException catch (e) {
@@ -203,6 +337,121 @@ class _HomeState extends State<Home> {
       if (mounted) setState(() => busy = false);
     }
     if (mounted && created != null) await open(created);
+  }
+
+  Future<(String, String)?> _chooseContract(Json detected) async {
+    final detectedType = switch (detected['contract_type']) {
+      'lease' => 'lease',
+      'software' => 'software',
+      _ => null,
+    };
+    final type = await showDialog<(String, String)?>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) {
+        String? selectedType = detectedType;
+        String? perspective = detectedType == 'software' ? 'developer' : null;
+        return StatefulBuilder(
+          builder: (context, update) {
+            final lease = selectedType == 'lease';
+            final blockedUnsupported =
+                detected['contract_type'] == 'unsupported';
+            final ready = lease
+                ? (perspective == 'tenant' || perspective == 'landlord') &&
+                      !blockedUnsupported
+                : selectedType == 'software' &&
+                      perspective == 'developer' &&
+                      !blockedUnsupported;
+            return AlertDialog(
+              scrollable: true,
+              title: const Text('确认合同类型和审查身份'),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('识别结果：${detected['label'] ?? '暂未识别'}'),
+                  const SizedBox(height: 5),
+                  Text(
+                    '${detected['reason'] ?? '请确认合同内容。'}',
+                    style: const TextStyle(color: muted),
+                  ),
+                  if (detected['contract_type'] == 'unsupported') ...[
+                    const SizedBox(height: 8),
+                    Text('该类合同暂未开放专项审查，请核对后重新导入。'),
+                  ],
+                  if (detected['contract_type'] == 'unknown') ...[
+                    const SizedBox(height: 8),
+                    const Text('系统无法可靠判断合同类型，请手动选择。'),
+                  ],
+                  const SizedBox(height: 14),
+                  DropdownButtonFormField<String>(
+                    initialValue: selectedType,
+                    decoration: const InputDecoration(labelText: '合同类型'),
+                    items: const [
+                      DropdownMenuItem(value: 'lease', child: Text('房屋租赁合同')),
+                      DropdownMenuItem(
+                        value: 'software',
+                        child: Text('软件开发合同'),
+                      ),
+                    ],
+                    onChanged: (value) => update(() {
+                      selectedType = value;
+                      perspective = value == 'software' ? 'developer' : null;
+                    }),
+                  ),
+                  const SizedBox(height: 12),
+                  if (lease)
+                    DropdownButtonFormField<String>(
+                      initialValue: perspective,
+                      decoration: const InputDecoration(labelText: '你的身份'),
+                      items: const [
+                        DropdownMenuItem(value: 'tenant', child: Text('承租人')),
+                        DropdownMenuItem(value: 'landlord', child: Text('出租人')),
+                      ],
+                      onChanged: (value) => update(() => perspective = value),
+                    )
+                  else if (selectedType == 'software')
+                    const ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: Icon(Icons.person_outline, color: green),
+                      title: Text('软件开发乙方'),
+                      subtitle: Text('当前专项审查视角'),
+                    ),
+                  if (selectedType != null) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      lease
+                          ? '本次将检查租金、押金、违约责任、房屋交付与维修、入户隐私、租期和退租。'
+                          : '本次将检查软件开发合同的验收、回款、违约责任和知识产权。',
+                      style: const TextStyle(color: muted, height: 1.45),
+                    ),
+                  ],
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogContext),
+                  child: const Text('取消'),
+                ),
+                SizedBox(
+                  width: 190,
+                  child: GlassButton(
+                    label: '确认并审查',
+                    onPressed: ready
+                        ? () => Navigator.pop(dialogContext, (
+                            selectedType!,
+                            perspective!,
+                          ))
+                        : null,
+                  ),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+    return type;
   }
 
   Future<void> remove(String id) async {
@@ -280,7 +529,20 @@ class _HomeState extends State<Home> {
     ),
     2 => ObligationsPage(api: api, rows: rows, onOpen: open),
     3 => const KnowledgePage(),
-    _ => AccountPage(connected: api != null, onConnect: connect),
+    _ =>
+      widget.account == null
+          ? AccountPage(connected: api != null, onConnect: connect)
+          : SafeArea(
+              child: ListView(
+                padding: const EdgeInsets.all(20),
+                children: [
+                  AccountCenter(
+                    client: widget.account!,
+                    onLogout: widget.onLogout!,
+                  ),
+                ],
+              ),
+            ),
   };
 
   Widget _navigationBar() => NavigationBar(
@@ -368,9 +630,13 @@ class _HomeState extends State<Home> {
                         ),
                       ),
                       IconButton.filledTonal(
-                        tooltip: '服务连接',
+                        tooltip: widget.account == null ? '服务连接' : '我的账号',
                         onPressed: busy ? null : connect,
-                        icon: const Icon(Icons.tune_rounded),
+                        icon: Icon(
+                          widget.account == null
+                              ? Icons.tune_rounded
+                              : Icons.person_outline,
+                        ),
                         style: IconButton.styleFrom(
                           backgroundColor: Colors.white,
                           foregroundColor: green,
@@ -413,7 +679,7 @@ class _HomeState extends State<Home> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               const Text(
-                                '软件外包  /  乙方',
+                                '软件开发  /  房屋租赁',
                                 style: TextStyle(
                                   fontSize: 13,
                                   color: Color(0xffbcf2df),
@@ -455,7 +721,11 @@ class _HomeState extends State<Home> {
                   ),
                   const SizedBox(height: 12),
                   InkWell(
-                    onTap: busy ? null : connect,
+                    onTap: busy
+                        ? null
+                        : widget.account != null && notice != null
+                        ? refresh
+                        : connect,
                     borderRadius: BorderRadius.circular(12),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(

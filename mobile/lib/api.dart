@@ -10,7 +10,13 @@ typedef Json = Map<String, dynamic>;
 
 abstract interface class ReviewApi {
   Future<List<Json>> tasks();
-  Future<Json> upload(Uint8List bytes, {String? mode});
+  Future<Json> detectContract(Uint8List bytes, {String? mode});
+  Future<Json> upload(
+    Uint8List bytes, {
+    String? mode,
+    String? contractType,
+    String? perspective,
+  });
   Future<Json> task(String id);
   Future<List<Json>> versions(String id);
   Future<Json> uploadVersion(Json task, Uint8List bytes);
@@ -77,12 +83,16 @@ class LexApi implements ReviewApi {
   final Uri _base;
   final String _token;
   final http.Client _client;
+  final Future<String> Function()? _session;
+  final Future<void> Function(String)? _expired;
 
   factory LexApi(
     String url,
     String token, {
     Uint8List? localCertificate,
     http.Client? client,
+    Future<String> Function()? session,
+    Future<void> Function(String)? expired,
   }) {
     final uri = Uri.tryParse(url);
     if (uri == null ||
@@ -93,7 +103,8 @@ class LexApi implements ReviewApi {
         uri.hasFragment) {
       throw const ApiError(0, '请输入有效的 HTTPS 服务地址');
     }
-    if (token.isEmpty || !RegExp(r'^[\x21-\x7e]+$').hasMatch(token)) {
+    if (session == null &&
+        (token.isEmpty || !RegExp(r'^[\x21-\x7e]+$').hasMatch(token))) {
       throw const ApiError(0, '请输入有效的访问令牌');
     }
     if (localCertificate != null &&
@@ -117,10 +128,10 @@ class LexApi implements ReviewApi {
         throw const ApiError(0, '开发证书无效');
       }
     }
-    return LexApi._(uri, token, client);
+    return LexApi._(uri, token, client, session, expired);
   }
 
-  LexApi._(this._base, this._token, this._client);
+  LexApi._(this._base, this._token, this._client, this._session, this._expired);
 
   Uri _uri(List<String> parts, [Map<String, String>? query]) => _base.replace(
     pathSegments: [
@@ -131,7 +142,29 @@ class LexApi implements ReviewApi {
     queryParameters: query,
   );
 
-  Map<String, String> get _headers => {'Authorization': 'Bearer $_token'};
+  Future<Json> accountRequest(
+    String method,
+    String path, {
+    Json? body,
+    bool authenticated = true,
+  }) async {
+    if (!RegExp(r'^/(auth|teams|invitations)(/[a-zA-Z0-9_-]+)*$')
+        .hasMatch(path)) {
+      throw const ApiError(0, '无效的账号请求');
+    }
+    final uri = _base.replace(
+      pathSegments: [
+        ..._base.pathSegments.where((s) => s.isNotEmpty),
+        ...path.substring(1).split('/'),
+      ],
+    );
+    final result = await _send(
+      _request(method, uri, body),
+      authenticated: authenticated,
+      accountPath: path,
+    );
+    return result.isEmpty ? <String, dynamic>{} : _object(result);
+  }
 
   Map<String, dynamic> _version(Json task) => {
     'version': task['version'],
@@ -141,19 +174,61 @@ class LexApi implements ReviewApi {
   Future<Uint8List> _send(
     http.BaseRequest request, {
     bool binary = false,
+    bool authenticated = true,
+    String? accountPath,
   }) async {
     request.followRedirects = false;
-    request.headers.addAll(_headers);
+    final token = !authenticated
+        ? null
+        : _session == null
+        ? _token
+        : await _session();
+    if (token != null) request.headers['Authorization'] = 'Bearer $token';
     try {
       return await (() async {
-        final response = await _client.send(request);
+        http.StreamedResponse response;
+        try {
+          response = await _client.send(request);
+        } on http.ClientException {
+          // A connection may close between reads. Do not replay writes or HTTP errors.
+          if (request.method != 'GET') rethrow;
+          final retry = http.Request('GET', request.url)
+            ..followRedirects = false
+            ..persistentConnection = false
+            ..headers.addAll(request.headers);
+          response = await _client.send(retry);
+        }
         if (response.statusCode < 200 || response.statusCode >= 300) {
           final status = response.statusCode;
           await response.stream.drain<void>();
+          if (status == 401 && token != null) await _expired?.call(token);
+          if (accountPath != null) {
+            final message = switch (status) {
+              400 when accountPath == '/auth/password' => '当前密码不正确，或新密码与原密码相同',
+              400 when accountPath == '/auth/delete' => '当前密码不正确',
+              400 => '验证码无效或已过期，请重新获取',
+              401 when accountPath == '/auth/login' => '邮箱或密码错误',
+              401 => '登录已失效，请重新登录',
+              403 => '没有操作权限',
+              404 => '记录不存在或已被移除',
+              409 when accountPath == '/auth/register' => '账号已注册，请登录',
+              409 when accountPath == '/auth/delete' => '合同正在审查，请稍后重试',
+              409 when accountPath.endsWith('/members') => '已是团队成员或已有待处理邀请',
+              409 => '状态已变化，请刷新后再试',
+              410 => '邀请已过期',
+              422 => '请检查邮箱、密码长度和填写内容',
+              429 => '请求过于频繁，请稍后重试',
+              503 when accountPath == '/auth/code' => '邮件服务不可用，请稍后重试或联系管理员',
+              _ => '账号服务请求失败（$status）',
+            };
+            throw ApiError(status, message);
+          }
           // Avoid displaying arbitrary server responses or credentials.
           final message = switch (status) {
             401 => '访问令牌无效，请重新登录',
             403 => '没有访问权限',
+            422 when request.url.path.endsWith('/members') =>
+              '请先邀请对方加入同一团队，再按邮箱添加',
             404 => '任务或审查项不存在，或已到期',
             409 => '任务状态或版本已变化，请重新查询',
             413 => '文件超过大小限制',
@@ -184,7 +259,10 @@ class LexApi implements ReviewApi {
     } on ApiError {
       rethrow;
     } on TimeoutException {
-      throw const ApiError(0, '请求超时，请重新查询任务状态');
+      throw ApiError(
+        0,
+        accountPath == null ? '请求超时，请重新查询任务状态' : '请求超时，请检查网络后重试',
+      );
     } on Exception {
       throw const ApiError(0, '网络或 TLS 连接失败，请检查服务地址与证书');
     }
@@ -226,7 +304,37 @@ class LexApi implements ReviewApi {
   }
 
   @override
-  Future<Json> upload(Uint8List bytes, {String? mode}) async {
+  Future<Json> detectContract(Uint8List bytes, {String? mode}) async {
+    if (bytes.isEmpty || bytes.length > maxUpload) {
+      throw const ApiError(413, '请选择不超过 20 MB 的 DOCX 文件');
+    }
+    if (mode != null && !['rules', 'dual'].contains(mode)) {
+      throw const ApiError(422, '无效的识别模式');
+    }
+    final req = http.MultipartRequest(
+      'POST',
+      _base.replace(
+        pathSegments: [
+          ..._base.pathSegments.where((s) => s.isNotEmpty),
+          'contracts',
+          'detect',
+        ],
+        queryParameters: mode == null ? null : {'mode': mode},
+      ),
+    );
+    req.files.add(
+      http.MultipartFile.fromBytes('file', bytes, filename: 'contract.docx'),
+    );
+    return _object(await _send(req));
+  }
+
+  @override
+  Future<Json> upload(
+    Uint8List bytes, {
+    String? mode,
+    String? contractType,
+    String? perspective,
+  }) async {
     if (bytes.isEmpty || bytes.length > maxUpload) {
       throw const ApiError(413, '请选择不超过 20 MB 的 DOCX 文件');
     }
@@ -235,7 +343,11 @@ class LexApi implements ReviewApi {
     }
     final req = http.MultipartRequest(
       'POST',
-      _uri([], mode == null ? null : {'mode': mode}),
+      _uri([], {
+        ...?(mode == null ? null : {'mode': mode}),
+        ...?(contractType == null ? null : {'contract_type': contractType}),
+        ...?(perspective == null ? null : {'perspective': perspective}),
+      }),
     );
     req.files.add(
       http.MultipartFile.fromBytes('file', bytes, filename: 'contract.docx'),
@@ -320,17 +432,18 @@ class LexApi implements ReviewApi {
     String text, {
     String? findingId,
     String? parentId,
-  }) =>
-      _post(task['id'] as String, 'comments', {
-        ..._version(task),
-        'text': text,
-        if (findingId != null) ...{'finding_id': findingId},
-        if (parentId != null) ...{'parent_id': parentId},
-      });
+  }) => _post(task['id'] as String, 'comments', {
+    ..._version(task),
+    'text': text,
+    if (findingId != null) ...{'finding_id': findingId},
+    if (parentId != null) ...{'parent_id': parentId},
+  });
 
   @override
   Future<Json> collaboration(String id) async {
-    final value = _object(await _send(_request('GET', _uri([id, 'collaboration']))));
+    final value = _object(
+      await _send(_request('GET', _uri([id, 'collaboration']))),
+    );
     if (value['members'] is! List || value['assignments'] is! List) {
       throw const ApiError(0, '服务返回的协作信息无效');
     }
@@ -347,12 +460,11 @@ class LexApi implements ReviewApi {
   }
 
   @override
-  Future<Json> addMember(Json task, String member, String role) =>
-      _post(task['id'] as String, 'members', {
-        ..._version(task),
-        'member': member,
-        'role': role,
-      });
+  Future<Json> addMember(Json task, String member, String role) => _post(
+    task['id'] as String,
+    'members',
+    {..._version(task), 'member': member, 'role': role},
+  );
 
   @override
   Future<void> removeMember(Json task, String member) async {
@@ -371,36 +483,36 @@ class LexApi implements ReviewApi {
     String findingId,
     String assignee,
     String status,
-  ) async =>
-      _object(
-        await _send(
-          _request(
-            'PUT',
-            _uri([task['id'] as String, 'assignments', findingId]),
-            {
-              ..._version(task),
-              'assignee': assignee,
-              'status': status,
-            },
-          ),
-        ),
-      );
+  ) async => _object(
+    await _send(
+      _request('PUT', _uri([task['id'] as String, 'assignments', findingId]), {
+        ..._version(task),
+        'assignee': assignee,
+        'status': status,
+      }),
+    ),
+  );
 
   @override
-  Future<Json> updateApproval(Json task, String status, {String note = ''}) async =>
-      _object(
-        await _send(
-          _request(
-            'PUT',
-            _uri([task['id'] as String, 'approval']),
-            {..._version(task), 'status': status, 'note': note},
-          ),
-        ),
-      );
+  Future<Json> updateApproval(
+    Json task,
+    String status, {
+    String note = '',
+  }) async => _object(
+    await _send(
+      _request('PUT', _uri([task['id'] as String, 'approval']), {
+        ..._version(task),
+        'status': status,
+        'note': note,
+      }),
+    ),
+  );
 
   @override
   Future<List<Json>> obligations(String id) async {
-    final value = _decode(await _send(_request('GET', _uri([id, 'obligations']))));
+    final value = _decode(
+      await _send(_request('GET', _uri([id, 'obligations']))),
+    );
     if (value is! List || value.any((e) => e is! Json)) {
       throw const ApiError(0, '服务返回的履约事项无效');
     }
@@ -414,21 +526,20 @@ class LexApi implements ReviewApi {
     String status = 'confirmed',
     String? dueDate,
     int reminderDays = 3,
-  }) async =>
-      _object(
-        await _send(
-          _request(
-            'PUT',
-            _uri([task['id'] as String, 'obligations', obligationId]),
-            {
-              ..._version(task),
-              'status': status,
-              'due_date': dueDate,
-              'reminder_days': reminderDays,
-            },
-          ),
-        ),
-      );
+  }) async => _object(
+    await _send(
+      _request(
+        'PUT',
+        _uri([task['id'] as String, 'obligations', obligationId]),
+        {
+          ..._version(task),
+          'status': status,
+          'due_date': dueDate,
+          'reminder_days': reminderDays,
+        },
+      ),
+    ),
+  );
 
   @override
   Future<Json> decide(

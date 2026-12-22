@@ -1,0 +1,402 @@
+[
+  {
+    "id": "acceptance-01",
+    "contract_type": "lease",
+    "perspective": "tenant",
+    "paragraphs": [
+      "出租人将房屋交付承租人居住使用，租期自2027年3月1日至2028年2月29日，月租金为人民币三千元，每月五日前支付。",
+      "承租人逾期支付租金的，自逾期之日起按未付金额每日百分之一支付违约金，直至全部付清；该违约金不设累计上限。",
+      "双方应在退租时共同查验房屋，结清费用后办理交接。"
+    ],
+    "labels": [
+      {
+        "domain": "lease_liability",
+        "position": 2,
+        "severity": "high",
+        "basis": "租金逾期按未付金额每日百分之一计收且无累计上限，约定负担显著过高。"
+      }
+    ],
+    "fingerprint": "411d839a5f351509b1733140284c2d5a5de240e57282ae33486254dd877164b2"
+  },
+  {
+    "id": "acceptance-02",
+    "contract_type": "lease",
+    "perspective": "tenant",
+    "paragraphs": [
+      "本合同租期一年，月租金二千八百元，承租人应按月支付租金并合理使用房屋。",
+      "承租人提前退租的，应另向出租人支付相当于两个月租金的违约金，同时出租人有权没收全部押金，不论出租人是否另有实际损失。",
+      "租赁届满后双方办理水电燃气结算并交还钥匙。"
+    ],
+    "labels": [
+      {
+        "domain": "lease_liability",
+        "position": 2,
+        "severity": "high",
+        "basis": "提前退租同一事由同时触发两个月租金违约金及全部押金没收，责任叠加。"
+      }
+    ],
+    "fingerprint": "19c3f371b6bf792af26df53ed6889f6881a381b9440db24dc6ebbb27f3d86062"
+  },
+  {
+    "id": "acceptance-03",
+    "contract_type": "lease",
+    "perspective": "tenant",
+    "paragraphs": [
+      "房屋仅供承租人及其家人居住，出租人应保障承租人正常生活和使用。",
+      "出租人及其工作人员可在租赁期间不经承租人同意、无需提前通知，随时使用钥匙进入房屋检查或处理事务。",
+      "承租人应配合房屋维修，但紧急漏水等情形可及时通知出租人。"
+    ],
+    "labels": [
+      {
+        "domain": "privacy",
+        "position": 2,
+        "severity": "high",
+        "basis": "允许出租人不经同意且不通知任意入户，侵害承租人的居住隐私。"
+      }
+    ],
+    "fingerprint": "7b80c977ca439dd08dafd82325e92a9f20991bc595f71283888a632f0744cc82"
+  },
+  {
+    "id": "acceptance-04",
+    "contract_type": "lease",
+    "perspective": "tenant",
+    "paragraphs": [
+      "本合同约定租期为两年，第一年月租金人民币三千五百元，按月支付。",
+      "出租人可根据市场情况或个人需要，在租赁期内单方面随时提高租金，新的租金自通知送达次月起生效，承租人不得拒绝。",
+      "租期届满后是否续租由双方另行协商。"
+    ],
+    "labels": [
+      {
+        "domain": "rent",
+        "position": 2,
+        "severity": "high",
+        "basis": "出租人可在固定租期内单方面随时调涨租金，未要求双方协商一致。"
+      }
+    ],
+    "fingerprint": "809737cac59044bbafeb45355480714f2e852a631415302ce27006d702fb7de6"
+  },
+  {
+    "id": "acceptance-05",
+    "contract_type": "lease",
+    "perspective": "tenant",
+    "paragraphs": [
+      "承租人签约时支付押金人民币六千元，出租人出具收据。",
+      "无论承租人是否按约履行、房屋是否完好以及费用是否结清，押金均作为出租人的管理费永久不予退还。",
+      "承租人应在租赁结束时交还房屋和全部钥匙。"
+    ],
+    "labels": [
+      {
+        "domain": "deposit",
+        "position": 2,
+        "severity": "high",
+        "basis": "即使承租人正常履约且无损坏，押金仍被约定永久不退。"
+      }
+    ],
+    "fingerprint": "b318b078582bc42014643e9bd05dc6025f4ebe26b4c0363ab8e37e2894220c31"
+  },
+  {
+    "id": "acceptance-06",
+    "contract_type": "lease",
+    "perspective": "tenant",
+    "paragraphs": [
+      "出租人将一室房屋出租给承租人居住，租期自2027年4月1日至2028年3月31日。",
+      "月租金为人民币二千六百元，承租人于每月三日前转账支付。",
+      "承租人支付一个月租金作为押金，退租验收并结清应由承租人承担的费用后，出租人于七日内退还余额。"
+    ],
+    "labels": [],
+    "fingerprint": "632f4209a4af57c634accee9f2a6a81deaa7b60d2f0a06fbbc6037de036d67d9"
+  },
+  {
+    "id": "acceptance-07",
+    "contract_type": "lease",
+    "perspective": "tenant",
+    "paragraphs": [
+      "房屋按现状交付，家具和电器清单由双方签字确认并作为合同附件。",
+      "租赁期间承租人负责日常清洁，出租人负责房屋主体结构及自然损耗造成的维修。",
+      "承租人拟续租的，应在到期前一个月提出，双方另行协商租金和期限。"
+    ],
+    "labels": [],
+    "fingerprint": "f731444d7ed063d28344f7c12dd4449e4e726fc916e97c84ccac27d3b3b942b0"
+  },
+  {
+    "id": "acceptance-08",
+    "contract_type": "lease",
+    "perspective": "tenant",
+    "paragraphs": [
+      "租赁期限为六个月，月租金二千二百元，每月十日前支付。",
+      "承租人应合理使用房屋，不得擅自改变房屋结构或转租；出租人因维修需要进入房屋的，应提前与承租人约定时间。",
+      "租赁届满双方核对水电费用并办理交接。"
+    ],
+    "labels": [],
+    "fingerprint": "de289c2aee48353c98671869eed97311cf778d5b532dff97b2d58c3d9689345e"
+  },
+  {
+    "id": "acceptance-09",
+    "contract_type": "lease",
+    "perspective": "tenant",
+    "paragraphs": [
+      "出租房屋位于某市某区，出租人确认其有权出租该房屋。",
+      "承租人支付两个月租金作为押金，合同终止且承租人交还房屋后，出租人应在五个工作日内退还押金，实际欠费或损坏费用凭据结算。",
+      "租金每季度支付一次，金额和支付日期按本合同首页约定执行。"
+    ],
+    "labels": [],
+    "fingerprint": "ab67fd0570e1ef98ae31b7b7a850285dab22bc3980aa83ba0186e8dd46236373"
+  },
+  {
+    "id": "acceptance-10",
+    "contract_type": "lease",
+    "perspective": "tenant",
+    "paragraphs": [
+      "租赁房屋用于承租人本人居住，租期一年。",
+      "承租人应遵守小区管理规定，不得在室内存放危险物品；出租人应保证交付时水、电设施可正常使用。",
+      "发生一般维修事项时，双方应及时沟通并合理安排维修时间。"
+    ],
+    "labels": [],
+    "fingerprint": "59a5c59be7b9f77fe874189db18a489d9a90d369aff7ea84fb7b7835815a160f"
+  },
+  {
+    "id": "acceptance-11",
+    "contract_type": "lease",
+    "perspective": "tenant",
+    "paragraphs": [
+      "本合同租金每月人民币三千元，支付至出租人书面指定的本人账户。",
+      "出租人变更收款账户应至少提前五日书面通知承租人，承租人依原账户已完成的付款视为有效。",
+      "双方各自承担法律规定及本合同明确约定由其承担的费用。"
+    ],
+    "labels": [],
+    "fingerprint": "9cc56a6d61a484add518e83da72108e27843d78e1a52dccb21d3b474f2af5a97"
+  },
+  {
+    "id": "acceptance-12",
+    "contract_type": "lease",
+    "perspective": "tenant",
+    "paragraphs": [
+      "租赁期自2027年7月1日至2028年6月30日，房屋仅作居住使用。",
+      "双方可在租赁期满前协商续租，未达成书面续租协议的，合同于期满日终止。",
+      "退租时双方按交接清单核对家具、电器和钥匙。"
+    ],
+    "labels": [],
+    "fingerprint": "545ee234d2a7eaad3e32cbed3f1d8c3ccebff270670304a56cd8a72f0858b65c"
+  },
+  {
+    "id": "acceptance-13",
+    "contract_type": "lease",
+    "perspective": "tenant",
+    "paragraphs": [
+      "房屋月租三千二百元，租赁期限两年，租金每月五日前支付。",
+      "自第二个月起，出租人可按其认为合适的幅度提高租金，无须说明理由，承租人继续居住即视为接受；不同意者须立即搬离。",
+      "水电费用按实际用量由承租人承担。"
+    ],
+    "labels": [
+      {
+        "domain": "rent",
+        "position": 2,
+        "severity": "high",
+        "basis": "出租人保留任意幅度单方调价权，并将拒绝调价作为立即搬离条件。"
+      }
+    ],
+    "fingerprint": "a138d882722b05e44dbd4eafcfb7470043891bd30f164a24e23b4ba243b20980"
+  },
+  {
+    "id": "acceptance-14",
+    "contract_type": "lease",
+    "perspective": "tenant",
+    "paragraphs": [
+      "承租人因工作变动提前解除租赁的，须提前三十日书面通知。",
+      "不论通知期限是否遵守，承租人均应支付三个月租金作为违约金，并由出租人直接扣留全部押金；两项责任同时适用。",
+      "双方应在搬离时核对房屋状况并结清费用。"
+    ],
+    "labels": [
+      {
+        "domain": "lease_liability",
+        "position": 2,
+        "severity": "high",
+        "basis": "提前解除同一违约情形被同时处以三个月租金违约金和全部押金扣留。"
+      }
+    ],
+    "fingerprint": "2ace976dc2fa613433443e560f3abcbf9d1ddb276d4a6cf97731991206b77a16"
+  },
+  {
+    "id": "acceptance-15",
+    "contract_type": "lease",
+    "perspective": "tenant",
+    "paragraphs": [
+      "出租人保留一套房门钥匙作为维修备用。",
+      "出租人可基于查看房屋状况、带人看房或其他其认为必要的理由，在任何时间自行开门进入，无须取得承租人许可。",
+      "如发现紧急险情，出租人应尽快通知承租人并采取合理措施。"
+    ],
+    "labels": [
+      {
+        "domain": "privacy",
+        "position": 2,
+        "severity": "high",
+        "basis": "出租人可因任意理由随时自行开门，条款没有承租人同意要求。"
+      }
+    ],
+    "fingerprint": "0996e3d1422f03ed68ca044ba385cc4a98a4e119dcc7d0bda548ab8e8499b670"
+  },
+  {
+    "id": "acceptance-16",
+    "contract_type": "lease",
+    "perspective": "tenant",
+    "paragraphs": [
+      "签约时承租人交付押金四千元。",
+      "合同期满时押金仅可用于抵扣出租人认定的房屋折旧、清洁、管理及其他费用，剩余金额不退还承租人。",
+      "承租人按约支付租金并在期满日迁出。"
+    ],
+    "labels": [
+      {
+        "domain": "deposit",
+        "position": 2,
+        "severity": "high",
+        "basis": "即便抵扣后有余额，押金余额仍约定不退，正常履约也无法取回。"
+      }
+    ],
+    "fingerprint": "aa6a911035f04a5638048743c69b593cfbab8057e9fd3711de8065931e9b1235"
+  },
+  {
+    "id": "acceptance-17",
+    "contract_type": "lease",
+    "perspective": "tenant",
+    "paragraphs": [
+      "租金每月二千五百元，承租人应于每月一日前支付。",
+      "任何一期租金迟延一日，承租人须按月租金百分之五每日支付滞纳违约金，直至出租人确认收款，累计金额不设上限。",
+      "租金支付以银行到账记录为准。"
+    ],
+    "labels": [
+      {
+        "domain": "lease_liability",
+        "position": 2,
+        "severity": "high",
+        "basis": "以月租金百分之五按日计收且无累计上限，逾期责任明显过高。"
+      }
+    ],
+    "fingerprint": "650743d4b759a754e0ca848ab13c7c0952f1f913eabd666e8f41b855965b447b"
+  },
+  {
+    "id": "acceptance-18",
+    "contract_type": "lease",
+    "perspective": "tenant",
+    "paragraphs": [
+      "出租人按清单交付床、衣柜和空调，双方确认设备目前可以正常使用。",
+      "承租人发现设施故障应及时告知出租人，合同约定所有维修费用不论原因均由承租人承担，出租人无需负责房屋主体及自然损耗维修。",
+      "租赁期间禁止在室内从事违法活动。"
+    ],
+    "labels": [
+      {
+        "domain": "lease_liability",
+        "position": 2,
+        "severity": "high",
+        "basis": "将房屋主体及自然损耗维修责任一概转给承租人，责任范围明显失衡。"
+      }
+    ],
+    "fingerprint": "a158cfa943c2bee8cb8d94721aa246524e004bb72764395ceb33cad51c211469"
+  },
+  {
+    "id": "acceptance-19",
+    "contract_type": "lease",
+    "perspective": "tenant",
+    "paragraphs": [
+      "承租人每月支付租金人民币二千九百元，出租人应提供收款凭证。",
+      "物业费由出租人承担，水、电、燃气费用由承租人按账单实际用量承担；出租人可在租期内自行宣布提高物业费并要求承租人支付。",
+      "费用账单可供双方核对，争议部分先行协商处理。"
+    ],
+    "labels": [
+      {
+        "domain": "rent",
+        "position": 2,
+        "severity": "high",
+        "basis": "出租人可在固定租期内单方提高由承租人承担的费用，且没有协商约束。"
+      }
+    ],
+    "fingerprint": "2c9b3ee61c7a1c8c8b431a5207c2282afc67f13ad871514b9f3cff7b0d1a4c9a"
+  },
+  {
+    "id": "acceptance-20",
+    "contract_type": "lease",
+    "perspective": "tenant",
+    "paragraphs": [
+      "合同签订后出租人应于约定日期交付房屋，交付时双方记录水表、电表读数。",
+      "承租人应妥善保管钥匙，遗失钥匙应及时告知出租人并协商更换锁芯。",
+      "本合同未约定事项由双方依法协商。"
+    ],
+    "labels": [],
+    "fingerprint": "709206154a6e4c480e0c56c8cfd59ce8248d19d56c82cfd01eb464978a0a4ab7"
+  },
+  {
+    "id": "acceptance-21",
+    "contract_type": "lease",
+    "perspective": "tenant",
+    "paragraphs": [
+      "租期为一年，月租金人民币三千八百元，承租人按月预付。",
+      "出租人可因周边租金变化随时提高本合同租金，并以短信告知即可生效，承租人无权要求维持原价。",
+      "合同变更通常应由双方留存书面记录。"
+    ],
+    "labels": [
+      {
+        "domain": "rent",
+        "position": 2,
+        "severity": "high",
+        "basis": "固定租期中出租人可单方随时提价且承租人无权拒绝。"
+      }
+    ],
+    "fingerprint": "252103d9019170834de4ac51eb5fa0e9174a2bfb83b354ad5742238800b76b87"
+  },
+  {
+    "id": "acceptance-22",
+    "contract_type": "lease",
+    "perspective": "tenant",
+    "paragraphs": [
+      "出租人可在房屋出现火灾、燃气泄漏或正在发生的严重漏水等紧急情况时及时进入处置。",
+      "除上述紧急情况外，出租人仍可为日常检查、拍照或带访客看房而不经承租人许可进入室内。",
+      "承租人有权正常使用房屋并保护个人物品。"
+    ],
+    "labels": [
+      {
+        "domain": "privacy",
+        "position": 2,
+        "severity": "high",
+        "basis": "条款虽列紧急例外，仍明确允许日常检查和带客时未经许可入户。"
+      }
+    ],
+    "fingerprint": "90e406524f1b50c9894fb0908b7804be547df751d3ed514e03e890dce90bc818"
+  },
+  {
+    "id": "acceptance-23",
+    "contract_type": "lease",
+    "perspective": "tenant",
+    "paragraphs": [
+      "押金金额为一个月租金，出租人应另行出具收据。",
+      "无论房屋交还情况和承租人履约情况如何，合同期满后出租人均无须返还押金，承租人同意将其作为出租人的固定收益。",
+      "租金欠付和物品损坏的结算仍应据实核对。"
+    ],
+    "labels": [
+      {
+        "domain": "deposit",
+        "position": 2,
+        "severity": "high",
+        "basis": "合同明确押金不论履约及房屋状况均由出租人留存，正常履约也不返还。"
+      }
+    ],
+    "fingerprint": "11cfdf74fe6a834b7d0f0cf8d53f219002311aefa9e67f521f87905f3e9bd314"
+  },
+  {
+    "id": "acceptance-24",
+    "contract_type": "lease",
+    "perspective": "tenant",
+    "paragraphs": [
+      "租赁期内，承租人因个人原因提前退租，应提前十五日通知出租人。",
+      "承租人提前退租时须支付四个月租金的违约金，且出租人可以另外没收押金全额；本项约定不受房屋是否重新出租影响。",
+      "退租交接时双方确认费用并签署房屋交还记录。"
+    ],
+    "labels": [
+      {
+        "domain": "lease_liability",
+        "position": 2,
+        "severity": "high",
+        "basis": "同一提前退租事由同时承担四个月租金违约金与押金全额没收。"
+      }
+    ],
+    "fingerprint": "8b489792280e7b2de093656d2c22fc36b39c682286caf3037a992699fb4bb9f6"
+  }
+]

@@ -1,1 +1,5 @@
 dist/*.apk filter=lfs diff=lfs merge=lfs -text
+backend/eval/lease_holdout.json text eol=lf
+backend/eval/lease_validation.json text eol=lf
+backend/eval/lease_acceptance.json text eol=lf
+backend/eval/lease_unseen.json text eol=lf

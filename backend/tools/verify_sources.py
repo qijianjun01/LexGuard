@@ -16,6 +16,7 @@ SOURCES = {
     "中华人民共和国民法典": URL,
     "计算机软件保护条例": "https://xzfg.moj.gov.cn/front/law/detail?LawID=914",
     "最高人民法院关于审理著作权民事纠纷案件适用法律若干问题的解释": "https://www.court.gov.cn/zixun/xiangqing/282671.html",
+    "住房租赁条例": "https://xzfg.moj.gov.cn/front/law/detail?LawID=1774",
 }
 DATA = Path(__file__).resolve().parents[1] / "lexguard" / "law_data.json"
 
