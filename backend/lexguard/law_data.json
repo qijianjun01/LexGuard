@@ -1,0 +1,312 @@
+[
+{
+  "id": "civil-566",
+  "law": "中华人民共和国民法典",
+  "article": "第五百六十六条",
+  "quote": "合同解除后，尚未履行的，终止履行；已经履行的，根据履行情况和合同性质，当事人可以请求恢复原状或者采取其他补救措施，并有权请求赔偿损失。合同因违约解除的，解除权人可以请求违约方承担违约责任，但是当事人另有约定的除外。主合同解除后，担保人对债务人应当承担的民事责任仍应当承担担保责任，但是担保合同另有约定的除外。",
+  "url": "https://www.court.gov.cn/zixun/xiangqing/233181.html",
+  "version": "2020年5月28日通过",
+  "effective": "2021-01-01",
+  "expires": null,
+  "domain": "liability",
+  "applicability": "合同解除后依履行情况和合同性质处理补救及损失赔偿；因违约解除时另看违约责任约定。",
+  "kind": "statutory",
+  "keywords": [
+    "违约",
+    "赔偿",
+    "损失"
+  ]
+}
+  ,
+  {
+    "id": "software-11",
+    "law": "计算机软件保护条例",
+    "article": "第十一条",
+    "quote": "接受他人委托开发的软件，其著作权的归属由委托人与受托人签订书面合同约定；无书面合同或者合同未作明确约定的，其著作权由受托人享有。",
+    "url": "https://xzfg.moj.gov.cn/front/law/detail?LawID=914",
+    "version": "2013年修订",
+    "effective": "2013-03-01",
+    "expires": null,
+    "domain": "ip",
+    "applicability": "委托开发的软件著作权归属由书面合同约定；无书面合同或约定不明确时由受托人享有。",
+    "kind": "default_rule",
+    "keywords": [
+      "软件",
+      "著作权",
+      "委托开发"
+    ]
+  },
+  {
+    "id": "copyright-interpretation-12",
+    "law": "最高人民法院关于审理著作权民事纠纷案件适用法律若干问题的解释",
+    "article": "第十二条",
+    "quote": "按照著作权法第十七条规定委托作品著作权属于受托人的情形，委托人在约定的使用范围内享有使用作品的权利；双方没有约定使用作品范围的，委托人可以在委托创作的特定目的范围内免费使用该作品。",
+    "url": "https://www.court.gov.cn/zixun/xiangqing/282671.html",
+    "version": "2020年修正",
+    "effective": "2021-01-01",
+    "expires": null,
+    "domain": "ip",
+    "applicability": "委托作品著作权属于受托人且适用该司法解释时，委托人按约定范围使用；未约定使用范围时限于委托创作的特定目的。条文所引旧法第十七条需结合现行著作权法核对。",
+    "kind": "statutory",
+    "keywords": [
+      "著作权",
+      "约定"
+    ]
+  }
+  ,
+  {
+    "id": "civil-780",
+    "law": "中华人民共和国民法典",
+    "article": "第七百八十条",
+    "quote": "承揽人完成工作的，应当向定作人交付工作成果，并提交必要的技术资料和有关质量证明。定作人应当验收该工作成果。",
+    "url": "https://www.court.gov.cn/zixun/xiangqing/233181.html",
+    "version": "2020年5月28日通过",
+    "effective": "2021-01-01",
+    "expires": null,
+    "domain": "acceptance",
+    "applicability": "承揽合同适用时，交付成果及必要资料，定作人应验收。",
+    "kind": "statutory",
+    "keywords": [
+      "验收",
+      "交付"
+    ]
+  },
+  {
+    "id": "civil-781",
+    "law": "中华人民共和国民法典",
+    "article": "第七百八十一条",
+    "quote": "承揽人交付的工作成果不符合质量要求的，定作人可以合理选择请求承揽人承担修理、重作、减少报酬、赔偿损失等违约责任。",
+    "url": "https://www.court.gov.cn/zixun/xiangqing/233181.html",
+    "version": "2020年5月28日通过",
+    "effective": "2021-01-01",
+    "expires": null,
+    "domain": "acceptance",
+    "applicability": "承揽合同适用时，工作成果不符合质量要求的责任。",
+    "kind": "statutory",
+    "keywords": [
+      "质量",
+      "验收"
+    ]
+  },
+  {
+    "id": "civil-845",
+    "law": "中华人民共和国民法典",
+    "article": "第八百四十五条",
+    "quote": "技术合同的内容一般包括项目的名称，标的的内容、范围和要求，履行的计划、地点和方式，技术信息和资料的保密，技术成果的归属和收益的分配办法，验收标准和方法，名词和术语的解释等条款。与履行合同有关的技术背景资料、可行性论证和技术评价报告、项目任务书和计划书、技术标准、技术规范、原始设计和工艺文件，以及其他技术文档，按照当事人的约定可以作为合同的组成部分。技术合同涉及专利的，应当注明发明创造的名称、专利申请人和专利权人、申请日期、申请号、专利号以及专利权的有效期限。",
+    "url": "https://www.court.gov.cn/zixun/xiangqing/233181.html",
+    "version": "2020年5月28日通过",
+    "effective": "2021-01-01",
+    "expires": null,
+    "domain": "acceptance",
+    "applicability": "属于技术合同时，验收标准和方法为通常约定内容。",
+    "kind": "default_rule",
+    "keywords": [
+      "验收",
+      "标准"
+    ]
+  },
+  {
+    "id": "civil-852",
+    "law": "中华人民共和国民法典",
+    "article": "第八百五十二条",
+    "quote": "委托开发合同的委托人应当按照约定支付研究开发经费和报酬，提供技术资料，提出研究开发要求，完成协作事项，接受研究开发成果。",
+    "url": "https://www.court.gov.cn/zixun/xiangqing/233181.html",
+    "version": "2020年5月28日通过",
+    "effective": "2021-01-01",
+    "expires": null,
+    "domain": "acceptance",
+    "applicability": "属于委托开发合同时，委托方依约提供资料、协作并接受成果。",
+    "kind": "statutory",
+    "keywords": [
+      "接受",
+      "成果"
+    ]
+  },
+  {
+    "id": "civil-882",
+    "law": "中华人民共和国民法典",
+    "article": "第八百八十二条",
+    "quote": "技术服务合同的委托人应当按照约定提供工作条件，完成配合事项，接受工作成果并支付报酬。",
+    "url": "https://www.court.gov.cn/zixun/xiangqing/233181.html",
+    "version": "2020年5月28日通过",
+    "effective": "2021-01-01",
+    "expires": null,
+    "domain": "acceptance",
+    "applicability": "属于技术服务合同时，委托方依约配合、接受成果并支付报酬。",
+    "kind": "statutory",
+    "keywords": [
+      "接受",
+      "成果"
+    ]
+  },
+  {
+    "id": "civil-579",
+    "law": "中华人民共和国民法典",
+    "article": "第五百七十九条",
+    "quote": "当事人一方未支付价款、报酬、租金、利息，或者不履行其他金钱债务的，对方可以请求其支付。",
+    "url": "https://www.court.gov.cn/zixun/xiangqing/233181.html",
+    "version": "2020年5月28日通过",
+    "effective": "2021-01-01",
+    "expires": null,
+    "domain": "payment",
+    "applicability": "存在未履行的金钱债务时，债权人可请求支付。",
+    "kind": "statutory",
+    "keywords": [
+      "支付",
+      "报酬"
+    ]
+  },
+  {
+    "id": "civil-782",
+    "law": "中华人民共和国民法典",
+    "article": "第七百八十二条",
+    "quote": "定作人应当按照约定的期限支付报酬。对支付报酬的期限没有约定或者约定不明确，依据本法第五百一十条的规定仍不能确定的，定作人应当在承揽人交付工作成果时支付；工作成果部分交付的，定作人应当相应支付。",
+    "url": "https://www.court.gov.cn/zixun/xiangqing/233181.html",
+    "version": "2020年5月28日通过",
+    "effective": "2021-01-01",
+    "expires": null,
+    "domain": "payment",
+    "applicability": "属于承揽合同且付款期限经补充仍不能确定时适用。",
+    "kind": "default_rule",
+    "keywords": [
+      "支付",
+      "报酬"
+    ]
+  },
+  {
+    "id": "civil-846",
+    "law": "中华人民共和国民法典",
+    "article": "第八百四十六条",
+    "quote": "技术合同价款、报酬或者使用费的支付方式由当事人约定，可以采取一次总算、一次总付或者一次总算、分期支付，也可以采取提成支付或者提成支付附加预付入门费的方式。约定提成支付的，可以按照产品价格、实施专利和使用技术秘密后新增的产值、利润或者产品销售额的一定比例提成，也可以按照约定的其他方式计算。提成支付的比例可以采取固定比例、逐年递增比例或者逐年递减比例。约定提成支付的，当事人可以约定查阅有关会计账目的办法。",
+    "url": "https://www.court.gov.cn/zixun/xiangqing/233181.html",
+    "version": "2020年5月28日通过",
+    "effective": "2021-01-01",
+    "expires": null,
+    "domain": "payment",
+    "applicability": "属于技术合同时，价款或报酬的支付方式由当事人约定。",
+    "kind": "default_rule",
+    "keywords": [
+      "支付",
+      "报酬"
+    ]
+  },
+  {
+    "id": "civil-577",
+    "law": "中华人民共和国民法典",
+    "article": "第五百七十七条",
+    "quote": "当事人一方不履行合同义务或者履行合同义务不符合约定的，应当承担继续履行、采取补救措施或者赔偿损失等违约责任。",
+    "url": "https://www.court.gov.cn/zixun/xiangqing/233181.html",
+    "version": "2020年5月28日通过",
+    "effective": "2021-01-01",
+    "expires": null,
+    "domain": "liability",
+    "applicability": "合同义务不履行或履行不符合约定时的一般违约责任。",
+    "kind": "statutory",
+    "keywords": [
+      "违约",
+      "责任"
+    ]
+  },
+  {
+    "id": "civil-584",
+    "law": "中华人民共和国民法典",
+    "article": "第五百八十四条",
+    "quote": "当事人一方不履行合同义务或者履行合同义务不符合约定，造成对方损失的，损失赔偿额应当相当于因违约所造成的损失，包括合同履行后可以获得的利益；但是，不得超过违约一方订立合同时预见到或者应当预见到的因违约可能造成的损失。",
+    "url": "https://www.court.gov.cn/zixun/xiangqing/233181.html",
+    "version": "2020年5月28日通过",
+    "effective": "2021-01-01",
+    "expires": null,
+    "domain": "liability",
+    "applicability": "因违约造成损失时，赔偿范围受可预见性限制。",
+    "kind": "statutory",
+    "keywords": [
+      "违约",
+      "损失"
+    ]
+  },
+  {
+    "id": "civil-585",
+    "law": "中华人民共和国民法典",
+    "article": "第五百八十五条",
+    "quote": "当事人可以约定一方违约时应当根据违约情况向对方支付一定数额的违约金，也可以约定因违约产生的损失赔偿额的计算方法。约定的违约金低于造成的损失的，人民法院或者仲裁机构可以根据当事人的请求予以增加；约定的违约金过分高于造成的损失的，人民法院或者仲裁机构可以根据当事人的请求予以适当减少。当事人就迟延履行约定违约金的，违约方支付违约金后，还应当履行债务。",
+    "url": "https://www.court.gov.cn/zixun/xiangqing/233181.html",
+    "version": "2020年5月28日通过",
+    "effective": "2021-01-01",
+    "expires": null,
+    "domain": "liability",
+    "applicability": "有违约金约定时，调整须符合条文条件并由当事人请求。",
+    "kind": "statutory",
+    "keywords": [
+      "违约金",
+      "赔偿"
+    ]
+  },
+  {
+    "id": "civil-859",
+    "law": "中华人民共和国民法典",
+    "article": "第八百五十九条",
+    "quote": "委托开发完成的发明创造，除法律另有规定或者当事人另有约定外，申请专利的权利属于研究开发人。研究开发人取得专利权的，委托人可以依法实施该专利。研究开发人转让专利申请权的，委托人享有以同等条件优先受让的权利。",
+    "url": "https://www.court.gov.cn/zixun/xiangqing/233181.html",
+    "version": "2020年5月28日通过",
+    "effective": "2021-01-01",
+    "expires": null,
+    "domain": "ip",
+    "applicability": "委托开发完成的发明创造申请专利权利，法律或约定另有规定除外。",
+    "kind": "default_rule",
+    "keywords": [
+      "专利",
+      "委托开发"
+    ]
+  },
+  {
+    "id": "civil-875",
+    "law": "中华人民共和国民法典",
+    "article": "第八百七十五条",
+    "quote": "当事人可以按照互利的原则，在合同中约定实施专利、使用技术秘密后续改进的技术成果的分享办法；没有约定或者约定不明确，依据本法第五百一十条的规定仍不能确定的，一方后续改进的技术成果，其他各方无权分享。",
+    "url": "https://www.court.gov.cn/zixun/xiangqing/233181.html",
+    "version": "2020年5月28日通过",
+    "effective": "2021-01-01",
+    "expires": null,
+    "domain": "ip",
+    "applicability": "涉及实施专利、使用技术秘密的后续改进成果，先看约定及补充规则。",
+    "kind": "default_rule",
+    "keywords": [
+      "改进",
+      "成果"
+    ]
+  },
+  {
+    "id": "civil-876",
+    "law": "中华人民共和国民法典",
+    "article": "第八百七十六条",
+    "quote": "集成电路布图设计专有权、植物新品种权、计算机软件著作权等其他知识产权的转让和许可，参照适用本节的有关规定。",
+    "url": "https://www.court.gov.cn/zixun/xiangqing/233181.html",
+    "version": "2020年5月28日通过",
+    "effective": "2021-01-01",
+    "expires": null,
+    "domain": "ip",
+    "applicability": "计算机软件著作权等知识产权转让和许可参照适用本节有关规定。",
+    "kind": "statutory",
+    "keywords": [
+      "软件",
+      "著作权"
+    ]
+  },
+  {
+    "id": "civil-885",
+    "law": "中华人民共和国民法典",
+    "article": "第八百八十五条",
+    "quote": "技术咨询合同、技术服务合同履行过程中，受托人利用委托人提供的技术资料和工作条件完成的新的技术成果，属于受托人。委托人利用受托人的工作成果完成的新的技术成果，属于委托人。当事人另有约定的，按照其约定。",
+    "url": "https://www.court.gov.cn/zixun/xiangqing/233181.html",
+    "version": "2020年5月28日通过",
+    "effective": "2021-01-01",
+    "expires": null,
+    "domain": "ip",
+    "applicability": "技术咨询或技术服务过程中形成的新技术成果，依当事人另有约定处理。",
+    "kind": "default_rule",
+    "keywords": [
+      "技术成果",
+      "约定"
+    ]
+  }
+]

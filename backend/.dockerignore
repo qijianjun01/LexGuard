@@ -1,0 +1,6 @@
+*
+!lexguard/
+!lexguard/**
+!requirements.txt
+**/__pycache__/
+**/*.pyc

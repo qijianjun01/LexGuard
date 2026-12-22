@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LexGuard 开发过程记录</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #f5f7f6; color: #1f2d2b; font-family: "Microsoft YaHei", "Noto Sans SC", sans-serif; line-height: 1.65; }
+    main { width: min(1080px, calc(100% - 32px)); margin: 0 auto; padding: 32px 0 56px; }
+    h1 { margin: 0 0 6px; font-size: 30px; }
+    h2 { margin: 34px 0 12px; padding-bottom: 7px; border-bottom: 1px solid #d6e1dd; font-size: 22px; }
+    h3 { margin: 0 0 7px; font-size: 17px; }
+    p { margin: 7px 0; }
+    .muted { color: #63736f; }
+    .summary { margin-top: 22px; padding: 18px 20px; background: #e8f3ef; border: 1px solid #c8dfd7; border-radius: 8px; }
+    .summary strong { color: #006a60; }
+    .note { padding: 12px 14px; margin: 14px 0; background: #fff8e8; border: 1px solid #ead9a7; border-radius: 6px; color: #66501b; }
+    .timeline { display: grid; gap: 14px; }
+    .entry { padding: 18px 20px; background: #fff; border: 1px solid #d9e3df; border-radius: 8px; }
+    .date { display: inline-block; margin-bottom: 8px; padding: 3px 9px; border-radius: 4px; background: #006a60; color: #fff; font-size: 13px; font-weight: 700; }
+    ul { margin: 8px 0 0 22px; padding: 0; }
+    li { margin: 4px 0; }
+    code { padding: 1px 4px; background: #f0f3f2; border: 1px solid #e0e7e4; border-radius: 3px; font-family: Consolas, monospace; font-size: .9em; }
+    table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid #d9e3df; }
+    th, td { padding: 9px 10px; border: 1px solid #d9e3df; text-align: left; vertical-align: top; }
+    th { background: #eef4f2; font-weight: 700; }
+    .ok { color: #13735d; font-weight: 700; }
+    .pending { color: #9a6a12; font-weight: 700; }
+    footer { margin-top: 34px; padding-top: 12px; border-top: 1px solid #d6e1dd; color: #63736f; font-size: 13px; }
+    @media (max-width: 700px) { main { width: min(100% - 20px, 1080px); padding-top: 20px; } h1 { font-size: 25px; } table { display: block; overflow-x: auto; white-space: nowrap; } .entry { padding: 15px; } }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>契盾 LexGuard 开发过程记录</h1>
+    <p class="muted">按时间顺序记录后端、Flutter Android 客户端、评测、页面设计和 Stitch 原型工作。</p>
+  </header>
+
+  <section class="summary">
+    <p><strong>当前结果</strong>：已完成 DOCX 导入、正文和基础表格解析、风险审查、人工复核、普通 DOCX 对照稿导出，以及版本差异、协作审批、履约事项、审计和 Flutter Android 页面。</p>
+    <p>当前后端测试为 129 项通过，Flutter 测试为 34 项通过，Flutter analyze 无问题，debug APK 已生成。Android 15 模拟器流程已验证，真实 Android 手机尚未连接验证。</p>
+  </section>
+
+  <div class="note">
+    时间依据为项目文件的创建或修改时间、现有文档、测试产物和已记录的交付结果。项目目录没有 Git 提交记录，因此下面的时间不能理解为 Git 提交时间。API Key 没有写入本文档，也不在客户端 APK 中展示。
+  </div>
+
+  <h2>一、按时间顺序的开发过程</h2>
+  <section class="timeline">
+    <article class="entry">
+      <span class="date">2026-12-17</span>
+      <h3>确定项目规则和首期范围</h3>
+      <ul>
+        <li>读取并执行项目 <code>AGENTS.md</code>，确定修改前先调查、Bug 先复现、重构先固定现有行为、完成后进行对抗性验证的工作方式。</li>
+        <li>调查用户添加的四个参考项目（Langchain_DG、intelligent-contract-review、ContractAuditAgent、lumos），提取原文锚点和事务发布、暂停恢复与评测、规则筛选以及法源组织等可复用思路，在 LexGuard 中独立实现并按当前项目数据和权限边界整合。</li>
+        <li>冻结首期产品目标。面向中国大陆小微软件开发团队，从乙方视角审查中文软件开发外包合同，主流程为“导入 DOCX → 定位原文和证据 → 人工复核 → 导出修订对照稿”。</li>
+        <li>确定四个重点领域为验收、回款、违约责任和知识产权，并确定高、中、低风险、法律风险、商业风险和一般优化建议的区分方式。</li>
+        <li>确定安全和验收边界。合同先脱敏，法源只读检索，人工决定需要版本校验，导出前需要核验，删除任务时清理关联数据。</li>
+        <li>确定四周 MVP 里程碑，并把后续范围列为 PDF、OCR、微信导入、其他合同类型、甲方视角、原生 Word 修订、履约日历、跨合同检索和长期记忆等。</li>
+      </ul>
+    </article>
+
+    <article class="entry">
+      <span class="date">2026-12-18 上午</span>
+      <h3>建立后端基础和本地运行方式</h3>
+      <ul>
+        <li>创建 FastAPI 后端、PostgreSQL 数据库迁移、Dockerfile、<code>compose.yaml</code>、Windows 启动脚本和停止脚本。</li>
+        <li>加入 HTTPS 本地开发证书、访问令牌、数据加密密钥、保留天数和模型配置等环境变量。提供 Windows 本地启动和 Docker Compose 一键启动两条路径。</li>
+        <li>实现任务、合同版本、审查报告、人工决策、导出文件和工作流状态的持久化。接口使用任务版本和决定版本防止旧页面覆盖新操作。</li>
+        <li>提供健康检查、OpenAPI 文档、演示脚本和本地样例合同。</li>
+      </ul>
+      <p class="muted">相关位置：<code>backend/lexguard/api.py</code>、<code>backend/lexguard/db.py</code>、<code>backend/lexguard/migrations/001_initial.sql</code>、<code>compose.yaml</code>、<code>start.ps1</code>、<code>README.md</code>。</p>
+    </article>
+
+    <article class="entry">
+      <span class="date">2026-12-18 中午至下午</span>
+      <h3>完成 DOCX 解析、脱敏、原文定位和导出基础</h3>
+      <ul>
+        <li>解析 DOCX 正文段落和基础表格，并按文档顺序生成稳定的条款定位锚点。</li>
+        <li>识别解析缺口和缺失附件，保留待核实状态。</li>
+        <li>在模型调用前对合同片段做脱敏，保存受控原文和脱敏映射。提供映射恢复接口，映射缺失时暂停最终导出。</li>
+        <li>生成普通 DOCX 修订对照稿，列出原文位置、原文、确认文本、依据和未决事项。</li>
+      </ul>
+      <p class="muted">相关位置：<code>backend/lexguard/documents.py</code>、<code>backend/tests/test_documents.py</code>、<code>docs/samples</code>。</p>
+    </article>
+
+    <article class="entry">
+      <span class="date">2026-12-18 下午</span>
+      <h3>完成规则审查、风险标准和上下文关联</h3>
+      <ul>
+        <li>为验收、回款、违约责任和知识产权建立规则扫描，加入高、中、低风险判定。</li>
+        <li>区分法律风险、商业风险和一般优化建议。法定要求与商业谈判文本分开处理。</li>
+        <li>保留目标条款、关联定义、交叉引用和附件状态，按相关条款 ID 合并重复判断，减少同一风险被重复报告。</li>
+        <li>对证据不足、缺附件、法源不可用和质检重试耗尽的结果标记为待核实。</li>
+        <li>加入规则、模型结果和引文的质量检查，要求引文、来源、版本和生效日期经过程序核对，法律适用性仍需要人工复核。</li>
+      </ul>
+      <p class="muted">相关位置：<code>backend/lexguard/rules.py</code>、<code>backend/lexguard/quality.py</code>、<code>backend/tests/test_rules.py</code>、<code>backend/tests/test_quality.py</code>。</p>
+    </article>
+
+    <article class="entry">
+      <span class="date">2026-12-18 下午</span>
+      <h3>接入兼容 OpenAI API 的模型和只读法源 MCP</h3>
+      <ul>
+        <li>模型通过 <code>LEXGUARD_BASE_URL</code>、<code>LEXGUARD_MODEL</code>、<code>LEXGUARD_API_KEY</code> 和超时配置接入，支持 DeepSeek、通义千问等兼容 Chat Completions 的服务。</li>
+        <li>实现 <code>rules</code>、<code>single</code>、<code>dual</code> 和 <code>full</code> 模式。双路模式分别审查验收与回款、违约责任与知识产权。</li>
+        <li>使用项目本地固定法源数据，通过 MCP SDK 的内存传输暴露只读法源查询工具。查询按领域、适用性和有效日期过滤，并校验完整引文字段。</li>
+        <li>模型密钥由环境变量提供，客户端不保存模型密钥，模型只接收脱敏和裁剪后的合同片段。</li>
+      </ul>
+      <p class="muted">相关位置：<code>backend/lexguard/model.py</code>、<code>backend/lexguard/laws.py</code>、<code>backend/lexguard/law_data.json</code>、<code>backend/tests/test_model.py</code>、<code>backend/tests/test_laws.py</code>。</p>
+    </article>
+
+    <article class="entry">
+      <span class="date">2026-12-18 下午至晚上</span>
+      <h3>完成工作流、复核、重试、评测和初版网页交互稿</h3>
+      <ul>
+        <li>加入工作流暂停和恢复、SSE 阶段事件、失败项重试、重复确认幂等、重复导出一致性、越权检查和删除清理。</li>
+        <li>建立 30 份合成合同评测集，按整份合同划分开发集和留出集，并增加首批 15 份独立集和第二批 22 份 validation 集。</li>
+        <li>记录高风险精确率、召回率、TP、FP、FN、引文通过率、证据不足率、P50、P95、模型调用量和估算费用。</li>
+        <li>生成 <code>docs/openapi.json</code>、<code>docs/android-flow.html</code>、<code>docs/deepseek-comparison.html</code>、<code>docs/risk-validation.html</code> 和样例评测报告。</li>
+      </ul>
+      <p class="muted">这一阶段的后端测试覆盖模型、规则、质量、持久化、法源、文档、评测和 API。已有汇总结果为后端 129 项测试通过。</p>
+    </article>
+
+    <article class="entry">
+      <span class="date">2026-12-18 晚上</span>
+      <h3>建立 Flutter Android 客户端第一版</h3>
+      <ul>
+        <li>创建 Flutter Android 工程和原生通道。通过 Android 系统文件选择器导入 DOCX，通过系统保存窗口保存导出的 DOCX，不申请存储权限。</li>
+        <li>完成服务地址和访问令牌连接、任务上传、规则或双路审查选择、任务状态和风险列表。</li>
+        <li>完成条款原文、证据、法源引文、修订建议、沟通话术、逐条采纳、编辑和跳过。</li>
+        <li>加入液态玻璃主按钮、浅薄荷背景、深青色文字和风险状态颜色。</li>
+        <li>加入 Android 文件通道、液态玻璃组件、复核页面、文件通道测试和基础 widget 测试。</li>
+      </ul>
+      <p class="muted">相关位置：<code>mobile/lib/main.dart</code>、<code>mobile/lib/review.dart</code>、<code>mobile/lib/glass.dart</code>、<code>mobile/lib/files.dart</code>。</p>
+    </article>
+
+    <article class="entry">
+      <span class="date">2026-12-21 13:50 至 15:40</span>
+      <h3>补齐后端运行配置和合同版本差异</h3>
+      <ul>
+        <li>完善 Windows bootstrap、数据库初始化、开发证书和启动配置。</li>
+        <li>增加合同版本表、版本上传、版本列表、最近两个版本比较和版本差异 DOCX 导出。</li>
+        <li>版本切换时清理旧的履约状态和审批状态，重置决定版本，保留历史版本和对应的受控数据。</li>
+        <li>加入版本差异逻辑测试和 API 版本字段校验。</li>
+      </ul>
+      <p class="muted">相关位置：<code>backend/tools/bootstrap.py</code>、<code>backend/lexguard/versions.py</code>、<code>backend/lexguard/migrations/002_workspace.sql</code>、<code>backend/tests/test_versions.py</code>。</p>
+    </article>
+
+    <article class="entry">
+      <span class="date">2026-12-21 14:09 至 15:48</span>
+      <h3>整理 Web 端页面和产品扩展设计</h3>
+      <ul>
+        <li>完成 <code>frontend/index.html</code> 合同审查工作台页面，用于展示连接状态、导入合同、任务列表和风险详情。</li>
+        <li>制作 <code>design/lexguard-product-map.html</code>，把合同从导入、审查、复核扩展到版本、协作、履约和记录。</li>
+        <li>制作 <code>docs/development-workflow.html</code>，记录调查、实现、测试和交付流程。</li>
+        <li>生成页面效果图和设计检查截图，作为 Flutter 页面视觉参考。</li>
+        <li>根据用户确认，前端主产品继续采用 Flutter Android。Web 页面作为参考和本地交互稿，不替代 Android App。</li>
+      </ul>
+    </article>
+
+    <article class="entry">
+      <span class="date">2026-12-21 15:27 至 17:30</span>
+      <h3>扩展 Flutter 工作台和合同详情页</h3>
+      <ul>
+        <li>完成首页工作台、合同列表、知识页、账户页和底部导航。</li>
+        <li>扩展 API 客户端，接入版本、版本比较和导出、协作、审计、履约事项、审批、评论、指派、确认、重试、恢复和删除接口。</li>
+        <li>合同详情页形成五个工作区。风险、条款、版本、协作、履约和记录均可查看，履约日历显示已确认事项和逾期日期。</li>
+        <li>增加接口容错。新增接口不可用时，旧服务端仍能显示基本任务和风险信息。</li>
+        <li>修复审批状态统一为后端接受的 <code>pending</code>，加入非 owner 成员移除入口，增加线程回复标识和逾期状态展示。</li>
+        <li>完成页面、API、断线状态、版本字段、审批状态、成员移除和履约展示的回归测试。</li>
+      </ul>
+      <p class="muted">相关位置：<code>mobile/lib/api.dart</code>、<code>mobile/lib/workbench.dart</code>、<code>mobile/lib/task_page.dart</code>、<code>mobile/test</code>。</p>
+    </article>
+
+    <article class="entry">
+      <span class="date">2026-12-21 16:19 至 17:08</span>
+      <h3>补齐协作审批、履约事项和审计</h3>
+      <ul>
+        <li>增加合同成员、角色、条款指派、团队备注、线程回复、审批状态和协作审计记录。</li>
+        <li>增加验收、付款、违约责任和知识产权履约事项，支持日期待确认、已确认和已逾期状态，以及日期更新。</li>
+        <li>审计事件绑定任务 ID、合同版本、决定版本和操作者，payload 加密保存。</li>
+        <li>增加对应数据库迁移、业务逻辑、API 路由和后端测试。</li>
+      </ul>
+      <p class="muted">相关位置：<code>backend/lexguard/migrations/003_obligations.sql</code>、<code>backend/lexguard/migrations/004_collaboration.sql</code>、<code>backend/lexguard/migrations/005_workspace_events.sql</code>、<code>backend/lexguard/obligations.py</code>、<code>backend/tests/test_collaboration.py</code>、<code>backend/tests/test_obligations.py</code>、<code>backend/tests/test_audit.py</code>。</p>
+    </article>
+
+    <article class="entry">
+      <span class="date">2026-12-21 17:30</span>
+      <h3>构建和验证 Android 客户端</h3>
+      <ul>
+        <li>运行 Flutter analyze，结果为 <span class="ok">No issues found</span>。</li>
+        <li>运行 Flutter 全量测试，结果为 <span class="ok">34 项通过</span>。</li>
+        <li>生成 <code>dist/LexGuard-debug.apk</code>，文件大小约 169.6 MB。</li>
+        <li>按移动端 README 记录，在隔离 Android 15 模拟器验证系统文件选择器、导入确认、任务详情、逐条复核、编辑入口和断线提示。</li>
+        <li>没有连接真实 Android 手机，因此系统文件提供商、键盘、字体、屏幕缩放和生产证书还没有做真机最终检查。</li>
+      </ul>
+    </article>
+
+    <article class="entry">
+      <span class="date">2026-12-21 17:53 至 17:57</span>
+      <h3>使用 PRD Prototype SOP 制作 Stitch Android 原型资料</h3>
+      <ul>
+        <li>读取项目 <code>design</code>、<code>mobile</code> 和 <code>docs</code> 资产，整理 Android App 的产品范围、页面、状态、异常和验收标准。</li>
+        <li>完成 PRD 草稿 <code>design/lexguard-android-stitch-prd.md</code>，内容覆盖导入、解析、风险、逐条复核、版本、协作、履约和导出。</li>
+        <li>完成 390 × 844 dp 竖屏布局草图 <code>design/lexguard-android-ascii.md</code>。</li>
+        <li>在用户确认 PRD 和 ASCII 布局后，完成 <code>design/lexguard-stitch-prompt.md</code>，用于 Stitch Mobile 原型生成。</li>
+        <li>原型边界保持 Android 竖屏、DOCX 主流程、浅薄荷和深青色视觉语言、液态玻璃按钮，并按此前确认暂不加入 Android 本地通知。</li>
+      </ul>
+      <p class="muted">PRD 关卡 A 已确认，布局关卡 B 已确认。</p>
+    </article>
+  </section>
+
+  <h2>二、关键评测和验证结果</h2>
+  <table>
+    <thead><tr><th>验证项</th><th>结果</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td>后端测试</td><td class="ok">129 passed</td><td>覆盖文档解析、规则、模型、质量、法源、持久化、评测、版本、协作、履约和 API。</td></tr>
+      <tr><td>Flutter analyze</td><td class="ok">No issues found</td><td>使用项目内 Flutter SDK 执行。</td></tr>
+      <tr><td>Flutter 测试</td><td class="ok">34 项通过</td><td>覆盖 API、页面、文件流程、复核、工作台、履约和断线场景。</td></tr>
+      <tr><td>第二批 validation 双路评测</td><td class="ok">高风险精确率 80.8%</td><td>21 / 26，召回率 84.0%（21 / 25），22 份合同完成，P50 28.0 秒，P95 41.4 秒。精确率达到 80% 目标，召回率低于 90% 目标。</td></tr>
+      <tr><td>首批 independent 双路评测</td><td>精确率 100%</td><td>9 / 9，召回率 60.0%（9 / 15），15 份合同完成。该批次用于独立诊断和回归参考。</td></tr>
+      <tr><td>纯规则 validation 评测</td><td>高风险召回率 0%</td><td>22 份合同完成，规则模式没有命中预标注的高风险项，不能单独承担当前高风险识别目标。</td></tr>
+      <tr><td>Android 模拟器</td><td class="ok">已验证主要流程</td><td>验证文件选择、导入确认、任务详情、逐条复核、编辑入口和断线提示。</td></tr>
+      <tr><td>真实 Android 手机</td><td class="pending">未验证</td><td>当前没有连接真实手机。</td></tr>
+    </tbody>
+  </table>
+  <p class="muted">评测样本为合成合同，标注状态仍为待人工复核。上述结果不能代表真实生产合同的稳定准确率。</p>
+
+  <h2>三、已经完成的业务闭环</h2>
+  <ul>
+    <li>通过 Android 文件选择器导入 DOCX，服务端解析正文和基础表格。</li>
+    <li>生成条款锚点，展示验收、回款、违约责任和知识产权风险。</li>
+    <li>区分风险等级、法律风险、商业风险和一般优化建议，并显示原文、证据、法源和待核实状态。</li>
+    <li>逐条采纳、编辑或跳过建议，保存决定版本并防止旧页面覆盖新决定。</li>
+    <li>查看合同版本差异，导出版本差异 DOCX。</li>
+    <li>管理协作成员、角色、条款指派、团队备注、线程回复和审批状态。</li>
+    <li>查看履约事项、确认日期、调整日期和逾期状态。</li>
+    <li>查看审计记录，确认全部决定后导出普通 DOCX 修订对照稿。</li>
+    <li>支持断线后查询状态、失败项重试、原文映射恢复、重复确认、重复导出和删除合同关联数据。</li>
+  </ul>
+
+  <h2>四、已确认的开发决策</h2>
+  <table>
+    <thead><tr><th>事项</th><th>已采用的决定</th></tr></thead>
+    <tbody>
+      <tr><td>模型 API</td><td>采用兼容 OpenAI Chat Completions 的 API，通过环境变量配置。用户提供了 DeepSeek 官方 API Key，项目按环境变量接入，本文不显示密钥。</td></tr>
+      <tr><td>法源 MCP</td><td>采用项目内只读法源 MCP，使用固定法源数据和有效日期、适用领域、完整引文校验。</td></tr>
+      <tr><td>运行方式</td><td>Windows 本地开发和 Docker Compose 一键启动都保留。数据库是后端运行依赖，Docker 只是其中一种启动方式。</td></tr>
+      <tr><td>前端平台</td><td>使用 Flutter 开发 Android App。Web 页面用于参考和交互稿。</td></tr>
+      <tr><td>按钮样式</td><td>采用液态玻璃材质，使用浅薄荷背景和深青色视觉系统。</td></tr>
+      <tr><td>通知</td><td>按用户确认暂不开发 Android 本地通知和推送通知权限。</td></tr>
+      <tr><td>证书</td><td>按用户重新选择的方案，不导入 Windows 本机 CA，继续使用原有自签名证书并手动继续浏览器访问。</td></tr>
+    </tbody>
+  </table>
+
+  <h2>五、当前尚未完成或暂缓的内容</h2>
+  <ul>
+    <li class="pending">真实 Android 手机的最终安装和兼容性检查。</li>
+    <li class="pending">生产环境证书、身份认证、密钥托管、备份清理和真实合同上线前的安全加固。</li>
+    <li class="pending">PDF、OCR、微信导入、其他合同类型、甲方视角和其他客户端。</li>
+    <li class="pending">原生 Microsoft Word 修订功能。当前导出的是普通 DOCX 修订对照稿。</li>
+    <li class="pending">Android 本地通知和推送通知。</li>
+    <li class="pending">跨合同检索和长期记忆。</li>
+    <li class="pending">真实业务合同上的独立人工标注和重复评测。第二批合成评测的高风险精确率已达到 80.8%，召回率仍为 84.0%，需要继续改进和验证。</li>
+  </ul>
+
+  <h2>六、Stitch 原型工作的限制说明</h2>
+  <p><code>prd-prototype-sop</code> 流程要求使用 <code>enhance-prompt</code>。当前环境没有可用的该 skill，安装尝试返回 HTTP 403。用户确认继续后，Stitch prompt 是根据项目 SOP、<code>references/stitch-prompt-guide.md</code>、已确认的 PRD、ASCII 布局和现有 Flutter 设计 token 手工整理完成的。这个限制没有阻止 PRD、布局草图和 prompt 文件交付，但没有执行外部增强工具。</p>
+
+  <footer>
+    <p>记录文件：<code>F:\2027\LexGuard\docs\lexguard-development-history.html</code></p>
+    <p>主要入口：<code>README.md</code>、<code>backend</code>、<code>mobile</code>、<code>design</code>、<code>docs</code>、<code>dist/LexGuard-debug.apk</code>。</p>
+  </footer>
+</main>
+</body>
+</html>

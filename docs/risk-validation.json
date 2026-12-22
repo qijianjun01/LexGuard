@@ -1,0 +1,973 @@
+{
+  "validation-dual": {
+    "summary": {
+      "completed": 22,
+      "failed": 0,
+      "timeouts": 0,
+      "service_errors": [
+        "trade/model_invalid_evidence"
+      ],
+      "service_timeout_count": 0,
+      "high_risk": {
+        "tp": 21,
+        "fp": 5,
+        "fn": 4,
+        "precision": {
+          "numerator": 21,
+          "denominator": 26,
+          "rate": 0.8076923076923077
+        },
+        "recall": {
+          "numerator": 21,
+          "denominator": 25,
+          "rate": 0.84
+        }
+      },
+      "latency_seconds": {
+        "p50": 28.01903664999918,
+        "p95": 41.383445700001175
+      },
+      "citation_verified": {
+        "numerator": 83,
+        "denominator": 89,
+        "rate": 0.9325842696629213
+      },
+      "insufficient_evidence": {
+        "numerator": 29,
+        "denominator": 112,
+        "rate": 0.25892857142857145
+      },
+      "tokens": {
+        "input": 75025,
+        "output": 99394
+      },
+      "estimated_cost": null,
+      "bad_cases": [
+        {
+          "id": "validation-09",
+          "tp": 0,
+          "fp": 1,
+          "fn": 1,
+          "false_positives": [
+            [
+              "payment",
+              3
+            ]
+          ],
+          "false_negatives": [
+            [
+              "ip",
+              3
+            ]
+          ],
+          "unmapped": []
+        },
+        {
+          "id": "validation-10",
+          "tp": 0,
+          "fp": 1,
+          "fn": 1,
+          "false_positives": [
+            [
+              "payment",
+              3
+            ]
+          ],
+          "false_negatives": [
+            [
+              "liability",
+              3
+            ]
+          ],
+          "unmapped": []
+        },
+        {
+          "id": "validation-12",
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "false_positives": [],
+          "false_negatives": [
+            [
+              "payment",
+              2
+            ]
+          ],
+          "unmapped": []
+        },
+        {
+          "id": "validation-18",
+          "tp": 2,
+          "fp": 1,
+          "fn": 0,
+          "false_positives": [
+            [
+              "payment",
+              3
+            ]
+          ],
+          "false_negatives": [],
+          "unmapped": []
+        },
+        {
+          "id": "validation-20",
+          "tp": 1,
+          "fp": 1,
+          "fn": 1,
+          "false_positives": [
+            [
+              "liability",
+              3
+            ]
+          ],
+          "false_negatives": [
+            [
+              "payment",
+              3
+            ]
+          ],
+          "unmapped": []
+        },
+        {
+          "id": "validation-22",
+          "tp": 2,
+          "fp": 1,
+          "fn": 0,
+          "false_positives": [
+            [
+              "acceptance",
+              3
+            ]
+          ],
+          "false_negatives": [],
+          "unmapped": []
+        }
+      ],
+      "failures": []
+    },
+    "model_requests": 122,
+    "estimated_cny": 0.4431226,
+    "cache_hits": 30080,
+    "verified_sources": 89,
+    "types": {
+      "commercial": 100,
+      "optimization": 12
+    },
+    "levels": {
+      "medium": 72,
+      "high": 28,
+      "low": 12
+    }
+  },
+  "validation-rules": {
+    "summary": {
+      "completed": 22,
+      "failed": 0,
+      "timeouts": 0,
+      "service_errors": [],
+      "service_timeout_count": 0,
+      "high_risk": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 25,
+        "precision": {
+          "numerator": 0,
+          "denominator": 0,
+          "rate": null
+        },
+        "recall": {
+          "numerator": 0,
+          "denominator": 25,
+          "rate": 0.0
+        }
+      },
+      "latency_seconds": {
+        "p50": 0.7331565499989665,
+        "p95": 1.3504100999998627
+      },
+      "citation_verified": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "insufficient_evidence": {
+        "numerator": 23,
+        "denominator": 23,
+        "rate": 1.0
+      },
+      "tokens": {
+        "input": 0,
+        "output": 0
+      },
+      "estimated_cost": null,
+      "bad_cases": [
+        {
+          "id": "validation-01",
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "false_positives": [],
+          "false_negatives": [
+            [
+              "acceptance",
+              2
+            ]
+          ],
+          "unmapped": []
+        },
+        {
+          "id": "validation-02",
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "false_positives": [],
+          "false_negatives": [
+            [
+              "liability",
+              4
+            ]
+          ],
+          "unmapped": []
+        },
+        {
+          "id": "validation-03",
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "false_positives": [],
+          "false_negatives": [
+            [
+              "payment",
+              3
+            ]
+          ],
+          "unmapped": []
+        },
+        {
+          "id": "validation-04",
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "false_positives": [],
+          "false_negatives": [
+            [
+              "acceptance",
+              2
+            ],
+            [
+              "ip",
+              4
+            ]
+          ],
+          "unmapped": []
+        },
+        {
+          "id": "validation-06",
+          "tp": 0,
+          "fp": 0,
+          "fn": 3,
+          "false_positives": [],
+          "false_negatives": [
+            [
+              "acceptance",
+              2
+            ],
+            [
+              "liability",
+              4
+            ],
+            [
+              "payment",
+              3
+            ]
+          ],
+          "unmapped": []
+        },
+        {
+          "id": "validation-07",
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "false_positives": [],
+          "false_negatives": [
+            [
+              "liability",
+              4
+            ]
+          ],
+          "unmapped": []
+        },
+        {
+          "id": "validation-09",
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "false_positives": [],
+          "false_negatives": [
+            [
+              "ip",
+              3
+            ]
+          ],
+          "unmapped": []
+        },
+        {
+          "id": "validation-10",
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "false_positives": [],
+          "false_negatives": [
+            [
+              "liability",
+              3
+            ]
+          ],
+          "unmapped": []
+        },
+        {
+          "id": "validation-11",
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "false_positives": [],
+          "false_negatives": [
+            [
+              "acceptance",
+              2
+            ]
+          ],
+          "unmapped": []
+        },
+        {
+          "id": "validation-12",
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "false_positives": [],
+          "false_negatives": [
+            [
+              "payment",
+              2
+            ]
+          ],
+          "unmapped": []
+        },
+        {
+          "id": "validation-13",
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "false_positives": [],
+          "false_negatives": [
+            [
+              "liability",
+              3
+            ]
+          ],
+          "unmapped": []
+        },
+        {
+          "id": "validation-15",
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "false_positives": [],
+          "false_negatives": [
+            [
+              "acceptance",
+              2
+            ],
+            [
+              "ip",
+              3
+            ]
+          ],
+          "unmapped": []
+        },
+        {
+          "id": "validation-16",
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "false_positives": [],
+          "false_negatives": [
+            [
+              "liability",
+              2
+            ]
+          ],
+          "unmapped": []
+        },
+        {
+          "id": "validation-17",
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "false_positives": [],
+          "false_negatives": [
+            [
+              "payment",
+              3
+            ]
+          ],
+          "unmapped": []
+        },
+        {
+          "id": "validation-18",
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "false_positives": [],
+          "false_negatives": [
+            [
+              "ip",
+              2
+            ],
+            [
+              "liability",
+              3
+            ]
+          ],
+          "unmapped": []
+        },
+        {
+          "id": "validation-20",
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "false_positives": [],
+          "false_negatives": [
+            [
+              "liability",
+              4
+            ],
+            [
+              "payment",
+              3
+            ]
+          ],
+          "unmapped": []
+        },
+        {
+          "id": "validation-21",
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "false_positives": [],
+          "false_negatives": [
+            [
+              "ip",
+              2
+            ]
+          ],
+          "unmapped": []
+        },
+        {
+          "id": "validation-22",
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "false_positives": [],
+          "false_negatives": [
+            [
+              "acceptance",
+              2
+            ],
+            [
+              "liability",
+              4
+            ]
+          ],
+          "unmapped": []
+        }
+      ],
+      "failures": []
+    },
+    "model_requests": 0,
+    "estimated_cny": 0,
+    "cache_hits": 0,
+    "verified_sources": 0,
+    "types": {
+      "commercial": 23
+    },
+    "levels": {
+      "medium": 23
+    }
+  },
+  "independent-dual": {
+    "summary": {
+      "completed": 15,
+      "failed": 0,
+      "timeouts": 0,
+      "service_errors": [],
+      "service_timeout_count": 0,
+      "high_risk": {
+        "tp": 9,
+        "fp": 0,
+        "fn": 6,
+        "precision": {
+          "numerator": 9,
+          "denominator": 9,
+          "rate": 1.0
+        },
+        "recall": {
+          "numerator": 9,
+          "denominator": 15,
+          "rate": 0.6
+        }
+      },
+      "latency_seconds": {
+        "p50": 28.39262150000286,
+        "p95": 44.57817520000026
+      },
+      "citation_verified": {
+        "numerator": 45,
+        "denominator": 48,
+        "rate": 0.9375
+      },
+      "insufficient_evidence": {
+        "numerator": 26,
+        "denominator": 71,
+        "rate": 0.36619718309859156
+      },
+      "tokens": {
+        "input": 42831,
+        "output": 59528
+      },
+      "estimated_cost": null,
+      "bad_cases": [
+        {
+          "id": "independent-04",
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "false_positives": [],
+          "false_negatives": [
+            [
+              "ip",
+              3
+            ]
+          ],
+          "unmapped": []
+        },
+        {
+          "id": "independent-07",
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "false_positives": [],
+          "false_negatives": [
+            [
+              "payment",
+              4
+            ]
+          ],
+          "unmapped": []
+        },
+        {
+          "id": "independent-08",
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "false_positives": [],
+          "false_negatives": [
+            [
+              "liability",
+              4
+            ]
+          ],
+          "unmapped": []
+        },
+        {
+          "id": "independent-09",
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "false_positives": [],
+          "false_negatives": [
+            [
+              "ip",
+              5
+            ]
+          ],
+          "unmapped": []
+        },
+        {
+          "id": "independent-13",
+          "tp": 1,
+          "fp": 0,
+          "fn": 1,
+          "false_positives": [],
+          "false_negatives": [
+            [
+              "ip",
+              6
+            ]
+          ],
+          "unmapped": []
+        },
+        {
+          "id": "independent-15",
+          "tp": 1,
+          "fp": 0,
+          "fn": 1,
+          "false_positives": [],
+          "false_negatives": [
+            [
+              "acceptance",
+              4
+            ]
+          ],
+          "unmapped": []
+        }
+      ],
+      "failures": []
+    },
+    "model_requests": 80,
+    "estimated_cny": 0.25572956,
+    "cache_hits": 25728,
+    "verified_sources": 48,
+    "types": {
+      "commercial": 70,
+      "optimization": 1
+    },
+    "levels": {
+      "medium": 60,
+      "high": 10,
+      "low": 1
+    }
+  },
+  "independent-rules": {
+    "summary": {
+      "completed": 15,
+      "failed": 0,
+      "timeouts": 0,
+      "service_errors": [],
+      "service_timeout_count": 0,
+      "high_risk": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 15,
+        "precision": {
+          "numerator": 0,
+          "denominator": 0,
+          "rate": null
+        },
+        "recall": {
+          "numerator": 0,
+          "denominator": 15,
+          "rate": 0.0
+        }
+      },
+      "latency_seconds": {
+        "p50": 0.6498886000008497,
+        "p95": 1.7384129999991274
+      },
+      "citation_verified": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "insufficient_evidence": {
+        "numerator": 23,
+        "denominator": 23,
+        "rate": 1.0
+      },
+      "tokens": {
+        "input": 0,
+        "output": 0
+      },
+      "estimated_cost": null,
+      "bad_cases": [
+        {
+          "id": "independent-01",
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "false_positives": [],
+          "false_negatives": [
+            [
+              "acceptance",
+              4
+            ]
+          ],
+          "unmapped": []
+        },
+        {
+          "id": "independent-02",
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "false_positives": [],
+          "false_negatives": [
+            [
+              "payment",
+              4
+            ]
+          ],
+          "unmapped": []
+        },
+        {
+          "id": "independent-03",
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "false_positives": [],
+          "false_negatives": [
+            [
+              "liability",
+              4
+            ]
+          ],
+          "unmapped": []
+        },
+        {
+          "id": "independent-04",
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "false_positives": [],
+          "false_negatives": [
+            [
+              "ip",
+              3
+            ]
+          ],
+          "unmapped": []
+        },
+        {
+          "id": "independent-06",
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "false_positives": [],
+          "false_negatives": [
+            [
+              "acceptance",
+              3
+            ]
+          ],
+          "unmapped": []
+        },
+        {
+          "id": "independent-07",
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "false_positives": [],
+          "false_negatives": [
+            [
+              "payment",
+              4
+            ]
+          ],
+          "unmapped": []
+        },
+        {
+          "id": "independent-08",
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "false_positives": [],
+          "false_negatives": [
+            [
+              "liability",
+              4
+            ]
+          ],
+          "unmapped": []
+        },
+        {
+          "id": "independent-09",
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "false_positives": [],
+          "false_negatives": [
+            [
+              "ip",
+              5
+            ]
+          ],
+          "unmapped": []
+        },
+        {
+          "id": "independent-11",
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "false_positives": [],
+          "false_negatives": [
+            [
+              "acceptance",
+              4
+            ],
+            [
+              "liability",
+              6
+            ]
+          ],
+          "unmapped": []
+        },
+        {
+          "id": "independent-12",
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "false_positives": [],
+          "false_negatives": [
+            [
+              "payment",
+              4
+            ]
+          ],
+          "unmapped": []
+        },
+        {
+          "id": "independent-13",
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "false_positives": [],
+          "false_negatives": [
+            [
+              "ip",
+              6
+            ],
+            [
+              "liability",
+              4
+            ]
+          ],
+          "unmapped": []
+        },
+        {
+          "id": "independent-15",
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "false_positives": [],
+          "false_negatives": [
+            [
+              "acceptance",
+              4
+            ],
+            [
+              "payment",
+              5
+            ]
+          ],
+          "unmapped": []
+        }
+      ],
+      "failures": []
+    },
+    "model_requests": 0,
+    "estimated_cny": 0,
+    "cache_hits": 0,
+    "verified_sources": 0,
+    "types": {
+      "commercial": 23
+    },
+    "levels": {
+      "medium": 23
+    }
+  },
+  "dev-dual": {
+    "summary": {
+      "completed": 3,
+      "failed": 0,
+      "timeouts": 0,
+      "service_errors": [],
+      "service_timeout_count": 0,
+      "high_risk": {
+        "tp": 3,
+        "fp": 0,
+        "fn": 0,
+        "precision": {
+          "numerator": 3,
+          "denominator": 3,
+          "rate": 1.0
+        },
+        "recall": {
+          "numerator": 3,
+          "denominator": 3,
+          "rate": 1.0
+        }
+      },
+      "latency_seconds": {
+        "p50": 24.116966199999297,
+        "p95": 31.600913300000684
+      },
+      "citation_verified": {
+        "numerator": 11,
+        "denominator": 11,
+        "rate": 1.0
+      },
+      "insufficient_evidence": {
+        "numerator": 0,
+        "denominator": 11,
+        "rate": 0.0
+      },
+      "tokens": {
+        "input": 7302,
+        "output": 12174
+      },
+      "estimated_cost": null,
+      "bad_cases": [],
+      "failures": []
+    },
+    "model_requests": 13,
+    "estimated_cny": 0.0534892,
+    "cache_hits": 2560,
+    "verified_sources": 11,
+    "types": {
+      "commercial": 11
+    },
+    "levels": {
+      "high": 3,
+      "medium": 8
+    }
+  },
+  "files": {
+    "validated": [
+      {
+        "file": "validation.json",
+        "sha256": "da788a71b1d3755d2a306991623b96a47b2d0e89969a0b7cde3a2d00d8040f39"
+      },
+      {
+        "file": "model.py",
+        "sha256": "0dbd57e7a2fb84769de469cade89d1a759ff68546866041efd6a7ed7b1a16a4c"
+      },
+      {
+        "file": "rules.py",
+        "sha256": "db033fc9dc0995c4ba7203f0ec5dfa30367af325ece5f5423232a7f62b8fe2f0"
+      },
+      {
+        "file": "quality.py",
+        "sha256": "bc91e2b56234bab67a95fa2405c49a2dee3b63b6ed10f8a67e7666ae215cbe80"
+      }
+    ],
+    "frozen": [
+      {
+        "file": "independent.json",
+        "sha256": "e82b92b2df2fd13f61b42fc0a70ff2d0c2f898db1572ab701020ccf56b01cc3e"
+      },
+      {
+        "file": "model.py",
+        "sha256": "bfed3328e2abac1d4443c1862ee5624b128925d1fe2c7abae0c468d2e434c462"
+      },
+      {
+        "file": "rules.py",
+        "sha256": "d5c5706156d3ba7328794a26789c8d66a5ff4325d894beb4c1cfc731c92f0c12"
+      },
+      {
+        "file": "quality.py",
+        "sha256": "bc91e2b56234bab67a95fa2405c49a2dee3b63b6ed10f8a67e7666ae215cbe80"
+      }
+    ]
+  },
+  "model": "deepseek-flash",
+  "annotation_status": "pending_human_review"
+}

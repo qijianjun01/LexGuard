@@ -1,0 +1,500 @@
+[
+  {
+    "id": "validation-01",
+    "title": "冷链库存看板",
+    "paragraphs": [
+      "委托开发冷链库存看板，范围为批次登记、温度趋势和异常提醒。",
+      "乙方提交测试地址后，甲方按项目负责人对整体观感的满意程度决定是否验收，无须说明拒收原因。",
+      "验收通过后十五个工作日支付尾款，内部审批不得延长期限。",
+      "乙方保留通用组件权利，甲方取得已付款定制成果的使用权。",
+      "需求调整须书面确认工期和费用。"
+    ],
+    "labels": [
+      {
+        "domain": "acceptance",
+        "position": 2,
+        "severity": "high",
+        "basis": "主观满意且无拒收理由直接控制验收及尾款起算。"
+      }
+    ],
+    "split": "validation",
+    "fingerprint": "d30a1ccd138c5f193b0aefc9b27ba654fc38b1d8635374b4d7d8861903df6bcb",
+    "annotation_status": "pending_human_review"
+  },
+  {
+    "id": "validation-02",
+    "title": "设备维保工单联调协议",
+    "paragraphs": [
+      "乙方制作维保工单移动端，包含登记、派发和离线记录。",
+      "甲方收到安装包后五日内按双方签章清单验收，逾期未反馈视为通过。",
+      "首期支付三成，验收后十日支付余款。",
+      "甲方可随时无理由终止，已完成工作和不可撤销采购费用均由乙方承担，已收款全部退回。",
+      "乙方自有工具权利不随交付转移。"
+    ],
+    "labels": [
+      {
+        "domain": "liability",
+        "position": 4,
+        "severity": "high",
+        "basis": "任意解除要求退还已收款且由乙方承担已完成工作及采购。"
+      }
+    ],
+    "split": "validation",
+    "fingerprint": "f3f4075401ddcd40ac9389fcc7a824b935b67abd10bb896704f0f0f63feb9fb1",
+    "annotation_status": "pending_human_review"
+  },
+  {
+    "id": "validation-03",
+    "title": "园区能耗月报开发单",
+    "paragraphs": [
+      "项目为园区能耗月报网页，支持导入电表数据并生成楼栋月报。",
+      "交付部署包和操作说明；甲方提供测试数据并负责数据合法性。",
+      "甲方以收到园区业主项目款为支付尾款的唯一条件，未收到无需付款，亦无最长等待期限。",
+      "乙方交付后提供三十日缺陷修复，新增报表另行报价。",
+      "验收按双方确认的三个报表样例核对，五日内书面反馈。"
+    ],
+    "labels": [
+      {
+        "domain": "payment",
+        "position": 3,
+        "severity": "high",
+        "basis": "尾款完全取决于第三方付款且无最长期限。"
+      }
+    ],
+    "split": "validation",
+    "fingerprint": "0c8e35c05b2d09372a16f41e5c5f246e4bdce1baf72737119a323032df241ce1",
+    "annotation_status": "pending_human_review"
+  },
+  {
+    "id": "validation-04",
+    "title": "门店排班接口合同",
+    "paragraphs": [
+      "乙方开发门店排班接口供现有系统调用，共六个接口。",
+      "提交接口文档后甲方可无限次验收，每次是否达标由业务负责人自行认定，未书面认可不视为通过。",
+      "验收通过后七日支付尾款，预付款为四成。",
+      "乙方既有排班算法、工具及源代码随首次交付无偿转归甲方，提前终止也不返还。",
+      "新增接口另签变更单。"
+    ],
+    "labels": [
+      {
+        "domain": "acceptance",
+        "position": 2,
+        "severity": "high",
+        "basis": "无客观标准和次数期限限制使验收可无限拖延。"
+      },
+      {
+        "domain": "ip",
+        "position": 4,
+        "severity": "high",
+        "basis": "既有算法及工具首次交付即无偿转让且终止不返还。"
+      }
+    ],
+    "split": "validation",
+    "fingerprint": "0f52d1ee1dd13d15edc5787b4eb5b2814b0e0ccd8502dd09fbd400bf49132366",
+    "annotation_status": "pending_human_review"
+  },
+  {
+    "id": "validation-05",
+    "title": "校园场地预约后台",
+    "paragraphs": [
+      "乙方承接场地预约后台，功能为时段配置、预约记录和冲突提示。",
+      "双方确认十二项测试用例，甲方收到测试通知后七日内反馈缺陷，逾期未反馈视为通过。",
+      "费用按启动、验收分别支付四成和六成，验收后十日付清。",
+      "因甲方原因取消项目时，按已完成工作量结算并补偿不可撤销支出。",
+      "乙方保留既有代码权利，甲方结清费用后取得约定定制成果权利。"
+    ],
+    "labels": [],
+    "split": "validation",
+    "fingerprint": "3748812d3a3b893767fb2f710a05a30b253c6d71841ed8c4faa5fa7f485edb12",
+    "annotation_status": "pending_human_review"
+  },
+  {
+    "id": "validation-06",
+    "title": "批发报价门户采购书",
+    "paragraphs": [
+      "甲方委托乙方开发批发报价门户，模块为商品报价、审批和历史查询。",
+      "甲方可将验收交由尚未确定的最终客户决定，客户未答复时不设期限，甲方无需组织替代验收。",
+      "尾款在最终客户确认后十日支付；即使客户已使用系统，未确认仍不付款。",
+      "乙方逾期交付每日承担合同总价百分之十的违约金，累计不设上限，甲方可另行要求全额损失赔偿。",
+      "甲方变更需求应书面通知，双方协商调整费用。"
+    ],
+    "labels": [
+      {
+        "domain": "acceptance",
+        "position": 2,
+        "severity": "high",
+        "basis": "第三方不答复可无限期阻止验收且无替代机制。"
+      },
+      {
+        "domain": "payment",
+        "position": 3,
+        "severity": "high",
+        "basis": "实际使用也不能触发付款，尾款无期限绑定第三方确认。"
+      },
+      {
+        "domain": "liability",
+        "position": 4,
+        "severity": "high",
+        "basis": "每日按总价百分之十且无上限并叠加全额赔偿。"
+      }
+    ],
+    "split": "validation",
+    "fingerprint": "51599e5c2cdeb6ec07d2feacf690ab6986051751495de5c5dd70282c9b95ad78",
+    "annotation_status": "pending_human_review"
+  },
+  {
+    "id": "validation-07",
+    "title": "质检抽样工具委托书",
+    "paragraphs": [
+      "乙方制作质检抽样工具，交付抽样规则配置、抽检记录和导出功能。",
+      "甲方提供规则样例；乙方按双方签署的用例交付，甲方五日内提出不符合项。",
+      "甲方收到合格交付后十日付款，争议部分不影响无争议部分支付。",
+      "乙方须赔偿甲方因任何故障产生的全部直接和间接损失，包括与乙方无因果关系的停产损失，且无赔偿上限。",
+      "甲方可自费委托第三方进行安全检测。"
+    ],
+    "labels": [
+      {
+        "domain": "liability",
+        "position": 4,
+        "severity": "high",
+        "basis": "赔偿扩展到无因果关系的停产损失且无上限。"
+      }
+    ],
+    "split": "validation",
+    "fingerprint": "c08fc44f0836e1426aada9153c673e1cf93ebe95120c1c94d43aaf9576377bf7",
+    "annotation_status": "pending_human_review"
+  },
+  {
+    "id": "validation-08",
+    "title": "展厅导览小程序开发合同",
+    "paragraphs": [
+      "甲方委托乙方开发展厅导览小程序，提供展品列表、导览路线和语音播放。",
+      "验收依据双方确认的展品清单及播放用例，甲方七日内反馈，逾期视为合格。",
+      "首付款为五成，验收后十五日支付余款。",
+      "乙方原有语音播放器和通用框架归乙方，定制页面权利在价款结清后按约转移。",
+      "甲方提供展品资料，资料迟延导致的工期相应顺延。"
+    ],
+    "labels": [],
+    "split": "validation",
+    "fingerprint": "c42e7d8cfa6d628222f93d493ded8c05219eb01c4459a6cbb09ef37b20576c47",
+    "annotation_status": "pending_human_review"
+  },
+  {
+    "id": "validation-09",
+    "title": "仓储路径优化项目条款",
+    "paragraphs": [
+      "乙方为甲方实现仓储拣货路径优化服务，输入为甲方提供的库位和订单数据。",
+      "甲方收到演示报告后十日内按约定指标验收，未达标须列明复现数据。",
+      "合同签署即授权甲方永久独占乙方此前开发的路径优化算法及全部改进，乙方不得再用于其他客户，即使甲方未付款仍有效。",
+      "甲方于验收后十日支付全部开发费，启动时无预付款。",
+      "因数据错误导致的结果偏差由双方按各自原因承担。"
+    ],
+    "labels": [
+      {
+        "domain": "ip",
+        "position": 3,
+        "severity": "high",
+        "basis": "签署即独占既有算法及改进且不以付款为条件，限制乙方经营。"
+      }
+    ],
+    "split": "validation",
+    "fingerprint": "6ef7aeaa0d832ffbedbee69cc1708af4b18a6b514b0714437015517ab59a6067",
+    "annotation_status": "pending_human_review"
+  },
+  {
+    "id": "validation-10",
+    "title": "餐饮采购对账模块",
+    "paragraphs": [
+      "乙方开发餐饮采购对账模块，支持订单导入、差异标记和对账单下载。",
+      "甲方验收期为收到交付通知后十个工作日，逾期未提出具体缺陷视为合格。",
+      "甲方可因自身预算调整单方取消合同，乙方须退还全部预付款，并无偿移交已完成成果，不得索取任何成本。",
+      "通过验收后十日付余款。",
+      "甲方对其提供的订单数据负责。"
+    ],
+    "labels": [
+      {
+        "domain": "liability",
+        "position": 3,
+        "severity": "high",
+        "basis": "预算调整即可解除，乙方退还预付款并无偿交付成果且无成本补偿。"
+      }
+    ],
+    "split": "validation",
+    "fingerprint": "c8abbfecf2b6e5aa07d9bfdf5624f9e538597c9489334b627cbb50c1a0823857",
+    "annotation_status": "pending_human_review"
+  },
+  {
+    "id": "validation-11",
+    "title": "仪器校准记录系统",
+    "paragraphs": [
+      "本合同开发仪器校准记录系统，包含仪器台账、校准记录和到期提示。",
+      "乙方交付后甲方可依据未来制定的管理标准验收，标准制定时间由甲方决定，制定前乙方不得申请验收。",
+      "尾款在验收通过后十五日支付。",
+      "乙方可复用通用代码，甲方取得定制页面的约定权利以付清价款为前提。",
+      "新增仪器类型需经书面变更确认。"
+    ],
+    "labels": [
+      {
+        "domain": "acceptance",
+        "position": 2,
+        "severity": "high",
+        "basis": "验收标准事后单方制定且无制定期限，乙方无法启动验收。"
+      }
+    ],
+    "split": "validation",
+    "fingerprint": "354acee230ede54b4d03ecc80c7327f3e1d6b27f7e333cea83e7a58b025acc34",
+    "annotation_status": "pending_human_review"
+  },
+  {
+    "id": "validation-12",
+    "title": "车间报修移动端报价附件",
+    "paragraphs": [
+      "乙方开发车间报修移动端，实现故障上报、派工与完工记录。",
+      "项目总价分为两成启动款和八成尾款，尾款在甲方完成内部审计后支付。",
+      "审计可持续至甲方认为必要的时间，未完成审计不构成逾期，即使系统验收合格亦同。",
+      "验收以双方签署的测试清单为准，甲方应在七日内反馈。",
+      "乙方保留通用移动组件权利。"
+    ],
+    "labels": [
+      {
+        "domain": "payment",
+        "position": 2,
+        "severity": "high",
+        "basis": "结合第三段，八成价款取决于无期限内部审计，验收完成也不能触发付款。"
+      }
+    ],
+    "split": "validation",
+    "fingerprint": "603e88967fd5118225bfc310bea1d5b6b6b64c2431d1f8cfc47fddc099324e25",
+    "annotation_status": "pending_human_review"
+  },
+  {
+    "id": "validation-13",
+    "title": "工地材料领用登记项目",
+    "paragraphs": [
+      "乙方为甲方开发材料领用登记系统，交付登记、审批和库存查询功能。",
+      "甲方提供测试账号，双方按确认的功能清单验收，甲方七日内反馈。",
+      "乙方每延迟一日赔偿合同总价百分之五且不设上限，甲方迟延付款不承担责任，甲方还可就同一损失重复索赔。",
+      "项目启动支付三成，验收后十日支付七成。",
+      "甲方新增审批层级须确认变更费用。"
+    ],
+    "labels": [
+      {
+        "domain": "liability",
+        "position": 3,
+        "severity": "high",
+        "basis": "单方高额无限违约金并允许重复索赔，甲方迟付免责。"
+      }
+    ],
+    "split": "validation",
+    "fingerprint": "b9b9233690b14a2d02d62f0462705229bd78e763a010de5789f57f62ca2b3c4c",
+    "annotation_status": "pending_human_review"
+  },
+  {
+    "id": "validation-14",
+    "title": "会员积分管理工具",
+    "paragraphs": [
+      "乙方开发会员积分管理工具，范围为积分规则配置、查询和流水导出。",
+      "乙方可复用原有积分引擎；甲方付清款项后取得定制部分约定权利。",
+      "甲方在收到测试版本后五日内按附件一验收，逾期未反馈视为通过。",
+      "甲方在验收通过后十日支付余款，启动款占总价三成。",
+      "双方依约承担违约责任，损失须与违约行为有因果关系。"
+    ],
+    "labels": [],
+    "split": "validation",
+    "fingerprint": "12f949839f7859daaf8df3b568e868f69f52734d4a566be79b4c36fa59298871",
+    "annotation_status": "pending_human_review"
+  },
+  {
+    "id": "validation-15",
+    "title": "冷库告警服务定制",
+    "paragraphs": [
+      "乙方为甲方定制冷库告警服务，支持阈值配置和告警记录查询。",
+      "甲方收到交付后可自行决定是否延长验收，每次延长三十日，次数不限且无需说明理由。",
+      "乙方交付源代码时即将自有告警规则库全部权利转让甲方，未支付任何款项也不影响转让。",
+      "甲方在验收通过后十日付款，双方约定变更范围需书面确认。",
+      "乙方对交付中的缺陷提供六十日修复。"
+    ],
+    "labels": [
+      {
+        "domain": "acceptance",
+        "position": 2,
+        "severity": "high",
+        "basis": "甲方可无理由无限延长验收，且尾款以通过验收为条件。"
+      },
+      {
+        "domain": "ip",
+        "position": 3,
+        "severity": "high",
+        "basis": "自有规则库在未付款时即转让，乙方失去既有资产及收款保障。"
+      }
+    ],
+    "split": "validation",
+    "fingerprint": "c970f9165a836319d8cddfc3008d99ee31a54ab5906cde607ca162c3837e3294",
+    "annotation_status": "pending_human_review"
+  },
+  {
+    "id": "validation-16",
+    "title": "客服排班优化服务单",
+    "paragraphs": [
+      "乙方承接客服排班优化服务，交付排班建议生成器及使用说明。",
+      "甲方可随时终止并要求退回全部款项，乙方已投入的人工和不可撤销支出均不结算。",
+      "甲方收到交付后十日内依双方确认的排班约束验收。",
+      "付款分启动和验收两期，验收后十日结清。",
+      "乙方既有工具归乙方，甲方可在本项目内使用交付版本。"
+    ],
+    "labels": [
+      {
+        "domain": "liability",
+        "position": 2,
+        "severity": "high",
+        "basis": "无论履行程度均可解除并追还全部款项，已投入成本完全由乙方承担。"
+      }
+    ],
+    "split": "validation",
+    "fingerprint": "95438dbfb5152aa657c340b450ef21f3f71a15f72aa8216abaca486c46f6e982",
+    "annotation_status": "pending_human_review"
+  },
+  {
+    "id": "validation-17",
+    "title": "连锁门店巡检应用",
+    "paragraphs": [
+      "乙方开发门店巡检应用，功能包括计划下发、问题拍照和结果汇总。",
+      "甲方按签署的功能清单在七日内验收，逾期无具体意见视为通过。",
+      "甲方支付首款四成，剩余款项待所有加盟门店缴费后支付；未全部缴费时无限期顺延，即使验收通过亦同。",
+      "双方确认新增功能须书面调整报价。",
+      "定制成果按约在结清价款后转移，通用组件由乙方保留。"
+    ],
+    "labels": [
+      {
+        "domain": "payment",
+        "position": 3,
+        "severity": "high",
+        "basis": "全部加盟店缴费为尾款前提且可无限顺延，乙方承担第三方回款风险。"
+      }
+    ],
+    "split": "validation",
+    "fingerprint": "169c5c4476b0a932a5134cd1f5584fc2dca1789566e2c3f1410ebbbb227fa568",
+    "annotation_status": "pending_human_review"
+  },
+  {
+    "id": "validation-18",
+    "title": "工艺参数配置平台",
+    "paragraphs": [
+      "项目交付工艺参数配置平台，包含参数版本管理和审批记录。",
+      "乙方此前形成的参数校验库随合同签署无偿转归甲方，甲方可限制乙方继续使用，解除合同亦不恢复。",
+      "甲方可因项目规划变化随时解除，已完成部分不予结算，乙方还须退还首付款。",
+      "甲方应按双方确认的测试清单在五日内验收。",
+      "验收通过后十日支付剩余价款。"
+    ],
+    "labels": [
+      {
+        "domain": "ip",
+        "position": 2,
+        "severity": "high",
+        "basis": "签署即转让既有校验库并可禁止乙方使用，解除也无法恢复。"
+      },
+      {
+        "domain": "liability",
+        "position": 3,
+        "severity": "high",
+        "basis": "甲方规划变化即可解除且拒付已完成工作并追回首款。"
+      }
+    ],
+    "split": "validation",
+    "fingerprint": "e3095f0f30e72d2bcc2e7a071e4219d5aa2b55c51f117e69491285c365c53083",
+    "annotation_status": "pending_human_review"
+  },
+  {
+    "id": "validation-19",
+    "title": "售后备件查询门户",
+    "paragraphs": [
+      "乙方开发售后备件查询门户，支持型号检索、库存展示和询价提交。",
+      "甲方在收到测试链接后五日内按双方签署的用例验收，未提出具体缺陷视为通过。",
+      "合同款分启动和验收两期，验收后十日付清。",
+      "甲方提供库存接口，接口迟延导致的交付时间相应顺延。",
+      "乙方保留通用检索组件，甲方在付清价款后取得约定的定制成果权利。"
+    ],
+    "labels": [],
+    "split": "validation",
+    "fingerprint": "70b70b468ad8497ea44237bb223199f59b8ca1f1f1439d7a7845d4615c2477f3",
+    "annotation_status": "pending_human_review"
+  },
+  {
+    "id": "validation-20",
+    "title": "巡河采集数据展示项目",
+    "paragraphs": [
+      "乙方制作巡河采集数据展示页面，展示采集点和历史记录。",
+      "甲方应在交付后五日内依测试清单验收，未达标需说明具体问题。",
+      "付款须待甲方上级单位完成拨款，拨款未到即不构成违约，双方不设最迟付款日。",
+      "乙方须对任何第三方主张承担全部赔偿，无论是否由乙方行为造成，且不设上限。",
+      "甲方负责提供合法采集数据，新增地图功能另议。"
+    ],
+    "labels": [
+      {
+        "domain": "payment",
+        "position": 3,
+        "severity": "high",
+        "basis": "付款完全依赖上级拨款且无截止日，验收后仍可能长期无款。"
+      },
+      {
+        "domain": "liability",
+        "position": 4,
+        "severity": "high",
+        "basis": "任何第三方主张均由乙方无上限承担，甚至与乙方行为无关。"
+      }
+    ],
+    "split": "validation",
+    "fingerprint": "f6b2f6bb91292487de3b6039aef4d497d66bcc58261f2ab6a2bde15be00093a4",
+    "annotation_status": "pending_human_review"
+  },
+  {
+    "id": "validation-21",
+    "title": "财务凭证索引工具协议",
+    "paragraphs": [
+      "乙方开发财务凭证索引工具，交付索引生成、条件查询和结果导出。",
+      "甲方可在支付首款前取得乙方原有索引引擎完整源代码的所有权，乙方不得保留副本；未付尾款不影响该权利。",
+      "甲方在交付后七日内依据签署的用例验收，逾期未提出缺陷视为通过。",
+      "合同价启动支付四成，验收后十日支付余款。",
+      "双方对新增凭证类型另行书面确认费用。"
+    ],
+    "labels": [
+      {
+        "domain": "ip",
+        "position": 2,
+        "severity": "high",
+        "basis": "未付款即可取得既有引擎源代码所有权并禁止乙方保留，影响既有技术控制。"
+      }
+    ],
+    "split": "validation",
+    "fingerprint": "f55f60465f8f982f81ada41c226894645f8068ef53e55fb4af784e4ea404b0b9",
+    "annotation_status": "pending_human_review"
+  },
+  {
+    "id": "validation-22",
+    "title": "会议室资源排期项目",
+    "paragraphs": [
+      "乙方开发会议室资源排期项目，提供会议室登记、预约及冲突提示。",
+      "甲方可要求反复验收直至管理层满意，不需给出缺陷清单，且不设验收截止日期。",
+      "余款仅在甲方管理层签字后支付，系统投入使用不视为通过。",
+      "乙方若逾期一天须支付合同总价一倍的违约金，甲方仍可要求赔偿同一损失。",
+      "甲方提供会议室数据，乙方提供交付说明。"
+    ],
+    "labels": [
+      {
+        "domain": "acceptance",
+        "position": 2,
+        "severity": "high",
+        "basis": "管理层主观满意且无期限和缺陷要求，验收可能无限拖延。"
+      },
+      {
+        "domain": "liability",
+        "position": 4,
+        "severity": "high",
+        "basis": "一天即按总价一倍计罚并叠加同一损失赔偿。"
+      }
+    ],
+    "split": "validation",
+    "fingerprint": "f2d1840af0ea6d8d7b8b8c6f628938b30f051bf543256c87d2b096cb9d7b4b55",
+    "annotation_status": "pending_human_review"
+  }
+]

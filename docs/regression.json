@@ -1,0 +1,49 @@
+{
+  "split": "holdout",
+  "mode": "rules",
+  "annotation_status": "pending_human_review",
+  "summary": {
+    "completed": 10,
+    "failed": 0,
+    "timeouts": 0,
+    "service_errors": [],
+    "service_timeout_count": 0,
+    "high_risk": {
+      "tp": 16,
+      "fp": 0,
+      "fn": 0,
+      "precision": {
+        "numerator": 16,
+        "denominator": 16,
+        "rate": 1.0
+      },
+      "recall": {
+        "numerator": 16,
+        "denominator": 16,
+        "rate": 1.0
+      }
+    },
+    "latency_seconds": {
+      "p50": 0.9670922500008601,
+      "p95": 1.2519747000005736
+    },
+    "citation_verified": {
+      "numerator": 16,
+      "denominator": 16,
+      "rate": 1.0
+    },
+    "insufficient_evidence": {
+      "numerator": 0,
+      "denominator": 16,
+      "rate": 0.0
+    },
+    "tokens": {
+      "input": 0,
+      "output": 0
+    },
+    "estimated_cost": null,
+    "bad_cases": [],
+    "failures": []
+  },
+  "cleanup_failures": []
+}

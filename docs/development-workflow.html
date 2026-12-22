@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>LexGuard 开发流程与进度</title>
+  <style>
+    :root { --ink:#0b3032; --muted:#52706d; --green:#006b60; --mint:#e5f5ef; --line:#cbe1d9; --paper:#f4f8f5; --coral:#c95a4a; --gold:#a06e18; }
+    * { box-sizing:border-box; }
+    body { margin:0; color:var(--ink); background:radial-gradient(circle at 5% 0%,#d7f1e8,transparent 30rem),var(--paper); font-family:"Microsoft YaHei","Noto Sans SC",sans-serif; }
+    .wrap { width:min(1120px,calc(100% - 40px)); margin:auto; padding:36px 0 60px; }
+    header { display:flex; justify-content:space-between; align-items:center; gap:20px; margin-bottom:28px; }
+    h1 { margin:0; font-size:30px; letter-spacing:-.05em; } header p { margin:7px 0 0; color:var(--muted); }
+    .status { padding:9px 13px; border-radius:999px; color:var(--green); background:var(--mint); font-size:13px; font-weight:700; white-space:nowrap; }
+    nav { display:flex; gap:8px; padding:6px; width:max-content; border:1px solid var(--line); border-radius:999px; background:#ffffffaa; }
+    button { border:0; border-radius:999px; padding:10px 17px; color:var(--muted); background:transparent; cursor:pointer; font:inherit; font-size:13px; font-weight:700; }
+    button.active { color:#fff; background:var(--green); }
+    .panel { display:none; margin-top:18px; animation:rise .2s ease-out; } .panel.active { display:block; } @keyframes rise { from{opacity:0;transform:translateY(4px)} to{opacity:1;transform:none} }
+    .hero { display:grid; grid-template-columns:1.2fr .8fr; gap:14px; }
+    .card { padding:22px; border:1px solid #ffffffcc; border-radius:22px; background:#ffffffc9; box-shadow:0 16px 40px #064b3d12; }
+    .hero-main { color:#fff; background:linear-gradient(135deg,#004d4a,#078777); } .hero-main h2 { margin:10px 0; font-size:31px; letter-spacing:-.06em; } .hero-main p { margin:0; color:#d9f7ef; line-height:1.7; }
+    .facts { display:grid; grid-template-columns:1fr 1fr; gap:10px; } .fact { padding:15px; border:1px solid var(--line); border-radius:16px; background:#fff; } .fact b { display:block; font-size:24px; } .fact span { color:var(--muted); font-size:12px; }
+    .flow { display:grid; grid-template-columns:repeat(5,1fr); gap:10px; } .step { position:relative; min-height:170px; padding:17px; border:1px solid var(--line); border-radius:18px; background:#fff; } .step:not(:last-child)::after { content:'→'; position:absolute; right:-18px; top:50%; z-index:2; width:27px; height:27px; display:grid; place-items:center; border:1px solid var(--line); border-radius:50%; color:var(--green); background:var(--paper); } .step b { display:inline-grid; place-items:center; width:27px; height:27px; border-radius:9px; color:#fff; background:var(--green); font-size:11px; } .step h3 { margin:16px 0 7px; font-size:17px; } .step p { margin:0; color:var(--muted); font-size:12px; line-height:1.6; }
+    .grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; } .section-title { margin:25px 0 11px; font-size:20px; letter-spacing:-.04em; }
+    .checks { display:grid; gap:9px; } .check { display:flex; align-items:flex-start; gap:10px; padding:13px; border:1px solid var(--line); border-radius:14px; background:#fff; } .check i { flex:0 0 22px; height:22px; display:grid; place-items:center; border-radius:8px; color:#fff; background:var(--green); font-style:normal; font-size:12px; } .check.pending i { background:var(--gold); } .check strong { display:block; font-size:13px; } .check span { display:block; margin-top:4px; color:var(--muted); font-size:12px; line-height:1.5; }
+    .road { display:grid; gap:10px; } .road-item { display:grid; grid-template-columns:85px 1fr 220px; gap:15px; align-items:center; padding:16px; border:1px solid var(--line); border-radius:16px; background:#fff; } .road-item b { color:var(--green); } .road-item h3 { margin:0 0 5px; font-size:16px; } .road-item p { margin:0; color:var(--muted); font-size:12px; line-height:1.6; } .deliver { padding-left:14px; border-left:2px solid var(--mint); color:var(--muted); font-size:12px; line-height:1.6; }
+    .notice { padding:15px 17px; border-radius:16px; color:#7b5714; background:#fff3d6; font-size:13px; line-height:1.6; }
+    footer { display:flex; justify-content:space-between; gap:15px; margin-top:28px; padding-top:15px; border-top:1px solid var(--line); color:var(--muted); font-size:12px; }
+    @media(max-width:850px){ .hero,.grid{grid-template-columns:1fr}.flow{grid-template-columns:1fr 1fr}.step:not(:last-child)::after{display:none}.road-item{grid-template-columns:70px 1fr}.deliver{grid-column:2}.wrap{width:min(100% - 24px,1120px)} }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header><div><h1>契盾 LexGuard · 开发流程</h1><p>按可验证批次持续交付 Android 工作台和合同业务闭环</p></div><div class="status">当前批次 · P1 工作区补全</div></header>
+    <nav><button class="active" data-target="process">工作流</button><button data-target="status">当前进度</button><button data-target="definition">完成标准</button></nav>
+
+    <section id="process" class="panel active">
+      <div class="hero"><div class="card hero-main"><small>LEXGUARD DELIVERY LOOP</small><h2>先调查，再改动。每一批都能运行、能验收。</h2><p>所有页面功能先从现有 API、数据结构和测试开始确认。实现过程中保留旧入口，完成后运行静态检查、回归测试和异常路径验证，再生成 APK 或页面截图。</p></div><div class="card facts"><div class="fact"><b>01</b><span>需求冻结与影响范围</span></div><div class="fact"><b>02</b><span>最小实现与回归测试</span></div><div class="fact"><b>03</b><span>对抗性验证与修正</span></div><div class="fact"><b>04</b><span>产物、风险和下一批状态</span></div></div></div>
+      <h2 class="section-title">固定执行顺序</h2>
+      <div class="flow"><article class="step"><b>01</b><h3>调查</h3><p>阅读相邻代码、接口、数据库、配置和测试，确认可以复用的逻辑。</p></article><article class="step"><b>02</b><h3>复述</h3><p>记录目标、关键假设、最小改动、影响范围和拟补充测试。</p></article><article class="step"><b>03</b><h3>实现</h3><p>按一个业务批次修改，避免页面出现只有视觉效果的假按钮。</p></article><article class="step"><b>04</b><h3>验证</h3><p>运行静态检查、单元测试、widget 测试、接口测试和边界用例。</p></article><article class="step"><b>05</b><h3>交付</h3><p>记录完成内容、未覆盖范围、生成 APK 或截图，并进入下一批。</p></article></div>
+      <h2 class="section-title">每次改动的约束</h2>
+      <div class="grid"><div class="card checks"><div class="check"><i>✓</i><div><strong>沿用现有安全边界</strong><span>访问令牌、HTTPS、版本校验、脱敏映射和归属权限继续由后端控制。</span></div></div><div class="check"><i>✓</i><div><strong>先固定失败路径</strong><span>空值、断线、过期任务、重复提交和服务端错误都要有可见反馈。</span></div></div></div><div class="card checks"><div class="check"><i>✓</i><div><strong>页面动作必须有真实结果</strong><span>已有 API 就直接接入。缺少持久化能力的功能先展示真实状态，不伪造成功。</span></div></div><div class="check"><i>✓</i><div><strong>每批保留回归测试</strong><span>新增页面和交互都使用 widget 测试固定入口行为。</span></div></div></div></div>
+    </section>
+
+    <section id="status" class="panel">
+      <div class="card"><h2 style="margin:0 0 8px">当前批次 · P1 工作区补全</h2><p style="margin:0;color:var(--muted)">复用现有任务接口，把版本、条款和团队协作信息接入 Android 任务工作区。</p></div>
+      <h2 class="section-title">已完成</h2>
+      <div class="card checks"><div class="check"><i>✓</i><div><strong>Android 底部工作台导航</strong><span>工作台、合同、履约、知识库和我的五个入口已经接入现有 Home。</span></div></div><div class="check"><i>✓</i><div><strong>合同空间</strong><span>合同状态筛选、任务入口、删除确认和空状态页面已复用现有任务列表。</span></div></div><div class="check"><i>✓</i><div><strong>履约事项聚合</strong><span>从真实任务详情读取验收、回款、违约责任和知识产权审查项，并标记处理状态。</span></div></div><div class="check"><i>✓</i><div><strong>知识库</strong><span>首期常用条款和建议支持展开查看和复制，内容保持软件外包乙方视角。</span></div></div><div class="check"><i>✓</i><div><strong>任务详情五个工作区</strong><span>风险、条款、版本、履约和操作记录使用同一任务版本和决定版本。</span></div></div><div class="check"><i>✓</i><div><strong>P1 版本管理</strong><span>版本历史、新版本 DOCX 上传、最近两个版本差异统计和旧检查点清理已经接入。</span></div></div><div class="check"><i>✓</i><div><strong>P1 团队备注</strong><span>备注读取和保存绑定合同版本及决定版本，服务端保存审计所需的作者信息。</span></div></div></div>
+      <h2 class="section-title">下一批</h2>
+      <div class="card checks"><div class="check pending"><i>→</i><div><strong>P1 · 多人协作和审批</strong><span>新增成员、指派、审批状态和与审查项绑定的审计记录。团队备注已经完成，评论串和审批流仍待开发。</span></div></div><div class="check pending"><i>→</i><div><strong>P2 · 履约日历和通知</strong><span>从人工确认后的条款生成可确认日期，接入日历视图、到期提醒和逾期状态。</span></div></div></div>
+      <div class="notice" style="margin-top:14px">数据库集成测试仍等待本机 PostgreSQL 运行，Android 真机或模拟器截图验证仍待设备接入。静态检查、纯逻辑测试和 APK 构建结果已记录在交付说明中。</div>
+    </section>
+
+    <section id="definition" class="panel">
+      <div class="card"><h2 style="margin:0 0 14px">每个批次的完成标准</h2><div class="checks"><div class="check"><i>1</i><div><strong>功能可从正常入口使用</strong><span>从 Android 页面进入，使用真实或受控测试数据走通完整操作。</span></div></div><div class="check"><i>2</i><div><strong>原有行为保持稳定</strong><span>旧有上传、任务查询、逐条决定、确认、导出、删除和断线恢复测试继续通过。</span></div></div><div class="check"><i>3</i><div><strong>失败路径有证据</strong><span>异常输入、权限边界、重复操作、网络失败和版本冲突都有测试或日志结果。</span></div></div><div class="check"><i>4</i><div><strong>交付内容可复核</strong><span>说明改动文件、测试命令、结果、未覆盖范围和下一批依赖。</span></div></div></div></div>
+      <h2 class="section-title">验收记录格式</h2>
+      <div class="card"><p style="margin:0;color:var(--muted);line-height:1.8"><strong style="color:var(--ink)">改动范围</strong> 页面、接口、数据模型和测试文件<br><strong style="color:var(--ink)">验证命令</strong> flutter analyze、flutter test、后端 pytest、真实接口联调<br><strong style="color:var(--ink)">对抗用例</strong> 空数据、非法参数、断线、重复提交、旧版本决定、权限越界<br><strong style="color:var(--ink)">交付状态</strong> 已完成、待用户验证或明确阻塞原因</p></div>
+    </section>
+    <footer><span><strong>LexGuard</strong> · 持续交付记录</span><span>当前文档随每个功能批次更新</span></footer>
+  </main>
+  <script>
+    const buttons = document.querySelectorAll('nav button');
+    const panels = document.querySelectorAll('.panel');
+    buttons.forEach(button => button.addEventListener('click', () => {
+      buttons.forEach(item => item.classList.toggle('active', item === button));
+      panels.forEach(panel => panel.classList.toggle('active', panel.id === button.dataset.target));
+    }));
+  </script>
+</body>
+</html>

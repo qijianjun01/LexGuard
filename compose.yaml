@@ -1,0 +1,41 @@
+name: lexguard
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: lexguard
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run bootstrap first}
+      POSTGRES_DB: lexguard
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lexguard -d lexguard"]
+      interval: 3s
+      timeout: 3s
+      retries: 12
+  api:
+    build: ./backend
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${LEXGUARD_PORT:-8443}:8443"
+    volumes:
+      - ./.local/key.pem:/tls/key.pem:ro
+      - ./.local/cert.pem:/tls/cert.pem:ro
+    environment:
+      LEXGUARD_DATABASE_URL: postgresql://lexguard:${POSTGRES_PASSWORD}@db:5432/lexguard
+      LEXGUARD_KEY: ${LEXGUARD_KEY:?Run bootstrap first}
+      LEXGUARD_TOKENS: ${LEXGUARD_TOKENS:?Run bootstrap first}
+      LEXGUARD_MODEL: ${LEXGUARD_MODEL:-}
+      LEXGUARD_API_KEY: ${LEXGUARD_API_KEY:-}
+      LEXGUARD_BASE_URL: ${LEXGUARD_BASE_URL:-}
+      LEXGUARD_TIMEOUT: ${LEXGUARD_TIMEOUT:-30}
+      LEXGUARD_RETENTION_DAYS: ${LEXGUARD_RETENTION_DAYS:-30}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,ssl; urllib.request.urlopen('https://localhost:8443/health',context=ssl.create_default_context(cafile='/tls/cert.pem'),timeout=4)"]
+      interval: 8s
+      timeout: 6s
+      retries: 10
+volumes:
+  pgdata:

@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>契盾 LexGuard · 合同审查交互稿</title>
+<style>
+:root{--ink:#183532;--muted:#526965;--teal:#12685e;--paper:#f7f4e9;--line:#cbd5ca;--bg:#e5ece5;--red:#a63e32;--amber:#8b5919;--white:#fffef8;--blue:#305b78}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:"Microsoft YaHei","PingFang SC",sans-serif;line-height:1.55}button,textarea,input{font:inherit}button{cursor:pointer;color:inherit}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #407db0;outline-offset:2px}button:disabled{opacity:.48;cursor:not-allowed}
+.shell{max-width:1220px;margin:auto;padding:34px 38px 50px}.mast{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #aebfb2;padding-bottom:19px;gap:16px}.brand{display:flex;align-items:center;gap:12px;font-weight:750;font-size:21px;letter-spacing:.04em}.seal{width:39px;height:43px;display:grid;place-items:center;background:var(--teal);color:white;clip-path:polygon(0 0,100% 0,100% 67%,50% 100%,0 67%);font-family:SimSun,serif;font-size:23px}.mono{font-family:Consolas,"Microsoft YaHei",monospace;font-size:12px;letter-spacing:.04em}.tag{border:1px solid #a7b9ad;border-radius:20px;padding:5px 12px;color:var(--muted);font-size:12px}
+.intro{padding:25px 0 20px}.intro h1{font-family:STSong,SimSun,serif;font-size:clamp(30px,4vw,50px);line-height:1.2;margin:0 0 10px;letter-spacing:.04em}.intro p{margin:0;color:var(--muted);font-size:15px}.layout{display:grid;grid-template-columns:minmax(330px,1fr) minmax(340px,430px);gap:45px;align-items:start}.guide{padding:12px 0}.steps{display:flex;flex-direction:column;gap:7px}.step{display:flex;align-items:center;gap:14px;text-align:left;width:100%;background:transparent;border:1px solid transparent;border-radius:9px;padding:12px 14px}.step.active{background:var(--white);border-color:#a5b9ad;box-shadow:inset 4px 0 var(--teal)}.step .num{font:15px Consolas,monospace;color:var(--teal);width:30px}.step strong{display:block;font-size:16px}.step small{color:var(--muted);font-size:12px}.note{margin-top:22px;border-top:1px solid #acbdb1;padding-top:17px}.eyebrow{font-size:11px;font-weight:700;letter-spacing:.12em;color:var(--teal)}.note h2{font-family:STSong,SimSun,serif;font-size:25px;margin:5px 0 10px}.note p{font-size:14px;color:var(--muted);margin:8px 0}.api{background:#d6e1d6;border:1px solid #b9cbbc;border-radius:8px;padding:12px 14px;margin-top:14px;overflow-wrap:anywhere}.api code{display:block;font:12px/1.7 Consolas,monospace;color:#174a42}.legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:20px}.chip{display:inline-flex;align-items:center;border-radius:4px;padding:3px 8px;font-size:11px;font-weight:700;line-height:1.5}.risk{background:#f6ddd5;color:var(--red)}.pending{background:#f5e7c7;color:var(--amber)}.verified{background:#d4e9d9;color:#235d42}.evidence{background:#dce9ef;color:var(--blue)}
+.device-wrap{background:#c8d6ca;border:1px solid #b6c7b8;border-radius:24px;padding:18px;box-shadow:inset 0 0 30px #a8bdae44}.device-label{display:flex;justify-content:space-between;font-size:11px;color:#405a50;margin:0 3px 10px}.phone{height:735px;max-width:390px;margin:auto;border:7px solid #203c36;border-radius:32px;background:var(--paper);overflow:hidden;display:flex;flex-direction:column;box-shadow:0 12px 24px #21372c33}.status{height:29px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 21px;font-size:11px;font-weight:700;background:var(--paper)}.camera{width:49px;height:13px;background:#203c36;border-radius:12px}.appbar{display:flex;justify-content:space-between;align-items:center;padding:8px 15px 12px;border-bottom:1px solid var(--line);flex:none}.appbar b{font-size:16px}.smallbtn{border:1px solid var(--line);border-radius:7px;background:var(--white);padding:5px 9px;font-size:11px}.screen{padding:16px 15px 20px;overflow:auto;flex:1;scrollbar-width:thin}.screen h2{font:700 25px/1.25 STSong,SimSun,serif;margin:4px 0 8px}.screen h3{font-size:15px;margin:0 0 8px}.screen p{font-size:13px;margin:5px 0;color:var(--muted)}.card{background:var(--white);border:1px solid var(--line);border-radius:10px;padding:13px;margin:12px 0}.docicon{width:38px;height:46px;border:1px solid #8fa99a;background:#e2ece0;border-radius:4px 10px 4px 4px;display:grid;place-items:center;font:700 12px Consolas,monospace;color:var(--teal);flex:none}.row{display:flex;align-items:center;gap:10px}.spread{justify-content:space-between}.grow{flex:1;min-width:0}.filetitle{font-size:14px;font-weight:700;overflow-wrap:anywhere}.primary,.secondary,.quiet{border-radius:8px;padding:10px 12px;font-weight:700;font-size:13px}.primary{background:var(--teal);color:white;border:1px solid var(--teal)}.secondary{background:var(--white);border:1px solid #a9bdb0}.quiet{background:transparent;border:1px solid transparent;color:var(--teal)}.block{width:100%;margin-top:8px}.drop{border:1px dashed #88a599;background:#e7eee3;text-align:center;padding:22px 12px;border-radius:10px;margin:15px 0}.plus{font-size:29px;color:var(--teal);line-height:1.2}.foot{height:15px;flex:none;display:grid;place-items:center;background:var(--paper)}.foot:after{content:"";width:90px;height:4px;background:#213b34;border-radius:6px}.timeline{margin:14px 0 4px;padding-left:22px;border-left:2px solid #aec3b4}.event{position:relative;padding:0 0 15px;font-size:13px}.event:before{content:"";position:absolute;width:10px;height:10px;left:-28px;top:5px;border-radius:50%;background:#b6c4b9;border:2px solid var(--paper)}.event.done:before{background:var(--teal)}.event.now:before{background:#c08434}.event b{display:block}.bar{height:7px;border-radius:8px;background:#d5dfd4;overflow:hidden;margin:12px 0}.bar i{display:block;background:var(--teal);height:100%;border-radius:8px}.paper{background:#fffdf4;border:1px solid #c9c6b3;border-left:4px solid #749384;padding:12px 11px;border-radius:4px;margin:11px 0}.paper blockquote{font:16px/1.8 STSong,SimSun,serif;margin:7px 0;color:#263c35}.paper mark{background:#f2dba4;color:inherit;padding:1px 2px}.label{font-size:11px;color:var(--muted);font-weight:700}.tabs{display:flex;border-bottom:1px solid var(--line);gap:12px;margin:10px 0}.tabs button{background:none;border:0;border-bottom:2px solid transparent;padding:6px 0;font-size:12px;color:var(--muted)}.tabs button.on{color:var(--teal);border-bottom-color:var(--teal);font-weight:700}.actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.actions button{flex:1;padding:9px 6px}.notice{border-left:3px solid #b47b2b;background:#f5e9cd;border-radius:4px;padding:9px 10px;font-size:12px;color:#694719;margin:10px 0}.oknote{border-color:var(--teal);background:#dbeadd;color:#245840}.quote{border-left:2px solid #9ab0a3;padding-left:10px;color:var(--muted);font-size:13px}.check{display:flex;gap:8px;align-items:flex-start;font-size:13px;margin:12px 0}.check input{accent-color:var(--teal);margin-top:4px}.editor{width:100%;min-height:105px;padding:10px;border:1px solid #a9bdb0;border-radius:6px;background:var(--white);color:var(--ink);resize:vertical}.toast{background:var(--ink);color:white;padding:8px 13px;font-size:12px;border-radius:6px;margin:9px 0}.subtle{font-size:12px;color:var(--muted)}.divider{height:1px;background:var(--line);margin:12px 0}.footnote{font-size:12px;color:var(--muted);margin-top:20px}
+@media(max-width:760px){.shell{padding:18px 14px 28px}.layout{grid-template-columns:1fr;gap:16px}.steps{display:grid;grid-template-columns:repeat(2,1fr)}.step{padding:8px;gap:6px}.step small{display:none}.note{margin-top:12px}.device-wrap{padding:10px}.phone{height:690px}.mast{align-items:flex-start}.tag{font-size:10px}.intro{padding:17px 0}.guide{padding:0}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<main class="shell">
+<header class="mast"><div class="brand"><span class="seal">契</span>契盾 LexGuard</div><span class="tag">本地交互示例 · 不连接服务</span></header>
+<section class="intro"><div class="eyebrow">ANDROID / 合同审查体验</div><h1>从原文到确认稿</h1><p>面向软件开发乙方的合同批注工作台。选择任一环节，或在手机中走完整个流程。</p></section>
+<div class="layout">
+<aside class="guide"><nav id="steps" class="steps" aria-label="流程环节"></nav>
+<section id="guide" class="note" aria-live="polite"></section>
+<div class="legend"><span class="chip risk">风险提示</span><span class="chip evidence">原文证据</span><span class="chip pending">待核实</span><span class="chip verified">已确认修订</span></div>
+<p class="footnote">示例合同及审查结果均为合成数据。切换环节可查看对应界面，操作仅保存在当前页面内。</p></aside>
+<section class="device-wrap"><div class="device-label"><span>移动端预览</span><span class="mono">LOCAL DEMO</span></div>
+<div class="phone"><div class="status"><span>09:41</span><span class="camera"></span><span>● ▰</span></div>
+<div class="appbar"><b>契盾 · 合同审查</b><button class="smallbtn" id="network">模拟断线</button></div>
+<div class="screen" id="screen" aria-live="polite"></div><div class="foot"></div></div></section>
+</div></main>
+<script>
+const stages=[
+ ["导入合同","选择 DOCX 并检查解析","POST /tasks","选择合同后创建审查任务。解析正文和表格，缺失附件单独提示。"],
+ ["进度与恢复","查询任务，断线后恢复","GET /tasks/{id}\nPOST /tasks/{id}/restore","状态以服务端持久化结果为准。断线后查询同一任务，恢复时保留已完成的决定。"],
+ ["逐条复核","查看证据并作出决定","PUT /tasks/{id}/decisions/{finding_id}","提交 version、decision_version、action、text、applicability_confirmed。修改文本影响依据时进入待核实。"],
+ ["确认导出","核对可修订与待核实项","POST /tasks/{id}/confirm\nPOST /tasks/{id}/export","确认后仅将证据核对通过且人工确认法律适用性的项目列入修订。待核实项单独列示。"],
+ ["对照稿","查看导出结果","GET /tasks/{id}\nDELETE /tasks/{id}","普通 DOCX 对照稿包含原文、确认文本、依据和未决事项。删除任务同时清理关联数据。"]
+];
+const seed=[
+ {id:"f1",domain:"回款",anchor:"正文 · 第四条第 2 款",original:"项目验收合格后，甲方在资金到位时向乙方支付尾款。",quote:"甲方在资金到位时向乙方支付尾款",risk:"付款时间取决于甲方资金安排，尾款期限不明确。",text:"项目验收合格后，甲方应于十个工作日内向乙方支付尾款。",message:"建议明确尾款支付期限，便于双方安排项目结算。",basis:"《中华人民共和国民法典》第五百七十九条",source:"当事人一方未支付价款、报酬、租金、利息，或者不履行其他金钱债务的，对方可以请求其支付。　最高人民法院 · 2020 年 5 月 28 日通过 · 2021 年 1 月 1 日生效",state:"open",app:false,changed:false},
+ {id:"f2",domain:"知识产权",anchor:"正文 · 第七条第 1 款",original:"项目成果及乙方既有工具的全部知识产权均归甲方。",quote:"乙方既有工具的全部知识产权均归甲方",risk:"既有工具权利一并转移，可能影响后续项目使用。",text:"项目定制成果的权利归属由双方另行确认，乙方既有工具的权利仍归乙方。",message:"建议明确既有工具的权利归属和项目使用范围。",basis:"尚未取得可核验的适用依据",source:"待核实",state:"open",app:false,changed:false}
+];
+let findings=structuredClone(seed), stage=0, current=0, tab="evidence", editing=false, online=true, imported=false, reviewed=false, confirmed=false, exported=false, toast="", draft="", version=1, decisionVersion=0;
+const screen=document.getElementById("screen"), steps=document.getElementById("steps"), guide=document.getElementById("guide");
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const btn=(label,action,cls="primary block",disabled=false)=>'<button class="'+cls+'" data-act="'+action+'" '+(disabled?"disabled":"")+'>'+label+'</button>';
+const chip=(label,cls)=>'<span class="chip '+cls+'">'+label+'</span>';
+const notice=(s,ok=false)=>'<div class="notice '+(ok?"oknote":"")+'">'+s+'</div>';
+const file=()=>'<div class="row"><div class="docicon">DOCX</div><div class="grow"><div class="filetitle">云析平台开发合同.docx</div><div class="subtle">软件开发 · 乙方视角 · 合成样例</div></div></div>';
+function render(){
+ steps.innerHTML=stages.map((s,i)=>'<button class="step '+(i===stage?"active":"")+'" data-stage="'+i+'" aria-current="'+(i===stage?"step":"false")+'"><span class="num">0'+(i+1)+'</span><span><strong>'+s[0]+'</strong><small>'+s[1]+'</small></span></button>').join("");
+ const s=stages[stage];guide.innerHTML='<div class="eyebrow">环节 0'+(stage+1)+'</div><h2>'+s[0]+'</h2><p>'+s[3]+'</p><div class="api"><div class="label">接口与状态</div>'+s[2].split("\n").map(x=>'<code>'+esc(x)+'</code>').join("")+'<p class="subtle">任务状态 · '+["queued → processing","processing → review","review · 决策版本递增","review → confirmed","confirmed · 导出对照稿"][stage]+'</p></div>';
+ let html="";
+ if(stage===0) html='<div class="eyebrow">合同入口</div><h2>导入合同</h2><p>选择 Word 文档，开始乙方合同审查。</p><div class="drop"><div class="plus">＋</div><b>选择 DOCX 文件</b><p>支持正文和基础表格</p>'+btn("载入示例合同","import","secondary block",!online)+'</div>'+(imported?'<div class="card">'+file()+notice("附件一《验收标准》未随合同提供，请在复核时核实。")+'</div>'+btn("创建审查任务","start"):"")+(online?"":notice("网络已断开，连接后可上传合同。"));
+ if(stage===1) html='<div class="eyebrow">任务 LG-1024</div><h2>审查进度</h2><div class="card">'+file()+'<div class="divider"></div><div class="row spread"><b>处理进度</b>'+chip(reviewed?"待复核":"处理中",reviewed?"verified":"evidence")+'</div><div class="bar"><i style="width:'+(reviewed?100:65)+'%"></i></div><div class="timeline"><div class="event done"><b>解析与脱敏</b><span class="subtle">正文和表格已定位</span></div><div class="event done"><b>规则扫描</b><span class="subtle">发现需要关注的条款</span></div><div class="event '+(reviewed?"done":"now")+'"><b>证据核对</b><span class="subtle">'+(reviewed?"已完成":"正在核对审查结果")+'</span></div><div class="event"><b>人工复核</b></div></div></div>'+(!online?notice("连接已断开。任务仍在服务端处理，恢复连接后查询状态。"):btn(reviewed?"进入逐条复核":"查询最新状态","poll"))+(!online?btn("恢复连接并查询","restore"):"");
+ if(stage===2) html=reviewHtml();
+ if(stage===3){const accepted=findings.filter(f=>f.state==="accepted"&&f.app&&f.id==="f1");const unresolved=findings.filter(f=>f.state!=="skipped"&&!accepted.includes(f));html='<div class="eyebrow">任务 LG-1024</div><h2>确认修订清单</h2><p>核对本次决定，再生成对照稿。</p><div class="card"><h3>可列入修订 · '+accepted.length+'</h3>'+accepted.map(f=>chip("已核验","verified")+'<p>'+esc(f.text)+'</p>').join("")+(accepted.length?"":'<p>暂无满足核验条件的建议。</p>')+'</div><div class="card"><h3>未决事项 · '+unresolved.length+'</h3>'+unresolved.map(f=>'<p>'+chip("待核实","pending")+' '+esc(f.domain+' · '+f.anchor)+'</p>').join("")+(unresolved.length?"":'<p>无待核实事项。</p>')+'</div>'+(!confirmed?btn("确认本次决定","confirm","primary block",!online):btn("导出 DOCX 对照稿","export","primary block",!online))+btn("返回逐条复核","review","quiet block");}
+ if(stage===4) html='<div class="eyebrow">导出结果</div><h2>'+(exported?"对照稿已生成":"对照稿预览")+'</h2><p>云析平台开发合同 · 修订对照稿</p><div class="card"><h3>修订项</h3>'+findings.filter(f=>f.state==="accepted"&&f.app&&f.id==="f1").map(f=>'<div class="paper"><span class="label">原文</span><p>'+esc(f.original)+'</p><div class="divider"></div>'+chip("确认文本","verified")+'<p>'+esc(f.text)+'</p><p>依据 · '+esc(f.basis)+'</p></div>').join("")+'</div><div class="card"><h3>未决事项</h3><p>知识产权条款的适用依据仍需人工核实。</p></div>'+notice("本页仅展示本地示例对照稿。") + btn("重新查看复核","review","secondary block")+btn("重置示例","reset","quiet block");
+ screen.innerHTML=html+(toast?'<div class="toast" role="status">'+esc(toast)+'</div>':"");
+ document.getElementById("network").textContent=online?"模拟断线":"恢复连接";
+}
+function reviewHtml(){
+ const f=findings[current];
+ let html='<div class="eyebrow">任务 LG-1024 · 版本 '+version+'</div><h2>逐条复核</h2><div class="row spread"><span class="subtle">第 '+(current+1)+' / '+findings.length+' 条</span><span>'+chip(f.state==="accepted"?"已确认":f.state==="skipped"?"已跳过":"待复核",f.state==="accepted"?"verified":f.state==="skipped"?"evidence":"pending")+'</span></div><div class="card"><div class="row spread">'+chip(f.domain+"风险","risk")+'<span class="label">'+esc(f.anchor)+'</span></div><h3 style="margin-top:8px">'+esc(f.risk)+'</h3></div><div class="tabs"><button class="'+(tab==="evidence"?"on":"")+'" data-act="evidence">原文与依据</button><button class="'+(tab==="suggestion"?"on":"")+'" data-act="suggestion">修订建议</button><button class="'+(tab==="message"?"on":"")+'" data-act="message">沟通话术</button></div>';
+ if(tab==="evidence"){const pos=f.original.indexOf(f.quote);html+='<div class="paper"><div class="label">原文证据 · '+esc(f.anchor)+'</div><blockquote>'+esc(f.original.slice(0,pos))+'<mark>'+esc(f.quote)+'</mark>'+esc(f.original.slice(pos+f.quote.length))+'</blockquote></div><div class="card">'+chip(current===0?"出处已核对":"待核实",current===0?"evidence":"pending")+'<h3 style="margin-top:8px">'+esc(f.basis)+'</h3><p>'+esc(f.source)+'</p><p>法律适用性需由人工复核。</p></div>';}
+ if(tab==="suggestion") html+='<div class="card"><div class="label">建议修订文本</div>'+(editing?'<textarea id="draft" class="editor">'+esc(draft)+'</textarea>'+btn("保存编辑","save"): '<p>'+esc(f.text)+'</p>'+btn("编辑文本","edit","secondary block"))+'</div>';
+ if(tab==="message") html+='<div class="card"><h3>发送给对方的话术</h3><div class="quote">'+esc(f.message)+'</div>'+btn("复制话术","copy","secondary block")+'</div>';
+ if(f.changed) html+=notice("文本已修改，原依据需要重新核实。请复核后确认。");
+ if(current===0) html+='<label class="check"><input id="app" type="checkbox" '+(f.app?"checked":"")+'>我已核对引文、版本及法律适用性</label>';
+ else html+=notice("法源依据尚未核实，当前不能列入修订。");
+ html+='<div class="actions">'+btn("采纳","accept","primary",!online||current!==0||!f.app||editing)+btn("编辑","edit","secondary")+btn("跳过","skip","secondary",!online)+'</div><div class="row spread" style="margin-top:12px">'+btn("上一条","prev","quiet",current===0)+btn("下一条","next","quiet",current===findings.length-1)+'</div>'+btn("核对并确认清单","summary","secondary block");
+ return html;
+}
+function go(n){stage=n;editing=false;toast="";if(n===1){imported=true;}if(n===2){imported=true;reviewed=true;}if(n===3){imported=true;reviewed=true;}if(n===4&&!exported){toast="先在确认环节生成对照稿。";stage=3;}render();screen.scrollTop=0;}
+function notify(s){toast=s;render();}
+document.addEventListener("click",async e=>{
+ const stageBtn=e.target.closest("[data-stage]");if(stageBtn){go(Number(stageBtn.dataset.stage));return;}
+ const el=e.target.closest("[data-act]");if(!el||el.disabled)return;
+ const a=el.dataset.act,f=findings[current];toast="";
+ if(a==="import"){imported=true;notify("已选择示例合同，发现缺失附件。");}
+ if(a==="start"){reviewed=false;go(1);}
+ if(a==="poll"){if(!online)return;if(reviewed)go(2);else{reviewed=true;notify("任务已到达待复核状态。");}}
+ if(a==="restore"){online=true;reviewed=true;notify("已查询原任务，恢复到待复核状态。");}
+ if(["evidence","suggestion","message"].includes(a)){tab=a;editing=false;render();}
+ if(a==="edit"){tab="suggestion";editing=true;draft=f.text;render();}
+ if(a==="save"){const value=document.getElementById("draft").value.trim();if(!value){notify("修订文本不能为空。");return;}if(value!==f.text){f.text=value;f.changed=true;f.app=false;f.state="open";confirmed=false;exported=false;decisionVersion++;}editing=false;notify("编辑已保存，请重新核对依据。");}
+ if(a==="accept"&&online&&f.app&&current===0){f.state="accepted";f.changed=false;decisionVersion++;confirmed=false;exported=false;notify("已采纳此条建议。");}
+ if(a==="skip"&&online){f.state="skipped";decisionVersion++;confirmed=false;exported=false;notify("已跳过，原文保持不变。");}
+ if(a==="prev"||a==="next"){current+=a==="next"?1:-1;tab="evidence";editing=false;render();screen.scrollTop=0;}
+ if(a==="summary")go(3);
+ if(a==="review")go(2);
+ if(a==="confirm"&&online){confirmed=true;notify("本次决定已确认。");}
+ if(a==="export"&&online&&confirmed){exported=true;go(4);}
+ if(a==="copy"){try{await navigator.clipboard.writeText(f.message);notify("话术已复制。");}catch{notify("浏览器未允许复制，请选中话术手动复制。");}}
+ if(a==="reset"){findings=structuredClone(seed);current=0;tab="evidence";online=true;imported=reviewed=confirmed=exported=false;decisionVersion=0;go(0);}
+});
+document.addEventListener("change",e=>{if(e.target.id==="app"){findings[current].app=e.target.checked;if(!e.target.checked&&findings[current].state==="accepted"){findings[current].state="open";confirmed=exported=false;}render();}});
+document.getElementById("network").addEventListener("click",()=>{online=!online;notify(online?"连接已恢复，请查询任务状态。":"连接已断开，决定暂不能提交。");});
+render();
+</script>
+</body>
+</html>
+

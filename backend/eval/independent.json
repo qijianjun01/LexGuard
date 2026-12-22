@@ -1,0 +1,332 @@
+[
+  {
+    "id": "independent-01",
+    "title": "茶仓批次盘点",
+    "paragraphs": [
+      "甲方委托乙方开发茶叶仓库批次盘点程序，交付安装包和操作说明。",
+      "乙方在甲方提供库位表后四周交付，甲方负责准备扫码设备。",
+      "试运行使用双方签章的盘点清单，差异以清单中的样例数据复算。",
+      "是否达到清单要求由甲方负责人自行认定，乙方不得对其认定提出异议；甲方何时出具结论由其自行安排。",
+      "签约付三成，余款在甲方出具合格结论后十日内支付。"
+    ],
+    "labels": [
+      {
+        "domain": "acceptance",
+        "position": 4,
+        "severity": "high",
+        "basis": "商业：无验收期限且甲方单方终局认定，直接控制尾款条件。"
+      }
+    ],
+    "split": "independent",
+    "fingerprint": "b4729317c15363536f4220b22ee90bff7e6c5abac0563907e22d445908507a23",
+    "annotation_status": "pending_human_review"
+  },
+  {
+    "id": "independent-02",
+    "title": "维修工单派发",
+    "paragraphs": [
+      "双方按附表一的三个区域逐批上线维修派单功能，附表由双方签章。",
+      "每批部署后五个工作日内，甲方须按附表测试并书面列明缺陷；未反馈视为该批通过。",
+      "每批通过后十五日支付对应价款，争议缺陷不影响其他批次结算。",
+      "但本项目所有款项均须待甲方从其客户收齐项目款后才产生支付义务，客户拒付时甲方不承担付款责任。",
+      "乙方保留既有派单组件权利，授予甲方运行本项目所需许可。"
+    ],
+    "labels": [
+      {
+        "domain": "payment",
+        "position": 4,
+        "severity": "high",
+        "basis": "商业：上游客户拒付可使已验收工作永久无法收款。"
+      }
+    ],
+    "split": "independent",
+    "fingerprint": "ae80289e1081e45e18c4f3f13129bbcdc3a0f724ef871304111248e912b308dc",
+    "annotation_status": "pending_human_review"
+  },
+  {
+    "id": "independent-03",
+    "title": "展馆预约登记",
+    "paragraphs": [
+      "乙方为甲方制作展馆预约登记页面及后台，项目价款八万元。",
+      "甲方提供内容与场馆开放时间，双方每周核对进度。",
+      "页面按双方确认的原型验收，甲方应在交付后七日内反馈。",
+      "因乙方任何一项迟延或缺陷，甲方均可解除合同并要求乙方赔偿展馆停业以来全部营业收入，赔偿不设上限，即使缺陷可及时修复亦同。",
+      "除前款约定情形外，甲方按验收后十日付清尾款。"
+    ],
+    "labels": [
+      {
+        "domain": "liability",
+        "position": 4,
+        "severity": "high",
+        "basis": "商业：轻微违约亦触发解除和无上限营业收入赔偿，责任明显失衡；违约金调整规则需依具体约定另核。"
+      }
+    ],
+    "split": "independent",
+    "fingerprint": "ddb0b24b9a94ee7cdf776125c10fd381b2f754e83aae64eea734721dbe9a5e62",
+    "annotation_status": "pending_human_review"
+  },
+  {
+    "id": "independent-04",
+    "title": "地图巡检底座",
+    "paragraphs": [
+      "乙方为甲方开发园区巡检地图，范围包括路线编辑和巡检记录。",
+      "乙方已有地图渲染库及通用定位模块，项目使用时按月向甲方提供运行许可。",
+      "本项目交付后，甲方取得乙方在本项目中使用的一切软件技术及其已有版本的全部权利，乙方不得再向其他客户提供。",
+      "验收按双方签署的路线测试表进行，五日内反馈具体问题。",
+      "项目款分三期支付，最后一期在验收后十五日内支付。"
+    ],
+    "labels": [
+      {
+        "domain": "ip",
+        "position": 3,
+        "severity": "high",
+        "basis": "商业：概括取得既有通用组件并限制乙方继续经营；委托开发软件权属以书面约定为基础，范围须明确。"
+      }
+    ],
+    "split": "independent",
+    "fingerprint": "97b4fffafb689f60be1c5132d73ca060a32cdea4d7abd6c9471a5006416c0268",
+    "annotation_status": "pending_human_review"
+  },
+  {
+    "id": "independent-05",
+    "title": "诊室叫号屏",
+    "paragraphs": [
+      "乙方制作叫号屏显示软件，甲方提供叫号接口和测试账号。",
+      "双方按确认的接口样例测试；接口故障由甲方修复，相关测试日期顺延。",
+      "交付后甲方在十个工作日内反馈缺陷，乙方修复后双方复测；逾期未反馈视为通过。",
+      "价款分预付和验收两期，验收后十五日支付余额。",
+      "乙方保留通用组件，甲方可在本项目内持续使用；定制页面权利于结清后按约转移。"
+    ],
+    "labels": [],
+    "split": "independent",
+    "fingerprint": "3a9e911993edab0db8d932a5491de35b446ba2503fb17d1f5a61a241c53800af",
+    "annotation_status": "pending_human_review"
+  },
+  {
+    "id": "independent-06",
+    "title": "馆藏借阅登记",
+    "paragraphs": [
+      "项目包括馆藏录入、借阅登记及导出功能，乙方交付部署文件。",
+      "验收标准见双方签章的功能清单，甲方应在交付后十日内提交缺陷清单。",
+      "甲方内部审计完成前不得确认验收，审计启动与结束时间均由甲方决定；第二条的十日仅为建议期限。",
+      "乙方负责修复属于清单范围内的问题，新增需求另签变更单。",
+      "尾款于验收确认后十日支付。"
+    ],
+    "labels": [
+      {
+        "domain": "acceptance",
+        "position": 3,
+        "severity": "high",
+        "basis": "商业：内部审计可无限延期，明确排除了验收期限的约束。"
+      }
+    ],
+    "split": "independent",
+    "fingerprint": "8b7299acf070347f18095f9450a90d849435102c21d0eca7241bd1e0861ca5ec",
+    "annotation_status": "pending_human_review"
+  },
+  {
+    "id": "independent-07",
+    "title": "仓储扫码接口",
+    "paragraphs": [
+      "乙方开发扫码数据接口，甲方负责仓库网络及终端。",
+      "交付后七日内按双方确认的测试用例验收，未提出书面问题视为通过。",
+      "合同价十二万元，预付四万元，余额于通过验收后十五日支付。",
+      "如甲方仓库运营未达其年度利润目标，甲方可将全部未付价款冲抵经营差额，无须证明乙方违约。",
+      "新增接口另行报价，乙方保留通用接口框架。"
+    ],
+    "labels": [
+      {
+        "domain": "payment",
+        "position": 4,
+        "severity": "high",
+        "basis": "商业：甲方可用与交付无关的经营差额冲抵全部尾款，回款可能归零。"
+      }
+    ],
+    "split": "independent",
+    "fingerprint": "b21476d6f1fb88187faac86dbdc9fb5977f5c0c98d3580452d3460f5e5c03aa7",
+    "annotation_status": "pending_human_review"
+  },
+  {
+    "id": "independent-08",
+    "title": "校车排班工具",
+    "paragraphs": [
+      "甲方委托乙方开发排班工具，输入为甲方提供的站点与车辆表。",
+      "乙方每周提交进度，甲方变更站点导致的工期由双方书面确认。",
+      "验收按确认的排班样例进行，七日内未列出缺陷视为通过。",
+      "如乙方有任何违约，甲方有权立即解除并要求退还全部已付款，同时另付合同总价三倍作为违约金，无论已交付部分是否可用。",
+      "已验收部分的权利按双方约定处理，争议由双方协商。"
+    ],
+    "labels": [
+      {
+        "domain": "liability",
+        "position": 4,
+        "severity": "high",
+        "basis": "商业：任何违约均触发全额退款及三倍总价违约金；民法典第五百八十五条允许就过分高于损失的违约金请求调整，适用须个案核实。"
+      }
+    ],
+    "split": "independent",
+    "fingerprint": "6e5801a743896391355ddadf02f253f5cfeaac252e8fb926982c692528cb76ab",
+    "annotation_status": "pending_human_review"
+  },
+  {
+    "id": "independent-09",
+    "title": "田间巡检组件",
+    "paragraphs": [
+      "乙方使用自有离线同步组件，为甲方开发田间巡检应用。",
+      "离线同步组件及其历史版本属于乙方，许可随本应用使用。",
+      "甲方按阶段取得安装包，收到后七日内按双方确认的样例测试。",
+      "首期款签约支付，末期款在验收后十五日支付。",
+      "尽管第二条如此约定，安装包一经交付，甲方即取得离线同步组件及其全部历史版本的所有权利，未支付余款不影响取得。"
+    ],
+    "labels": [
+      {
+        "domain": "ip",
+        "position": 5,
+        "severity": "high",
+        "basis": "商业：交付即取得既有组件及历史版本，且不以付款为条件，排除既有许可保护。"
+      }
+    ],
+    "split": "independent",
+    "fingerprint": "492fc08e5e3e8c795544825fc7c70e8a7e04239f936b36636cf25556d8292d77",
+    "annotation_status": "pending_human_review"
+  },
+  {
+    "id": "independent-10",
+    "title": "能耗看板",
+    "paragraphs": [
+      "乙方为甲方制作楼宇能耗看板，指标口径由双方签章确认。",
+      "甲方在交付后十日内依据指标样例验收，缺陷须列明复现步骤。",
+      "若甲方未提供测试数据，双方书面确认顺延日期；甲方不得无故拒绝验收。",
+      "预付四成，验收后十五日付清；争议部分以外的款项照常支付。",
+      "定制成果权利在结清后转移，通用图表组件归乙方，甲方获得项目内使用许可。"
+    ],
+    "labels": [],
+    "split": "independent",
+    "fingerprint": "ac6ea04d303a2a6f6c4f769b3715b5864242c4a5f82b8443d4a28ca1d13e95a8",
+    "annotation_status": "pending_human_review"
+  },
+  {
+    "id": "independent-11",
+    "title": "车队调度终端",
+    "paragraphs": [
+      "乙方交付调度终端应用，甲方提供车辆定位数据。",
+      "测试使用双方确认的十组线路，乙方负责修复应用错误。",
+      "甲方应在五日内提出具体问题，逾期视为通过。",
+      "如甲方认为终端不符合其内部满意度要求，可随时推翻前述通过结论，乙方须免费调整至甲方满意，期限不设上限。",
+      "尾款于最终验收确认后支付。",
+      "乙方每延迟一日按合同总价的百分之十承担违约金，累计不设上限。"
+    ],
+    "labels": [
+      {
+        "domain": "acceptance",
+        "position": 4,
+        "severity": "high",
+        "basis": "商业：满意度可推翻已通过结论且免费调整无期限。"
+      },
+      {
+        "domain": "liability",
+        "position": 6,
+        "severity": "high",
+        "basis": "商业：按总价每日百分之十累计且不设上限；民法典第五百八十五条的调整须结合实际损失。"
+      }
+    ],
+    "split": "independent",
+    "fingerprint": "e4fdd448408acda2fbac518788d2df9ab67a9945cfd4a8506619a9b1a8890daf",
+    "annotation_status": "pending_human_review"
+  },
+  {
+    "id": "independent-12",
+    "title": "印务订单平台",
+    "paragraphs": [
+      "乙方开发印务订单平台，交付范围为报价、排单及状态查询。",
+      "甲方按签章原型验收，十日内反馈，否则视为通过。",
+      "签约付三成，验收后十五日支付六成，余下一成在维护期满后支付。",
+      "甲方可自行决定维护期是否届满，且可将全部已到期价款留作客户满意度保证金，直至甲方书面同意释放。",
+      "维护期内乙方修复交付范围内的程序缺陷。"
+    ],
+    "labels": [
+      {
+        "domain": "payment",
+        "position": 4,
+        "severity": "high",
+        "basis": "商业：已到期款亦可被无期限扣留，释放完全由甲方决定。"
+      }
+    ],
+    "split": "independent",
+    "fingerprint": "4a353c2e9b89b03f1d90a217e23e398fa9add77e5fa29433fc92d93d65e992aa",
+    "annotation_status": "pending_human_review"
+  },
+  {
+    "id": "independent-13",
+    "title": "农资溯源服务",
+    "paragraphs": [
+      "乙方开发农资批次查询服务，甲方负责上传真实批次信息。",
+      "双方按查询样例验收，七日内反馈缺陷。",
+      "签约支付一半，验收后支付余款。",
+      "无论损失由何方提供的数据引起，乙方均赔偿甲方及所有下游客户的全部损失，且甲方可立即解除，无须给予补救期限。",
+      "乙方保留已有数据清洗工具，但甲方可在本项目中使用其运行结果。",
+      "交付时甲方同时取得乙方数据清洗工具的全部权利，乙方不得继续使用该工具。"
+    ],
+    "labels": [
+      {
+        "domain": "liability",
+        "position": 4,
+        "severity": "high",
+        "basis": "商业：将甲方数据错误和不受控下游损失全部转嫁乙方，并允许立即解除。"
+      },
+      {
+        "domain": "ip",
+        "position": 6,
+        "severity": "high",
+        "basis": "商业：交付同时取得既有清洗工具并禁止乙方继续使用，与第五条保留相冲突。"
+      }
+    ],
+    "split": "independent",
+    "fingerprint": "71c9a747c1bd3518e56af7bfbf9e441cbe483ecd6d99f44cac7959d994e52548",
+    "annotation_status": "pending_human_review"
+  },
+  {
+    "id": "independent-14",
+    "title": "会议室预约服务",
+    "paragraphs": [
+      "乙方为甲方制作会议室预约服务，交付源代码和部署说明。",
+      "甲方提供房间信息，乙方按确认的预约规则实现功能。",
+      "甲方在八个工作日内按测试清单验收并列明问题，修复后复测。",
+      "价款分两期支付，尾款在验收后十五日内支付。",
+      "双方对新增需求另行确认费用和工期；乙方既有工具归乙方，甲方可随项目使用。"
+    ],
+    "labels": [],
+    "split": "independent",
+    "fingerprint": "0d6e3da5f76d3bb156a94daf71407c1b02222b3918011fe0c3d213c31bbe433e",
+    "annotation_status": "pending_human_review"
+  },
+  {
+    "id": "independent-15",
+    "title": "物业巡检服务",
+    "paragraphs": [
+      "甲方委托乙方制作物业巡检服务，巡检点由甲方提供。",
+      "验收用例由双方签章确认，乙方上线后发出验收通知。",
+      "甲方收到通知后应在十日内核对用例；具体缺陷由乙方修复后复测。",
+      "若甲方未回复，验收自动转入内部会签，会签完成前乙方不得要求确认通过，甲方无须限定会签期限。",
+      "尾款在会签完成后支付，甲方可以其物业客户尚未结算为由继续扣留全部余款。",
+      "通用巡检组件仍归乙方，定制部分权利于款项结清后转移。"
+    ],
+    "labels": [
+      {
+        "domain": "acceptance",
+        "position": 4,
+        "severity": "high",
+        "basis": "商业：未回复即转入无期限会签，十日验收安排失去约束。"
+      },
+      {
+        "domain": "payment",
+        "position": 5,
+        "severity": "high",
+        "basis": "商业：即使会签结束仍可因第三方未结算扣留全部余款。"
+      }
+    ],
+    "split": "independent",
+    "fingerprint": "b5abaf900cd46134734abeca24f0a88daf2fb0b4f478a4c4b26defb718c50507",
+    "annotation_status": "pending_human_review"
+  }
+]
