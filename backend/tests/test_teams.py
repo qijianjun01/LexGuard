@@ -39,7 +39,7 @@ def test_owner_invites_registered_member_and_team_is_shared(db, account):
         assert (
             api.post(
                 f"/teams/{team['id']}/members",
-                json={"email": invited["user"]["email"], "role": "approver"},
+                json={"email": invited["user"]["email"], "role": "reviewer"},
             ).status_code
             == 409
         )
@@ -67,7 +67,7 @@ def test_invitation_is_private_repeat_safe_and_email_bound(db, account):
         team = owner_api.post("/teams", json={"name": "小组"}).json()["team"]
         invited = owner_api.post(
             f"/teams/{team['id']}/members",
-            json={"email": recipient["user"]["email"], "role": "approver"},
+                json={"email": recipient["user"]["email"], "role": "reviewer"},
         ).json()["invitation"]
         assert owner_api.post(f"/invitations/{invited['id']}/accept").status_code == 404
 

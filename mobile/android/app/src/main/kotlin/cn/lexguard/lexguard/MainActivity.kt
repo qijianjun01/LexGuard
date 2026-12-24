@@ -33,6 +33,7 @@ class MainActivity : FlutterActivity() {
         private const val OPEN_DOCX = 4101
         private const val CREATE_DOCX = 4102
         private const val MAX_DOCX_BYTES = 20L * 1024L * 1024L
+        private const val XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
         private const val DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
     }
 
@@ -49,7 +50,7 @@ class MainActivity : FlutterActivity() {
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     "pickDocx" -> launchPicker(result)
-                    "saveDocx" -> launchSave(call.argument<ByteArray>("bytes"), call.argument<String>("name"), result)
+                    "saveDocx", "saveXlsx" -> launchSave(call.argument<ByteArray>("bytes"), call.argument<String>("name"), result, call.method == "saveXlsx")
                     else -> result.notImplemented()
                 }
             }
@@ -115,7 +116,7 @@ class MainActivity : FlutterActivity() {
         }
     }
 
-    private fun launchSave(bytes: ByteArray?, requestedName: String?, result: MethodChannel.Result) {
+    private fun launchSave(bytes: ByteArray?, requestedName: String?, result: MethodChannel.Result, spreadsheet: Boolean) {
         if (pendingPick != null || pendingSave != null) {
             result.error("busy", "已有文件操作正在进行，请稍后重试", null)
             return
@@ -124,13 +125,14 @@ class MainActivity : FlutterActivity() {
             result.error("invalid_file", "保存内容无效", null)
             return
         }
+        val extension = if (spreadsheet) ".xlsx" else ".docx"
         val safeName = requestedName.substringAfterLast('/').substringAfterLast('\\')
             .filter { it.isLetterOrDigit() || it in "-_.() " }
-            .trim().take(120).ifBlank { "lexguard-review.docx" }
-            .let { if (it.endsWith(".docx", ignoreCase = true)) it else "$it.docx" }
+            .trim().let { if (it.endsWith(extension, ignoreCase = true)) it.dropLast(5) else it }
+            .take(72).ifBlank { "lexguard-review" } + extension
         val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
-            type = DOCX_MIME
+            type = if (spreadsheet) XLSX_MIME else DOCX_MIME
             putExtra(Intent.EXTRA_TITLE, safeName)
         }
         try {
@@ -203,7 +205,8 @@ class MainActivity : FlutterActivity() {
                     postError(result, "invalid_file", "文件为空，请选择有效的 DOCX 文件")
                     return@execute
                 }
-                runOnUiThread { result.success(output.toByteArray()) }
+                val data = output.toByteArray()
+                runOnUiThread { result.success(mapOf("name" to name, "bytes" to data)) }
             } catch (_: Exception) {
                 postError(result, "read_failed", "读取文件失败，请检查文件是否可访问")
             }

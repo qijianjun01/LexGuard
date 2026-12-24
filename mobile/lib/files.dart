@@ -4,10 +4,26 @@ const _files = MethodChannel('cn.lexguard.lexguard/files');
 
 /// Opens Android's document picker and reads a DOCX without storage access.
 /// Returns null when the user cancels the picker.
-Future<Uint8List?> pickDocx() async {
+Future<Uint8List?> pickDocx() async => (await pickNamedDocx())?.bytes;
+
+Future<({Uint8List bytes, String? name})?> pickNamedDocx() async {
   try {
-    final result = await _files.invokeMethod<Uint8List>('pickDocx');
-    return result;
+    final result = await _files.invokeMethod<Object>('pickDocx');
+    if (result == null) return null;
+    if (result is Uint8List) return (bytes: result, name: null);
+    if (result is Map &&
+        result['bytes'] is Uint8List &&
+        result['name'] is String) {
+      final name = (result['name'] as String)
+          .split(RegExp(r'[/\\]'))
+          .last
+          .replaceAll(RegExp(r'[\x00-\x1f\x7f"]'), '');
+      return (
+        bytes: result['bytes'] as Uint8List,
+        name: name.toLowerCase().endsWith('.docx') ? name : null,
+      );
+    }
+    throw const FilesException('文件读取结果无效');
   } on PlatformException catch (error) {
     throw FilesException(_message(error));
   } on MissingPluginException {
@@ -17,12 +33,14 @@ Future<Uint8List?> pickDocx() async {
 
 /// Saves a DOCX through Android's system document picker.
 /// Returns false when the user cancels the save dialog.
-Future<bool> saveDocx(Uint8List bytes, String name) async {
+Future<bool> saveDocx(Uint8List bytes, String name) => saveExport(bytes, name);
+
+Future<bool> saveExport(Uint8List bytes, String name) async {
   try {
-    return await _files.invokeMethod<bool>('saveDocx', <String, Object>{
-          'bytes': bytes,
-          'name': name,
-        }) ??
+    return await _files.invokeMethod<bool>(
+          name.toLowerCase().endsWith('.xlsx') ? 'saveXlsx' : 'saveDocx',
+          <String, Object>{'bytes': bytes, 'name': name},
+        ) ??
         false;
   } on PlatformException catch (error) {
     throw FilesException(_message(error));

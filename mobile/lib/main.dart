@@ -9,7 +9,9 @@ import 'api.dart';
 import 'session_store.dart';
 import 'files.dart';
 import 'glass.dart';
+import 'knowledge_page.dart';
 import 'task_page.dart';
+import 'todo_page.dart';
 import 'workbench.dart';
 
 void main() => runApp(const LexGuard());
@@ -268,8 +270,9 @@ class _HomeState extends State<Home> {
     });
     String? created;
     try {
-      final Uint8List? bytes = await pickDocx();
-      if (bytes == null || !mounted) return;
+      final file = await pickNamedDocx();
+      if (file == null || !mounted) return;
+      final bytes = file.bytes;
       var model = true;
       final mode = await showDialog<String>(
         context: context,
@@ -315,12 +318,22 @@ class _HomeState extends State<Home> {
       if (!mounted) return;
       final selection = await _chooseContract(detected);
       if (selection == null || !mounted) return;
-      final result = await api!.upload(
-        bytes,
-        mode: mode,
-        contractType: selection.$1,
-        perspective: selection.$2,
-      );
+      final client = api!;
+      final result = client is LexApi
+          ? await client.upload(
+              bytes,
+              mode: mode,
+              contractType: selection.$1,
+              perspective: selection.$2,
+              teamId: selection.$3,
+              filename: file.name,
+            )
+          : await client.upload(
+              bytes,
+              mode: mode,
+              contractType: selection.$1,
+              perspective: selection.$2,
+            );
       created = result['id'] as String?;
       if (created == null) throw const ApiError(0, '无法获取任务编号');
     } on FilesException catch (e) {
@@ -339,17 +352,29 @@ class _HomeState extends State<Home> {
     if (mounted && created != null) await open(created);
   }
 
-  Future<(String, String)?> _chooseContract(Json detected) async {
+  Future<(String, String, String?)?> _chooseContract(Json detected) async {
     final detectedType = switch (detected['contract_type']) {
       'lease' => 'lease',
       'software' => 'software',
       _ => null,
     };
-    final type = await showDialog<(String, String)?>(
+    final client = api;
+    List<Json> teams = [];
+    bool unavailable = false;
+    if (client is LexApi && detected['contract_type'] != 'unsupported') {
+      try {
+        teams = await client.knowledgeTeams();
+      } on ApiError {
+        unavailable = true;
+      }
+    }
+    if (!mounted) return null;
+    final type = await showDialog<(String, String, String?)>(
       context: context,
       barrierDismissible: false,
       builder: (dialogContext) {
         String? selectedType = detectedType;
+        String? team;
         String? perspective = detectedType == 'software' ? 'developer' : null;
         return StatefulBuilder(
           builder: (context, update) {
@@ -418,6 +443,34 @@ class _HomeState extends State<Home> {
                       subtitle: Text('当前专项审查视角'),
                     ),
                   if (selectedType != null) ...[
+                    if (teams.isNotEmpty) ...[
+                      DropdownButtonFormField<String>(
+                        initialValue: '',
+                        isExpanded: true,
+                        decoration: const InputDecoration(labelText: '团队审查标准'),
+                        items: [
+                          const DropdownMenuItem(
+                            value: '',
+                            child: Text('不引用团队标准'),
+                          ),
+                          for (final row in teams)
+                            DropdownMenuItem(
+                              value: row['id'] as String,
+                              child: Text(
+                                row['name'] as String,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                        ],
+                        onChanged: (id) =>
+                            update(() => team = id == '' ? null : id),
+                      ),
+                      const Text(
+                        '仅匹配所选团队已启用的标准。选择团队不会分享合同。',
+                        style: TextStyle(fontSize: 13, color: muted),
+                      ),
+                    ],
+                    if (unavailable) const Text('团队列表暂不可用。继续将不引用团队标准，也可取消后重试。'),
                     const SizedBox(height: 12),
                     Text(
                       lease
@@ -441,6 +494,7 @@ class _HomeState extends State<Home> {
                         ? () => Navigator.pop(dialogContext, (
                             selectedType!,
                             perspective!,
+                            team,
                           ))
                         : null,
                   ),
@@ -522,13 +576,15 @@ class _HomeState extends State<Home> {
 
   Widget _sectionPage() => switch (section) {
     1 => ContractListPage(
+      api: api is ContractLibraryApi ? api as ContractLibraryApi : null,
+      onChanged: refresh,
       rows: rows,
       onOpen: open,
       onDelete: remove,
       onUpload: upload,
     ),
     2 => ObligationsPage(api: api, rows: rows, onOpen: open),
-    3 => const KnowledgePage(),
+    3 => KnowledgePage(api: api),
     _ =>
       widget.account == null
           ? AccountPage(connected: api != null, onConnect: connect)
@@ -629,6 +685,21 @@ class _HomeState extends State<Home> {
                           ),
                         ),
                       ),
+                      if (api != null)
+                        TextButton.icon(
+                          icon: const Icon(Icons.checklist_rounded, size: 19),
+                          label: const Text('我的待办'),
+                          onPressed: busy
+                              ? null
+                              : () async {
+                                  await Navigator.of(context).push(
+                                    MaterialPageRoute<void>(
+                                      builder: (_) => TodoPage(api: api!),
+                                    ),
+                                  );
+                                  if (mounted) await refresh();
+                                },
+                        ),
                       IconButton.filledTonal(
                         tooltip: widget.account == null ? '服务连接' : '我的账号',
                         onPressed: busy ? null : connect,
@@ -894,7 +965,10 @@ class _HomeState extends State<Home> {
                           ),
                         ),
                         title: Text(
-                          '${status(row)}  ·  ${shortId(row['id'])}',
+                          row['title'] as String? ??
+                              '${status(row)}  ·  ${shortId(row['id'])}',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w700,
@@ -905,6 +979,7 @@ class _HomeState extends State<Home> {
                         ),
                         subtitle: Text(
                           [
+                            if (row['title'] != null) status(row),
                             date(row),
                             if (row['mode'] == 'dual') '双路审查',
                             if (row['mode'] == 'rules') '规则审查',
@@ -912,15 +987,19 @@ class _HomeState extends State<Home> {
                           style: const TextStyle(color: muted),
                         ),
                         onTap: busy ? null : () => open(row['id']),
-                        trailing: IconButton(
-                          tooltip: '删除合同',
-                          onPressed: busy ? null : () => remove(row['id']),
-                          icon: const Icon(
-                            Icons.delete_outline_rounded,
-                            size: 21,
-                            color: muted,
-                          ),
-                        ),
+                        trailing: row['can_delete'] == false
+                            ? null
+                            : IconButton(
+                                tooltip: '删除合同',
+                                onPressed: busy
+                                    ? null
+                                    : () => remove(row['id']),
+                                icon: const Icon(
+                                  Icons.delete_outline_rounded,
+                                  size: 21,
+                                  color: muted,
+                                ),
+                              ),
                       ),
                     ),
                 ],

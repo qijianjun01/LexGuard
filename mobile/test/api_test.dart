@@ -152,7 +152,7 @@ void main() {
       }
       if (path.endsWith('/collaboration')) {
         return http.Response(
-          '{"members":[],"assignments":[],"approval":null}',
+          '{"members":[],"assignments":[]}',
           200,
           headers: {'content-type': 'application/json'},
         );
@@ -177,13 +177,6 @@ void main() {
       if (path.endsWith('/assignments/f-1')) {
         return http.Response(
           '{"finding_id":"f-1","assignee":"reviewer","status":"in_progress"}',
-          200,
-          headers: {'content-type': 'application/json'},
-        );
-      }
-      if (path.endsWith('/approval')) {
-        return http.Response(
-          '{"status":"approved","note":"已复核"}',
           200,
           headers: {'content-type': 'application/json'},
         );
@@ -214,7 +207,6 @@ void main() {
     await api.addMember(task, 'reviewer', 'reviewer');
     await api.removeMember(task, 'reviewer');
     await api.updateAssignment(task, 'f-1', 'reviewer', 'in_progress');
-    await api.updateApproval(task, 'approved', note: '已复核');
     expect((await api.obligations('t')).single['id'], 'ob-1');
     await api.updateObligation(
       task,

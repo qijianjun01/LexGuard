@@ -1,0 +1,318 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>契盾 LexGuard · AI 合同助手设计提案</title><style>*{box-sizing:border-box} :root{--ink:#0d302f;--teal:#007768;--muted:#53706e;--red:#ab4834;--thin:#dbe8e5;--z:1}
+body{margin:0;color:var(--ink);background:radial-gradient(ellipse at 12% -9%,#e6f7f1,transparent 51%),linear-gradient(138deg,#edf1ee,#e2ebe8 74%,#e8f0f0);font:15px/1.55 'Microsoft YaHei UI','Microsoft YaHei','PingFang SC',sans-serif;min-height:100vh}
+button,input,textarea{font:inherit;color:inherit}button{background:none;border:none;padding:0;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:background .2s,transform .18s,box-shadow .2s;text-align:inherit}
+button:active{transform:scale(.974)}button:focus-visible,textarea:focus-visible{outline:3px solid #178f86;outline-offset:2px}
+button:hover:not(:disabled){filter:brightness(.96)}.ic{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0} b,strong,h1,h2,h3{font-weight:700}small{font-size:12px;color:var(--muted)}h1,h2,h3,p{margin:0}p{line-height:1.68}
+#board{width:1242px;margin:0 auto;padding:26px 0 17px;zoom:var(--z)}
+header,.mastLeft,.identity,.switcher,.modes,main,.caption,.bar,.status,.subhead,nav,.actionbar,.tagrow,.qhead,.lineTitle,.effect,.sheetHead,footer,.eyebrow{display:flex;align-items:center}
+header,main,.bar,.status,nav,footer,.subhead,.sheetHead{justify-content:space-between}
+.mastLeft{gap:12px;font-size:18px;font-weight:600}.mastLeft b{font-size:24px;letter-spacing:1px}.rule{width:1px;height:19px;background:#a8c1b9;margin:0 5px}
+em{font:600 .83em/1 'Bahnschrift','Segoe UI',sans-serif;letter-spacing:-.5px;color:var(--teal)}
+.logo{display:inline-flex;align-items:center;justify-content:center;width:31px;height:35px;background:linear-gradient(150deg,#3bcead 2%,#048979 42%,#00514c 90%);clip-path:polygon(50% 0,96% 16%,96% 52%,88% 71%,72% 87%,50% 100%,28% 87%,12% 71%,4% 52%,4% 16%)}
+.logo:after{content:'';width:63%;height:57%;background:white;clip-path:polygon(13% 20%,32% 14%,32% 52%,43% 58%,92% 7%,92% 38%,45% 89%,13% 70%)}
+.micro,footer{font-size:13px;color:#4e6763}.switcher{gap:14px}.modes,.stepnav{background:#d8e5e1;border-radius:30px;padding:4px;gap:2px}.modes button,.stepnav button{padding:8px 15px;font-size:13px;font-weight:600;border-radius:24px;color:var(--muted)}
+.modes [aria-pressed=true],.stepnav [aria-pressed=true]{color:var(--teal);background:white;box-shadow:0 2px 7px #234e4520}
+main{align-items:flex-start;margin:25px 0 22px;gap:36px}.caption{gap:10px;margin:0 0 12px 4px;font-size:16px;font-weight:600;letter-spacing:.5px}
+.caption span{font:600 15px/1 Bahnschrift,Arial;color:var(--teal);padding-top:3px}.stepnav{display:none}
+.device{position:relative;isolation:isolate;width:390px;height:844px;border-radius:34px;background:linear-gradient(171deg,#e9f8f4 0,#f6f9f8 34%,#f3f7f6);overflow:hidden;box-shadow:0 17px 38px -16px #29474137,0 3px 8px #0c342d09,0 0 0 1px #b8ceca,inset 0 0 0 2px #ffffffc9;display:flex;flex-direction:column}
+.device.attn{animation:attn .7s ease-out}@keyframes attn{30%{box-shadow:0 0 0 4px #18af93aa,0 20px 50px #3333}}
+.status{margin:0 26px;height:35px;flex:none;font:600 14px 'Segoe UI',Arial;letter-spacing:.2px;color:#162c2a}.status svg{width:64px;height:15px}
+.bar{margin:0 17px;height:51px;flex:none}.bar strong{font-size:17px}.mini,.avatar{width:37px;height:37px;border-radius:100%}.mini:hover,.muted:hover{background:#0c473710}.bar .ic{width:22px;height:22px}.identity{gap:6px;font-size:20px;font-weight:bold}.identity em{font-size:15px}.identity .logo{width:24px;height:28px}
+.fill{flex:1}.avatar{background:linear-gradient(142deg,#e7f9f5,#99d4c8);border:2px solid #fff;color:#04564c;font-size:15px;font-weight:600;box-shadow:0 2px 5px #185d4b17}
+.dot{position:relative;margin-right:9px}.dot:after{content:"";position:absolute;right:7px;top:6px;height:6px;width:6px;border-radius:50%;background:#e27d57;border:1px solid #fff}
+.body{padding:0 20px;position:relative;flex:1;min-height:0}.home{background:linear-gradient(180deg,#eefbf8,#f4faf8 55%,#eff7f4)}.aurora{position:absolute;inset:0 0 auto 0;height:459px;z-index:-1;background:radial-gradient(ellipse at 86% 25%,#78dace9c,#b2efdd73 32%,transparent 57%),radial-gradient(ellipse at 92% 53%,#a3cdf29c,transparent 55%),radial-gradient(ellipse at 12% 38%,#c4f2d8a0,transparent 65%);mask-image:linear-gradient(#000 70%,transparent)}
+.welcome{height:157px;display:flex;flex-direction:column;justify-content:center;position:relative;padding-bottom:3px}
+.date{font-size:12px;color:#446f66;letter-spacing:.5px}.welcome h1{font-size:27px;letter-spacing:-.6px;margin:7px 0 3px}.welcome p{font-size:13px;color:#375953}
+.sculpt{width:189px;position:absolute;right:-21px;top:-9px;pointer-events:none;filter:drop-shadow(2px 10px 9px #12857912)}
+.frost{background:linear-gradient(128deg,#fffffffa,#ffffffbf 75%,#ffffffad);border:1.4px solid white;backdrop-filter:blur(16px);box-shadow:0 7px 26px #143f3910,0 1px 2px #16412b10}
+.focus{border-radius:24px;padding:16px 18px 17px}.file{justify-content:flex-start;width:100%;font-size:13px;color:#284e4c;gap:7px}.file .ic:first-child{width:17px;color:var(--teal)}.file .ic:last-child,.item>.ic,.calc>.ic,.talk>.ic:last-child,.muted .ic,.qhead .ic{width:15px;height:15px;color:#6a8984;margin-left:auto}.file strong{font-weight:600}.ver{font:600 11px/1.6 'Segoe UI';color:#57736e;background:#e9f1ee;padding:0 6px;border-radius:5px}
+.message{border-top:1px solid #153c3512;margin-top:12px;padding:15px 0 16px}
+.focusTag,.eyebrow{color:#007668;font-size:13px;display:flex;align-items:center;gap:6px;font-weight:600}.focusTag .ic,.eyebrow .ic{width:17px;height:17px}
+h2{font-size:23px;letter-spacing:-.4px;line-height:1.44}.message h2{margin:6px 0 5px}.message h2 b{color:var(--teal)}.message p,.topic p{color:#4a6462;font-size:14px}
+.liquid,.light{border-radius:17px;height:49px;font-weight:600;font-size:15px;gap:10px}
+.liquid{position:relative;background:radial-gradient(ellipse at 45% -180%,#fff8 25%,transparent 68%),radial-gradient(ellipse at 100% 105%,#1ab9a277,transparent 49%),linear-gradient(170deg,#119e8c 5%,#00796d 44%,#005e57);color:white;border:1px solid #00796d30;box-shadow:inset 0 1px 2px #c7fffed1,inset 0 -2px 2px #034a4540,0 5px 12px #00776721;backdrop-filter:blur(12px);width:100%}
+.liquid:before{content:'';position:absolute;inset:1px;border-radius:15px;border-top:1px solid #e5fffda6;background:linear-gradient(110deg,#ffffff20,transparent 22% 83%,#fff2);pointer-events:none}.liquid .ic{width:19px;height:19px}
+.subhead{margin:21px 0 3px}h3{font-size:17px}.muted{font-size:12px;color:#536d68;gap:1px;padding:4px}
+.item{width:100%;gap:11px;justify-content:flex-start;padding:12px 0;text-align:left;font-size:14px}.tile{display:grid;place-items:center;width:39px;height:39px;border-radius:13px;flex:none}.lilac{color:#5969a3;background:#e6ebf9}.mint{background:#d9f2e9;color:#0d7969}
+.item+.item{border-top:1px solid #244e4111}.item small{display:block;margin-top:3px}.item>.ic{margin-left:-8px}
+.homeDock{padding:5px 16px 0;background:linear-gradient(transparent,#ffffffb8)}
+.ask{display:flex;align-items:center;gap:9px;height:58px;padding:7px 9px;border-radius:30px;background:linear-gradient(105deg,#ffffffd9,#ffffffed) padding-box,linear-gradient(105deg,#61cdbd,#a1def0,#5bbaaa) border-box;border:1.6px solid transparent;box-shadow:0 6px 22px #06795f17,inset 0 0 8px #9ee8dc40}
+.attach,.send{height:36px;width:36px;border-radius:50%;background:#ecf4f1;color:#274e47}.send{background:#007b6d;color:white}.asktext{flex:1;height:44px;justify-content:flex-start;color:#617b76;font-size:14px}
+nav{margin:14px 4px 2px}nav button{flex-direction:column;font-size:11px;color:#5f7773;gap:3px;width:50px} nav button.on{color:#006c61;font-weight:bold}nav .ic{width:22px;height:22px}
+.gesture{height:4px;width:106px;background:#172824;border-radius:10px;flex:none;margin:13px auto 8px}
+.evidence .file{margin:9px 0 0;padding:12px 13px;background:#ffffffb5;border:1px solid #cce6df;border-radius:13px}
+.insight{margin:25px 0 20px}.insight h2{margin:10px 0 8px}.insight p{font-size:15px;color:#385552;line-height:1.78}
+.insight p b{color:#006a5e}.tagrow{gap:9px;font-size:12px;color:#486a65;font-weight:500}.tag{padding:3px 9px;border-radius:6px;background:#ffebe6;color:#b33d26;font-weight:600}.tinysep{display:inline-block;width:3px;height:3px;border-radius:50%;background:currentColor;opacity:.55}
+.sources{position:relative;display:grid;gap:13px}.quote{display:block;background:#fff;width:100%;border-radius:16px;text-align:left;padding:17px 15px 18px 19px;border:1px solid #deebe7;box-shadow:0 3px 9px #133c3006;position:relative}
+.qhead{font-size:12px;color:#526f6b;gap:7px}.qhead b{color:var(--teal);font-size:13px}.qhead .ic{margin-left:-4px;width:13px}.qtext{display:block;margin-top:10px;line-height:1.85;font-size:15px;color:#223f3a}
+mark{background:#ffeacb;color:#804b11;padding:2px 0;box-decoration-break:clone;-webkit-box-decoration-break:clone;border-radius:3px}
+.quote+.quote mark{background:#d0f3e7;color:#005e53}
+.chain{width:28px;height:28px;border-radius:50%;box-shadow:0 2px 5px #00664d25,0 0 0 3px white;background:linear-gradient(140deg,#48c4aa,#007669);color:white;display:grid;place-items:center;position:absolute;left:16px;top:50%;transform:translateY(-50%);z-index:2}.chain .ic{width:16px}
+.calc{width:100%;margin:16px 0 10px;background:#e6f2ed;border-radius:13px;padding:14px 12px 14px 16px;font-size:13px;font-weight:600;text-align:left}.calc small{font-weight:400;display:block;margin-top:2px}.calc b{margin-left:auto;color:#046759;font:600 22px Bahnschrift,Arial}.calc>.ic{margin-left:2px}
+.note{font-size:12px;color:#526f6a;display:flex;gap:5px;align-items:flex-start;margin-top:13px}.note .ic{width:15px;height:15px;margin-top:2px}
+.actionbar{gap:11px;margin:7px 20px 5px}.actionbar .liquid{flex:1}.light{padding:0 19px;gap:6px;color:#00695c;background:linear-gradient(#fff,#dff6f1);box-shadow:inset 0 1px 1px #fff;border:1px solid #b1dbd4}
+.topic{margin:17px 0 15px}.topic h2{margin:8px 0 5px;font-size:24px}.eyebrow{gap:8px}.days{display:flex;background:#dfece9;gap:3px;border-radius:14px;padding:4px}
+.days button{flex:1;height:39px;color:#486561;font-size:14px;font-weight:600;border-radius:11px}.days [aria-pressed="true"]{background:#fff;color:var(--teal);box-shadow:0 2px 5px #0d655a1c}
+.paper{margin-top:18px;background:white;border:1px solid #dae7e3;box-shadow:0 3px 10px #16383407;border-radius:18px;padding:16px 18px 17px}.lineTitle{gap:6px;color:#526f69;font-size:13px;font-weight:600}
+.minus,.plus{color:#b44938;background:#fde8e1;width:18px;text-align:center;border-radius:5px;font:600 16px/18px Arial}
+.plus{background:#d8f2e7;color:#09745f}.removed{font-size:14px;color:#945044;text-decoration:line-through;text-decoration-color:#d37868;line-height:1.85;padding:0 0 13px;border-bottom:1px dashed #d7e5e1;margin:8px 0 12px}
+.edit{color:#00756a;gap:4px;font-size:13px}.edit .ic{width:15px}.proposed{font-size:15px;margin:7px 0 0;line-height:1.85;color:#154a41;max-height:140px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}.proposed mark{color:#006151;background:#d4f3e6;font-weight:600}
+.effect{gap:11px;align-items:flex-start;margin:20px 0 6px}.effect .tile{width:34px;height:34px;border-radius:10px}.effect b,.talk{font-size:14px}.effect p{color:#46635f;font-size:13px;margin-top:4px;line-height:1.68}
+.talk{width:100%;padding:11px 0;text-align:left;color:#00695d;font-weight:600;gap:8px}.talk .ic{width:17px}.savebar{margin:0 20px 5px}.savestate{font-size:12px;text-align:center;margin:0 0 10px;color:#557069}
+[data-state=rules] .focusTag,[data-state=missing] .focusTag,[data-state=rules] .note,[data-state=missing] .note,[data-state=rules] .savestate,[data-state=missing] .savestate{color:#92561b}
+[data-state=rules] .tag,[data-state=missing] .tag{background:#fff1d6;color:#92561b}
+[data-state=rules] .revise .body,[data-state=missing] .revise .body{display:none}.paused{display:none}
+[data-state=rules] .paused,[data-state=missing] .paused{display:block;flex:1;padding:55px 25px 17px}
+.paused .tile{background:#ffefd5;color:#90531c;width:55px;height:55px;border-radius:18px;margin-bottom:20px}.paused p{margin:13px 0;color:#4a625f}
+.paused .paper{margin-top:28px}.paused .paper p{font-size:14px}
+footer{margin:10px 3px 0}footer i{display:inline-block;width:3px;height:3px;background:#7c9994;border-radius:50%;margin:3px 10px}footer button{color:var(--teal)}
+dialog{border:none;outline:none;padding:24px 22px 22px;width:min(415px,94vw);max-height:88dvh;border-radius:25px;background:#f8fcfb;color:var(--ink);box-shadow:0 25px 100px #071f2240}
+dialog::backdrop{background:#142f2e52;backdrop-filter:blur(5px)}.sheetHead{margin-bottom:14px}.sheetHead h3{font-size:19px}
+dialog p{margin:9px 0;font-size:14px;color:#34554f;overflow-wrap:anywhere}
+dialog .liquid{margin-top:19px}dialog .choice{width:100%;justify-content:space-between;padding:13px 14px;background:white;border:1px solid #d8e7e2;border-radius:13px;margin:7px 0;text-align:left;color:#005c53;font-size:14px}
+dialog textarea{height:195px;width:100%;padding:14px;border:1px solid #b6d7ce;border-radius:13px;resize:vertical;line-height:1.8;font-size:15px}
+dialog .excerpt{border-left:3px solid #18a58c;border-radius:2px;background:#e8f4ef;padding:12px}dialog .meta{color:#617773;font-size:12px}
+@media(max-width:990px){#board{width:390px;padding:14px 0 18px}.caption,.mastLeft,.micro{display:none}main{margin:13px 0 15px}.col{display:none}.col.current{display:block}header,.stepnav{display:flex;justify-content:center}.stepnav{margin-top:7px;background:none}.stepnav button{font-size:15px;flex:1}.modes button{font-size:14px}.device{border-radius:26px}footer{font-size:12px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;animation:none!important}}.sources{margin-top:26px;gap:18px}.message h2 b{margin-right:4px}.paused .choice{background:#fff;padding:10px 13px;border-radius:12px;color:var(--teal);font-weight:600;font-size:14px}.paused .choice span{font-size:18px}.excerpt{white-space:pre-wrap}.effect{margin-top:22px}.talk{margin-top:8px}</style></head><body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M3 10h18"/></symbol>
+<symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4M17 3v4M3 10h18m-13 5 2 2 5-4"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-9 16-9 16 0"/></symbol>
+<symbol id="i-book" viewBox="0 0 24 24"><path d="M3 4c4-1 7 0 9 2 2-2 5-3 9-2v15c-4-1-7 0-9 2-2-2-5-3-9-2Z M12 6v15"/></symbol>
+<symbol id="i-house" viewBox="0 0 24 24"><path d="M3 11c0-1 .2-1.7 1-2.4l6.4-5a2.6 2.6 0 0 1 3.2 0l6.4 5c.8.7 1 1.4 1 2.4v7.5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" fill="currentColor"/><path stroke="white" d="M9 16.5h6"/></symbol>
+<symbol id="i-right" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="M20 12H4m7-8-8 8 8 8"/></symbol>
+<symbol id="i-go" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+<symbol id="i-up" viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7"/></symbol>
+<symbol id="i-doc" viewBox="0 0 24 24"><path d="M13 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10Z"/><path d="M13 3v7h7M8 12h4m-4 4h8"/></symbol>
+<symbol id="i-edit" viewBox="0 0 24 24"><path d="m15 5 4 4m-15 7-1 5 5-1L21 7a2.8 2.8 0 0 0-4-4Z"/></symbol>
+<symbol id="i-bell" viewBox="0 0 24 24"><path d="M5 10a7 7 0 0 1 14 0c0 5 2 5 2 7H3c0-2 2-2 2-7m5 10c1 1.7 3 1.7 4 0"/></symbol>
+<symbol id="i-spark" viewBox="0 0 24 24"><path d="M10 3C9 9 8 11 2 12c6 1 7 3 8 9 1-6 2-8 8-9-6-1-7-3-8-9Zm9-2v6m-3-3h6" fill="currentColor"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M16 5a2 2 0 0 0-2-2H6a3 3 0 0 0-3 3v8a2 2 0 0 0 2 2"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 3"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="m4 13 5 5L20 6"/></symbol>
+<symbol id="i-more" viewBox="0 0 24 24"><path stroke-width="3.5" d="M5 12h.02M12 12h.02M19 12h.02"/></symbol>
+<symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a4 4 0 0 0 6 0l3-3a4.25 4.25 0 0 0-6-6l-2 2M14 11a4 4 0 0 0-6 0l-3 3a4.25 4.25 0 0 0 6 6l2-2"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 6 3 8 8 11 5-3 8-5 8-11V5Z"/><path d="m8 12 3 3 5-6"/></symbol>
+<symbol id="i-warn" viewBox="0 0 24 24"><path d="M10.2 4a2 2 0 0 1 3.6 0l8 14a2 2 0 0 1-1.8 3H4a2 2 0 0 1-1.8-3Z"/><path d="M12 9v5m0 3v.1"/></symbol>
+<symbol id="i-dialog" viewBox="0 0 24 24"><path d="M3 10a7 7 0 0 1 7-7h4a7 7 0 0 1 7 7v2a7 7 0 0 1-7 7h-4l-6 3 1-5a7 7 0 0 1-2-5Z"/><path d="M8 9h8m-8 4h5"/></symbol>
+<symbol id="i-diff" viewBox="0 0 24 24"><path d="M14 3h6v6M20 3 6 17m4 4H4v-6M4 21l14-14"/></symbol>
+<symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4c6-4 9 4 15 0v11c-7 4-10-4-15 0"/></symbol>
+<symbol id="i-attach" viewBox="0 0 24 24"><path d="M20 12 12 20A6.35 6.35 0 0 1 3 11l8-8a4.4 4.4 0 0 1 6.2 6.2l-8 8a2.25 2.25 0 0 1-3.2-3.2L14 6"/></symbol></defs></svg><div id="board"><header class="mast"><div class="mastLeft"><span class="logo"></span><b>契盾 <em>LexGuard</em></b><span class="rule"></span><span>AI 合同助手</span></div><div class="switcher"><span class="micro">切换场景</span><div class="modes"><button data-mode="normal" aria-pressed="true">双路审查</button><button data-mode="rules" aria-pressed="false">仅规则预检</button><button data-mode="missing" aria-pressed="false">缺少附件</button></div></div></header>
+<div class="stepnav" aria-label="页面"><button data-page="1">今日重点</button><button data-page="2">条款联读</button><button data-page="3">修改预览</button></div>
+<main>
+<section class="col" id="p1">
+<div class="caption"><span>01</span> 看今天最重要的事</div>
+<div class="device home">
+<div class="aurora"></div>
+<div class="status"><span>9:41</span><svg viewBox="0 0 69 16" fill="currentColor" aria-hidden="true"><path d="M1 14 16 2v12Z"/><path d="M23 6Q32-2 41 6L32 15Z"/><rect x="49" y="3" width="16" height="10" rx="2" stroke="currentColor" fill="none"/><path d="M51 5H62V11H51ZM67 6h1v4h-1Z"/></svg></div>
+<div class="bar"><div class="identity"><span class="logo"></span>契盾 <em>LexGuard</em></div><div class="fill"></div><button class="mini dot" data-act="todos" aria-label="待办"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-bell"/></svg></button><button class="avatar" data-act="user">林</button></div>
+<div class="body">
+<div class="welcome"><div class="date">12 月 23 日　星期三</div><h1>早上好，林舟</h1><p id="greet">先看这笔尾款的付款条件。</p><svg class="sculpt" viewBox="0 0 220 204" fill="none" aria-hidden="true">
+<defs>
+<linearGradient id="rear" x1="0" y1="0" x2=".72" y2=".94"><stop stop-color="#288a91"/><stop offset=".25" stop-color="#37a9aa"/><stop offset=".57" stop-color="#86f2d5"/><stop offset=".88" stop-color="#008779"/><stop offset="1" stop-color="#05645e"/></linearGradient>
+<linearGradient id="edge" x2="1" y2=".56"><stop stop-color="#fbffff"/><stop offset=".27" stop-color="#50dcc3"/><stop offset=".54" stop-color="#118b87"/><stop offset=".85" stop-color="#e1ffff"/><stop offset="1" stop-color="#52dec3"/></linearGradient>
+<linearGradient id="face" x1=".04" y1=".15" x2=".85" y2="1"><stop stop-color="#ffffff" stop-opacity=".88"/><stop offset=".3" stop-color="#effffa" stop-opacity=".68"/><stop offset=".57" stop-color="#a1fff1" stop-opacity=".35"/><stop offset=".9" stop-color="#1bbaa7" stop-opacity=".55"/><stop offset="1" stop-color="#61eacf" stop-opacity=".65"/></linearGradient>
+<linearGradient id="arc" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#c0ffeb"/><stop offset=".44" stop-color="#37dac3"/><stop offset=".72" stop-color="#0d978b"/><stop offset="1" stop-color="#00595d"/></linearGradient>
+<linearGradient id="poly" x2=".86" y2=".52"><stop stop-color="white"/><stop offset=".43" stop-color="#e3ffff" stop-opacity=".95"/><stop offset="1" stop-color="white" stop-opacity=".4"/></linearGradient>
+<linearGradient id="facet" x1=".24" y1=".6" x2=".8" y2=".3"><stop stop-color="#48c4af"/><stop offset=".8" stop-color="#c4ffee"/><stop offset="1" stop-color="white"/></linearGradient>
+<filter id="mist" x="-80%" width="260%" y="-80%" height="260%"><feGaussianBlur stdDeviation="9"/></filter>
+<filter id="soft" x="-60%" width="220%" y="-60%" height="220%"><feGaussianBlur stdDeviation="2.6"/></filter>
+<path id="paper" d="M80 12Q71 13 68 23L39 132Q37 142 48 145L123 168Q135 171 139 160L168 58Q171 51 165 44L144 23Q141 20 136 19Z"/>
+<path id="frontshield" d="M110 63Q140 86 177 80C176 138 151 162 99 180Q65 151 65 93Q90 90 110 63Z"/>
+<path id="star" d="M0-14C1-5 4-1 12 0 4 1 1 5 0 14-1 5-4 1-12 0-4-1-1-5 0-14Z"/>
+</defs>
+<ellipse cx="106" cy="171" rx="61" ry="9" fill="#007765" opacity=".23" filter="url(#mist)"/>
+<g transform="translate(10 4) rotate(-17 100 100)">
+<use href="#paper" fill="#018b81" transform="translate(-3 5)" stroke="#009b8b" stroke-width="2"/>
+<use href="#paper" fill="url(#rear)" stroke="url(#edge)" stroke-width="2"/>
+</g>
+<g transform="rotate(6 100 90) translate(5 -1)">
+<use href="#paper" transform="translate(-4 4)" fill="#68d2c8" stroke="#aff3e0" stroke-width="1.2"/>
+<use href="#paper" fill="url(#face)" stroke="url(#poly)" stroke-width="2.7"/>
+<path d="m141 22-7 20q-2 8 7 9l26 3Z" fill="url(#facet)" stroke="white" stroke-width="1.1"/>
+<path d="m89 44 23 5m-29 13 58 13m-62 2 57 13m-62 2 41 10" stroke="#197e76" opacity=".15" stroke-width="6" stroke-linecap="round" filter="url(#soft)"/>
+<path d="m89 42 23 5m-29 13 58 13m-62 2 57 13m-62 2 41 10" stroke="white" stroke-opacity=".95" stroke-width="4.2" stroke-linecap="round"/>
+</g>
+<path d="M16 151Q10 115 97 79T215 64" stroke="white" stroke-opacity=".7"/>
+<g transform="translate(32 10) scale(.9)">
+<use href="#frontshield" transform="translate(-4 5)" fill="#076b65" opacity=".44" filter="url(#soft)"/>
+<use href="#frontshield" fill="url(#arc)" fill-opacity=".85" stroke="url(#edge)" stroke-width="4" transform="translate(-4 3)"/>
+<use href="#frontshield" fill="url(#face)" stroke="#fff" stroke-width="1.8"/>
+<path d="M110 65Q141 87 176 81C140 113 125 132 99 179Z" fill="#fff" opacity=".25"/>
+<path d="M69 97Q90 97 109 69 96 100 72 107Z" fill="#fff" opacity=".8"/>
+<path d="m92 122 15 17 36-36" stroke="#087e74" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" opacity=".66" filter="url(#soft)"/>
+<path d="m94 119 15 17 36-36" stroke="white" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<path d="M16 147C15 184 181 131 224 81" stroke="white" stroke-opacity=".81" stroke-width="1.4"/>
+<use href="#star" transform="translate(175 41) scale(1.08)" fill="white"/>
+<use href="#star" transform="translate(40 82) scale(.73)" fill="white"/>
+<circle cx="177" cy="135" r="4" fill="#f6fffe" stroke="#cffdfa" stroke-width="3"/>
+<circle cx="33" cy="58" r="3.6" fill="white"/>
+</svg></div>
+<div class="focus frost">
+<button class="file one" data-act="terms"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-doc"/></svg><strong>门店排班系统开发合同</strong><span class="ver">V3</span><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-right"/></svg></button>
+<div class="message"><span class="focusTag" id="focusTag"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-spark"/></svg> 优先处理</span><h2 id="impact"><b>12 万元</b>尾款可能被拖延</h2><p id="why">甲方可多次要求验收，却没有确认期限。验收通过后，付款才开始倒计时。</p></div>
+<button class="liquid" data-goto="2"><span id="explore">查看关联条款</span><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-go"/></svg></button>
+</div>
+<div class="subhead"><h3>接下来</h3><button class="muted" data-act="todos">全部待办 <svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-right"/></svg></button></div>
+<button data-act="nextfile" class="item"><span class="tile mint"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-calendar"/></svg></span><span><b>核对交付日期</b><small>仓储系统一期合同</small></span><span class="fill"></span><small>今天</small><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-right"/></svg></button>
+<button data-act="diff" class="item"><span class="tile lilac"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-diff"/></svg></span><span><b>查看对方的 3 处修改</b><small>小程序开发合同 · V2</small></span><span class="fill"></span><small>昨天</small><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-right"/></svg></button>
+</div>
+<div class="homeDock"><div class="ask"><button data-act="import" class="attach" aria-label="导入合同"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-plus"/></svg></button><button data-act="ask" class="asktext">问契盾，或导入合同…</button><button class="send" aria-label="提问" data-act="ask"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-up"/></svg></button></div>
+<nav><button class="on" data-act="today"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-house"/></svg>今日</button><button data-act="library"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-folder"/></svg>合同</button><button data-act="todos"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-calendar"/></svg>履约</button><button data-act="knowledge"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-book"/></svg>知识库</button><button data-act="user"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-user"/></svg>我的</button></nav>
+</div><div class="gesture"></div></div>
+</section>
+<section class="col" id="p2">
+<div class="caption"><span>02</span> 回到原文，核对判断</div>
+<div class="device evidence">
+<div class="status"><span>9:41</span><svg viewBox="0 0 69 16" fill="currentColor" aria-hidden="true"><path d="M1 14 16 2v12Z"/><path d="M23 6Q32-2 41 6L32 15Z"/><rect x="49" y="3" width="16" height="10" rx="2" stroke="currentColor" fill="none"/><path d="M51 5H62V11H51ZM67 6h1v4h-1Z"/></svg></div><div class="bar"><button class="mini" data-goto="1" aria-label="返回今日"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-back"/></svg></button><strong>条款联读</strong><button class="mini" aria-label="更多" data-act="more"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-more"/></svg></button></div>
+<div class="body">
+<button class="file" data-act="terms"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-doc"/></svg><strong>门店排班系统开发合同</strong><span class="ver">V3</span><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-right"/></svg></button>
+<div class="insight">
+<div class="tagrow"><span class="tag" id="risk">高风险</span><span id="nature">商业风险</span><span class="tinysep"></span><span>乙方视角</span></div>
+<h2 id="question">尾款为什么可能延迟？</h2>
+<p id="explain">付款的 7 天从<b>验收通过</b>开始算。甲方如果一直不确认，付款期限就可能一直不起算。</p>
+</div>
+<div class="sources"><span class="chain"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-link"/></svg></span>
+<button class="quote" data-act="accept"><span class="qhead"><b>第 4.1 条</b>项目验收<span class="fill"></span>定位原文 <svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-right"/></svg></span><span class="qtext">甲方可<mark>无限次要求验收</mark>，验收通过以甲方书面确认为准。</span></button>
+<button class="quote" data-act="pay"><span class="qhead"><b>第 6.2 条</b>付款方式<span class="fill"></span>定位原文 <svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-right"/></svg></span><span class="qtext">甲方预付合同总价的 40%，余款在<mark>验收通过后 7 个自然日内</mark>支付。</span></button>
+</div>
+<button class="calc" data-act="calc"><span>尾款金额 <small>20 万元 × 60%</small></span><b>¥120,000</b><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-right"/></svg></button>
+<div class="note" id="evidenceNote"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-shield"/></svg><span>依据合同原文推算，付款日期仍待确定。</span></div>
+</div>
+<div class="actionbar"><button class="light" data-act="ask"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-dialog"/></svg>追问</button><button class="liquid" data-goto="3"><span id="compose">起草修改建议</span><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-go"/></svg></button></div>
+<div class="gesture"></div></div>
+</section>
+<section class="col" id="p3">
+<div class="caption"><span>03</span> <b id="previewCaption">试改一处，再做决定</b></div>
+<div class="device revise">
+<div class="status"><span>9:41</span><svg viewBox="0 0 69 16" fill="currentColor" aria-hidden="true"><path d="M1 14 16 2v12Z"/><path d="M23 6Q32-2 41 6L32 15Z"/><rect x="49" y="3" width="16" height="10" rx="2" stroke="currentColor" fill="none"/><path d="M51 5H62V11H51ZM67 6h1v4h-1Z"/></svg></div><div class="bar"><button class="mini" data-goto="2" aria-label="回到条款"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-back"/></svg></button><strong id="previewTitle">修改预览</strong><button class="mini" data-act="more" aria-label="更多"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-more"/></svg></button></div>
+<div class="body">
+<div class="topic"><div class="eyebrow"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-spark"/></svg> 协商草稿 <span class="tinysep"></span> 第 4.1 条</div><h2>给验收加一个期限</h2><p>给甲方留几个工作日验收？</p></div>
+<div class="days" aria-label="验收工作日"><button data-days="3">3 天</button><button data-days="5" aria-pressed="true">5 天</button><button data-days="10">10 天</button></div>
+<div class="paper">
+<div class="lineTitle"><span class="minus">−</span>合同原文</div>
+<p class="removed">甲方可无限次要求验收，验收通过以甲方书面确认为准。</p>
+<div class="lineTitle"><span class="plus">＋</span>建议改为<div class="fill"></div><button class="edit" data-act="edit"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-edit"/></svg>编辑</button></div>
+<p class="proposed" id="proposed"></p>
+</div>
+<div class="effect"><span class="tile mint"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-clock"/></svg></span><div><b id="effectHead">对回款有什么影响？</b><p id="timing"></p></div></div>
+<button class="talk" data-act="talk"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-dialog"/></svg>查看给甲方的沟通话术<span class="fill"></span><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-right"/></svg></button>
+</div>
+<div class="paused"></div><div class="savebar"><div class="savestate" id="savestate">尚未写入原合同，保存后仍需复核</div>
+<button class="liquid" id="save" data-act="save"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-check"/></svg>保存为待复核草稿</button></div>
+<div class="gesture"></div></div>
+</section>
+</main>
+<footer><span>Android 设计提案 <i></i> 合成合同示例 <i></i> 无网络请求</span><button data-act="reset">重置示例</button></footer>
+</div><dialog id="sheet" aria-labelledby="sheetTitle"><div class="sheetHead"><h3 id="sheetTitle"></h3><button class="mini" aria-label="关闭" id="close"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-close"/></svg></button></div><div id="sheetBody"></div></dialog><script>const $=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)], text=(s,v)=>$(s).textContent=v;
+let mode='normal',days=5,draft='',saved=false,active=1;
+const source=['第 2.1 条　合同总价为人民币 200,000 元。','第 4.1 条　甲方可无限次要求验收，验收通过以甲方书面确认为准。','第 6.2 条　甲方预付合同总价的 40%，余款在验收通过后 7 个自然日内支付。'];
+const answers={
+ todos:['接下来要做的事','今天，核对仓储系统一期合同的交付日。','昨天收到小程序开发合同 V2，尚有 3 处变更待核对。'],
+ nextfile:['仓储系统一期合同','第 3.2 条约定，测试环境须在 12 月 24 日前交付。','请核对环境是否已就绪，再到履约日历登记。'],
+ diff:['小程序开发合同 · V2','第 2 条　新增一项登录功能。','第 4 条　验收期从 5 天延至 10 天。','第 7 条　维护期从 3 个月延至 6 个月。'],
+ library:['我的合同','门店排班系统开发合同 · V3','仓储系统一期合同 · V1','小程序开发合同 · V2'],
+ knowledge:['知识库 · 验收条款','把合同交付物、验收标准、反馈期限、异议形式和逾期处理写清楚。','这是一条团队协商建议，需结合实际业务核对。'],
+ user:['林舟 · 示例账号','当前审查身份为软件开发乙方。','设计稿使用合成数据，所有操作仅在本页预览。'],
+ import:['导入 DOCX 合同','正式流程会先核对上传权限、服务地址、合同类型及你的身份。','当前为离线提案，不读取你的文件。可用示例合同体验，也可在顶部切换场景。'],
+ terms:['门店排班系统开发合同 · V3',...source],
+ accept:['第 4.1 条 · 项目验收',source[1],'条款没有写明反馈截止日，也没有约定甲方逾期不回复的处理方式。'],
+ pay:['第 6.2 条 · 付款方式',source[2],'付款期限的起算点是验收通过。请同时核对第 4.1 条。'],
+ calc:['12 万元是怎么算的？',source[0],source[2],'按合同约定，尾款占 60%。200,000 元 × 60% = 120,000 元。','这是约定的尾款金额，实际收款情况需另行核对。'],
+ why:['如果甲方一直不回复呢？','第 4.1 条要求书面确认，但没有给出回复期限。仅凭目前两条约定，无法确定尾款的最晚付款日。','可与甲方协商明确验收期限和逾期未提异议的处理方式。'],
+ tie:['付款日能直接算出来吗？','还不能。第 6.2 条给出了 7 个自然日，但第 4.1 条没有给出确定的验收通过日期。','确认实际验收通过日后，再到履约日历登记付款期限。'],
+ more:['本次审查的范围','示例合同 V3 · 软件开发乙方','这里聚焦验收和付款两项约定，其余条款仍须人工核对。','合同原文、推算结果和协商草稿分别显示。草稿尚未获批，不会自动写回、发送或导出。']
+};
+const daily=()=> '甲方应在收到完整交付物后 '+days+' 个工作日内，按双方约定的标准验收，并一次性书面列明不符项。逾期未提出书面异议的，视为验收通过。';
+const p=s=>'<p>'+s+'</p>';
+const choice=(action,label)=>'<button class="choice" data-act="'+action+'">'+label+'<span>›</span></button>';
+const cta=(action,label)=>'<button class="liquid" data-act="'+action+'">'+label+'</button>';
+function sheet(title,inner){
+ text('#sheetTitle',title);$('#sheetBody').innerHTML=inner;
+ if(!$('#sheet').open) $('#sheet').showModal();
+ $('#sheet').scrollTop=0;
+}
+function closeSheet(){if($('#sheet').open)$('#sheet').close()}
+function page(n,scroll=true){
+ closeSheet(); active=n;
+ all('.col').forEach((c,i)=>c.classList.toggle('current',i+1===n));
+ all('[data-page]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.page===n));
+ if(!scroll)return;
+ if(innerWidth>990){
+ const device=$('#p'+n+' .device');device.classList.remove('attn');void device.offsetHeight;device.classList.add('attn');
+ }else window.scrollTo({top:0,behavior:'instant'});
+}
+function update(){
+ all('[data-days]').forEach(b=>b.setAttribute('aria-pressed',!draft&&+b.dataset.days===days));
+ if(draft)text('#proposed',draft);
+ else $('#proposed').innerHTML=daily().replace(days+' 个工作日','<mark>'+days+' 个工作日</mark>').replace('视为验收通过','<mark>视为验收通过</mark>');
+ text('#timing',draft?'你已编辑文本。请重新核对验收条件及第 6.2 条的付款起算日。':'双方同意后，若甲方未按期书面提出异议，'+days+' 个工作日届满后视为通过，再按第 6.2 条计算 7 个自然日。');
+ text('#savestate',saved?'示例草稿已暂存，尚未写入原合同':'尚未写入原合同，保存后仍需复核');
+ $('#save').innerHTML='<svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-check"/></svg>'+(saved?'查看待复核草稿':'保存为待复核草稿');
+}
+function scene(m){
+ mode=m; document.body.dataset.state=m; closeSheet();
+ const normal=m==='normal',rules=m==='rules';
+ all('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===m));
+ text('#greet',normal?'先看这笔尾款的付款条件。':rules?'有一份合同需要人工核对。':'验收依据还不完整。');
+ $('#focusTag').innerHTML=normal?'<svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-spark"/></svg> 优先处理':rules?'<svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-warn"/></svg> 仅规则预检':'<svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-warn"/></svg> 缺少附件';
+ $('#impact').innerHTML=normal?'<b>12 万元</b>尾款可能被拖延':rules?'未命中高风险，仍需复核':'还缺一份验收清单';
+ text('#why',normal?'甲方可多次要求验收，却没有确认期限。验收通过后，付款才开始倒计时。':rules?'本次未使用模型。请先核对验收与付款两处原文，留意可能漏掉的约定。':'合同提到附件一《验收清单》，当前材料里还没有这份文件。');
+ text('#explore',normal?'查看关联条款':'查看待核对原文');
+ text('#risk',normal?'高风险':'待核实');text('#nature',normal?'商业风险':rules?'仅规则预检':'附件缺失');
+ text('#question',normal?'尾款为什么可能延迟？':rules?'请人工核对这两处约定':'验收依据是否完整？');
+ $('#explain').innerHTML=normal?'尾款要在<b>验收通过</b>后 7 天内支付。如果甲方迟迟不确认，就无法确定最晚付款日。':rules?'以下为示例中人工选取的条款。规则没有命中高风险，不能据此排除回款问题。':'第 4.2 条引用附件一《验收清单》。缺少清单，暂时无法核对验收标准。';
+ text('#evidenceNote span',normal?'依据合同原文推算，付款日期仍待确定。':rules?'规则预检覆盖有限，请核对完整合同。':'附件内容可能影响结论，请先补齐文件。');
+ text('#previewCaption',normal?'试改一处，再做决定':'先核对缺口，再做决定');
+ text('#previewTitle',normal?'修改预览':'核对步骤');
+ text('[data-page="3"]',normal?'修改预览':'核对步骤');
+ text('#compose',normal?'起草修改建议':'查看核对步骤');
+ $('.paused').innerHTML=normal?'':'<span class="tile"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-warn"/></svg></span><h2>'+(rules?'先核对，再起草':'请先补齐验收清单')+'</h2>'+p(rules?'本次只做了规则预检。请人工核对交付物、验收期限和付款条件，或在授权后重新进行双路审查。':'缺少第 4.2 条引用的附件一。请向甲方取得完整清单，并核对是否与当前合同版本一致。')+(!rules?choice('terms','查看第 4.2 条原文'):'')+'<div class="paper"><b>需要确认</b>'+p('① 验收标准是否有书面依据？')+p('② 反馈时间和逾期后果是否明确？')+p('③ 尾款何时开始计时？')+'</div>';
+ if(normal)update();
+ else {text('#savestate','待核实期间暂停生成修改稿');text('#save','返回核对原文');}
+}
+function act(a){
+ if(a==='reset'){draft='';days=5;saved=false;scene('normal');page(1);return}
+ if(a==='today'){page(1);return}
+ if(a==='ask'&&mode!=='normal'){sheet('请先核对原文',p(mode==='rules'?'本次仅运行规则预检，未启用模型问答。':'缺少验收清单，暂缓生成建议。')+choice('terms','查看合同原文')+choice('calc','核对尾款金额'));return}
+ if(a==='ask'){
+ sheet('追问这份合同','<p class="meta">仅限门店排班系统开发合同 V3 · 预设示例</p>'+choice('why','如果甲方一直不回复呢？')+choice('calc','12 万元是怎么算的？')+choice('tie','能算出最晚付款日吗？'));return}
+ if(a==='edit'){
+ sheet('编辑验收条款','<textarea id="draftText" maxlength="800" aria-label="编辑草稿"></textarea><p class="meta">编辑后需重新核对条款关系和法律适用性。</p>'+cta('edited','预览编辑结果'));
+ $('#draftText').value=draft||daily();return}
+ if(a==='edited'){
+ const v=$('#draftText').value.trim();if(!v){$('#draftText').focus();text('#sheetBody .meta','请输入修改内容。');return}
+ draft=v===daily()?'':v;saved=false;update();closeSheet();return}
+ if(a==='talk'){
+ sheet('给甲方的沟通话术','<p class="excerpt"></p><p class="meta">仅供协商，请核对后再自行发送。</p>'+cta('copy','复制话术'));
+ text('#sheetBody .excerpt',draft?'希望把验收流程和付款时间写得更清楚。以下是拟议条款，方便一起核对吗？\n'+draft:'为了方便双方安排交付和回款，我们建议收到完整交付物后 '+days+' 个工作日内完成验收。如有问题，请一次性书面列明。到期未提书面异议时，按验收通过处理。您看这个安排是否合适？');return}
+ if(a==='copy'){
+ const value=$('.excerpt').innerText;const fallback=()=>{const r=document.createRange();r.selectNodeContents($('.excerpt'));getSelection().removeAllRanges();getSelection().addRange(r);text('#sheetBody .meta','已选中文字，请使用系统复制功能。')};
+ if(navigator.clipboard) navigator.clipboard.writeText(value).then(()=>{if($('#sheetBody .liquid'))text('#sheetBody .liquid','已复制')}).catch(fallback);else fallback();return}
+ if(a==='save'){
+ if(mode!=='normal'){page(2);return}
+ saved=true;update();sheet('草稿已暂存','<p class="excerpt"></p>'+p('保存范围仅限当前示例页面。正式流程需核对依据并完成人工复核。')+cta('close','继续核对'));text('#sheetBody .excerpt',draft||daily());return}
+ if(a==='close'){closeSheet();return}
+ if(a==='replace'){days=Number($('#sheetBody').dataset.day);draft='';saved=false;update();closeSheet();return}
+ if(answers[a]){
+ const [title,...items]=answers[a];if(mode==='missing'&&a==='terms')items.splice(2,0,'第 4.2 条　验收标准详见附件一《验收清单》。');
+ sheet(title,items.map(p).join('')+(a==='import'||a==='library'?cta('sample','查看示例合同'):a==='terms'?choice('calc','核对尾款金额'):cta('close','知道了')));return}
+ if(a==='sample') page(2)
+}
+$('#close').onclick=closeSheet;
+$('#sheet').addEventListener('click',e=>{if(e.target===$('#sheet')){const r=e.target.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeSheet()}});
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.act)act(d.act);
+ if(d.mode)scene(d.mode);
+ if(d.goto||d.page)page(Number(d.goto||d.page));
+ if(d.days){
+ if(draft){sheet('替换编辑内容？',p('切换期限会用标准建议替换当前手动编辑的文字。')+cta('replace','使用 '+d.days+' 天方案')+choice('close','保留编辑内容'));$('#sheetBody').dataset.day=d.days;return}
+ if(days!==Number(d.days))saved=false;
+ days=Number(d.days);update();
+ }});
+function fit(){const w=document.documentElement.clientWidth;document.documentElement.style.setProperty('--z',w>990?Math.min((w-62)/1242,1.08,Math.max(.82,(innerHeight-8)/1014)):Math.min((w-20)/390,1.17))}
+addEventListener('resize',fit);fit();scene('normal');page(1,false);
+</script></body></html>

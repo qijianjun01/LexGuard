@@ -3,15 +3,26 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import 'api.dart';
+import 'calendar_page.dart';
 import 'domain_labels.dart';
+import 'export_center.dart';
 import 'files.dart';
 import 'glass.dart';
 import 'review.dart';
+import 'version_comparison.dart';
 
 class TaskPage extends StatefulWidget {
-  const TaskPage({super.key, required this.api, required this.id});
+  const TaskPage({
+    super.key,
+    required this.api,
+    required this.id,
+    this.initialSection = 0,
+    this.initialFindingId,
+  });
   final ReviewApi api;
   final String id;
+  final int initialSection;
+  final String? initialFindingId;
   @override
   State<TaskPage> createState() => _TaskPageState();
 }
@@ -36,8 +47,10 @@ class _TaskPageState extends State<TaskPage> {
   List<Json> assignmentRows = [];
   List<Json> obligationRows = [];
   List<Json> auditRows = [];
-  Json? approval;
+  Json? workspace;
+  bool _initialFindingOpened = false;
   Json? comparison;
+  String? compareFrom, compareTo;
   Json? replyTarget;
   final commentEditor = TextEditingController();
 
@@ -52,10 +65,19 @@ class _TaskPageState extends State<TaskPage> {
       findings.every((f) => decisions().containsKey(f['id']));
   int get decidedCount =>
       findings.where((f) => decisions().containsKey(f['id'])).length;
+  bool get _owner => ReviewAccess.role(workspace) == 'owner';
+  bool get _assignmentsReady =>
+      assignmentRows.every((a) => a['status'] == 'approved');
+  bool get _canConfirm =>
+      _owner &&
+      allDecided &&
+      _assignmentsReady &&
+      workspace != null;
 
   @override
   void initState() {
     super.initState();
+    section = widget.initialSection.clamp(0, 5);
     _load();
   }
 
@@ -82,7 +104,19 @@ class _TaskPageState extends State<TaskPage> {
         _networkLost();
       }
     } finally {
-      if (mounted && generation == _generation) setState(() => busy = false);
+      if (mounted && generation == _generation) {
+        setState(() => busy = false);
+        final findingId = widget.initialFindingId;
+        if (!_initialFindingOpened && findingId != null) {
+          _initialFindingOpened = true;
+          final index = findings.indexWhere((f) => f['id'] == findingId);
+          if (index >= 0) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) _review(index);
+            });
+          }
+        }
+      }
     }
   }
 
@@ -99,22 +133,26 @@ class _TaskPageState extends State<TaskPage> {
     final values = await Future.wait<dynamic>([
       safe(widget.api.versions(widget.id), <Json>[]),
       safe(widget.api.comments(widget.id), <Json>[]),
-      safe(widget.api.collaboration(widget.id), <String, dynamic>{}),
+      safe<Json?>(widget.api.collaboration(widget.id), null),
       safe(widget.api.obligations(widget.id), <Json>[]),
       safe(widget.api.audit(widget.id), <Json>[]),
     ]);
     if (!mounted || generation != _generation) return;
     setState(() {
       versionRows = (values[0] as List).whereType<Json>().toList();
+      _syncVersionSelection();
       commentRows = (values[1] as List).whereType<Json>().toList();
-      final workspace = values[2] as Json;
-      memberRows = (workspace['members'] as List? ?? [])
+      final candidate = values[2] as Json?;
+      final stale =
+          candidate != null && !ReviewAccess.matches(candidate, task!);
+      workspace = stale ? null : candidate;
+      memberRows = (workspace?['members'] as List? ?? [])
           .whereType<Json>()
           .toList();
-      assignmentRows = (workspace['assignments'] as List? ?? [])
+      assignmentRows = (workspace?['assignments'] as List? ?? [])
           .whereType<Json>()
           .toList();
-      approval = workspace['approval'] as Json?;
+      if (stale) error = '合同或决策版本已变化，请重新查询。';
       obligationRows = (values[3] as List).whereType<Json>().toList();
       auditRows = (values[4] as List).whereType<Json>().toList();
     });
@@ -124,6 +162,12 @@ class _TaskPageState extends State<TaskPage> {
     final value = await widget.api.task(widget.id);
     if (!mounted || generation != _generation) return;
     setState(() {
+      if (task?['version'] != value['version'] ||
+          task?['decision_version'] != value['decision_version']) {
+        workspace = null;
+        memberRows = [];
+        assignmentRows = [];
+      }
       task = value;
       disconnected = false;
     });
@@ -151,12 +195,19 @@ class _TaskPageState extends State<TaskPage> {
           final value = await widget.api.task(widget.id);
           if (!mounted || generation != _generation) return;
           setState(() {
+            if (task?['version'] != value['version'] ||
+                task?['decision_version'] != value['decision_version']) {
+              workspace = null;
+              memberRows = [];
+              assignmentRows = [];
+            }
             task = value;
             disconnected = false;
             error = null;
           });
           if (!processing) {
             _stopPolling();
+            await _fetchWorkspace(generation);
           } else {
             schedule();
           }
@@ -218,31 +269,71 @@ class _TaskPageState extends State<TaskPage> {
       if (bytes == null || !mounted) return;
       await widget.api.uploadVersion(task!, bytes);
       comparison = null;
+      compareFrom = compareTo = null;
       await _loadAfterAction();
     });
   }
 
-  Future<void> _compareLatest() async {
-    if (task == null || busy || versionRows.length < 2) return;
+  void _syncVersionSelection() {
+    final ids = versionRows
+        .map((row) => s(row['version']))
+        .where((id) => id.isNotEmpty)
+        .toSet()
+        .toList();
+    if (ids.length < 2) {
+      compareFrom = compareTo = null;
+      comparison = null;
+      return;
+    }
+    if (!ids.contains(compareFrom) ||
+        !ids.contains(compareTo) ||
+        compareFrom == compareTo) {
+      compareFrom = ids[1];
+      compareTo = ids[0];
+      comparison = null;
+    }
+  }
+
+  void _selectVersion(bool isFrom, String? id) {
+    if (id == null || busy) return;
+    setState(() {
+      if (isFrom) {
+        if (id == compareTo) compareTo = compareFrom;
+        compareFrom = id;
+      } else {
+        if (id == compareFrom) compareFrom = compareTo;
+        compareTo = id;
+      }
+      comparison = null;
+    });
+  }
+
+  Future<void> _compareSelected() async {
+    final from = compareFrom;
+    final to = compareTo;
+    if (task == null ||
+        busy ||
+        disconnected ||
+        from == null ||
+        to == null ||
+        from == to) {
+      return;
+    }
     await _run(() async {
-      final current = versionRows.first['version']?.toString();
-      final previous = versionRows[1]['version']?.toString();
-      if (current == null || previous == null) return;
-      final result = await widget.api.compareVersions(
-        widget.id,
-        previous,
-        current,
-      );
-      if (mounted) setState(() => comparison = result);
+      final result = await widget.api.compareVersions(widget.id, from, to);
+      if (mounted && compareFrom == from && compareTo == to) {
+        setState(() => comparison = result);
+      }
     });
   }
 
   Future<void> _exportComparison() async {
-    if (versionRows.length < 2 || busy || disconnected) return;
+    final from = compareFrom;
+    final to = compareTo;
+    if (busy || disconnected || from == null || to == null || from == to) {
+      return;
+    }
     await _run(() async {
-      final from = versionRows[1]['version']?.toString();
-      final to = versionRows[0]['version']?.toString();
-      if (from == null || to == null) return;
       final bytes = await widget.api.exportVersionComparison(
         widget.id,
         from,
@@ -250,7 +341,7 @@ class _TaskPageState extends State<TaskPage> {
       );
       final saved = await saveDocx(
         bytes,
-        'lexguard-${widget.id}-versions-${from.substring(0, 8)}-${to.substring(0, 8)}.docx',
+        'lexguard-${widget.id}-versions-${from.length > 8 ? from.substring(0, 8) : from}-${to.length > 8 ? to.substring(0, 8) : to}.docx',
       );
       if (mounted) {
         ScaffoldMessenger.of(
@@ -284,7 +375,6 @@ class _TaskPageState extends State<TaskPage> {
                 decoration: const InputDecoration(labelText: '角色'),
                 items: const [
                   DropdownMenuItem(value: 'reviewer', child: Text('复核人')),
-                  DropdownMenuItem(value: 'approver', child: Text('审批人')),
                 ],
                 onChanged: (value) => update(() => role = value ?? role),
               ),
@@ -342,24 +432,15 @@ class _TaskPageState extends State<TaskPage> {
     });
   }
 
-  Future<void> _updateApproval(String status) async {
+  Future<void> _updateAssignment(
+    String findingId,
+    String assignee,
+    String status,
+  ) async {
     if (task == null || busy || disconnected) return;
     await _run(() async {
-      await widget.api.updateApproval(task!, status);
-      await _fetchWorkspace(_generation);
-    });
-  }
-
-  Future<void> _updateAssignment(String findingId, String assignee) async {
-    if (task == null || busy || disconnected) return;
-    await _run(() async {
-      await widget.api.updateAssignment(
-        task!,
-        findingId,
-        assignee,
-        'in_review',
-      );
-      await _fetchWorkspace(_generation);
+      await widget.api.updateAssignment(task!, findingId, assignee, status);
+      await _loadAfterAction();
     });
   }
 
@@ -417,7 +498,13 @@ class _TaskPageState extends State<TaskPage> {
       if (mounted) setState(() {});
     } catch (e) {
       if (mounted) {
-        setState(() => error = e is ApiError ? e.message : '操作失败，请重试');
+        setState(() {
+          error = e is ApiError ? e.message : '操作失败，请重新查询';
+          if (e is! ApiError || e.status == 0 || e.status == 409) {
+            workspace = null;
+            _networkLost();
+          }
+        });
       }
     } finally {
       if (mounted) setState(() => busy = false);
@@ -429,7 +516,12 @@ class _TaskPageState extends State<TaskPage> {
     await Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => ReviewPage(api: widget.api, task: task!, index: index),
+        builder: (_) => ReviewPage(
+          api: widget.api,
+          task: task!,
+          index: index,
+          workspace: workspace ?? <String, dynamic>{},
+        ),
       ),
     );
     await _load();
@@ -437,7 +529,7 @@ class _TaskPageState extends State<TaskPage> {
 
   Future<void> _confirm() async {
     if (task == null ||
-        !allDecided ||
+        !_canConfirm ||
         disconnected ||
         task?['mapping_available'] == false ||
         busy) {
@@ -472,6 +564,8 @@ class _TaskPageState extends State<TaskPage> {
 
   Future<void> _export() async {
     if (task == null ||
+        !_owner ||
+        task?['status'] != 'confirmed' ||
         disconnected ||
         task?['mapping_available'] == false ||
         busy) {
@@ -545,19 +639,51 @@ class _TaskPageState extends State<TaskPage> {
 
   List<Widget> _versionSection(Json t) {
     final version = s(t['version']);
-    final created = s(t['created_at']);
-    final versionLabel = version.isEmpty
-        ? '待同步'
-        : (version.length > 8 ? version.substring(0, 8) : version)
-              .toUpperCase();
+    final current = versionRows
+        .where((row) => row['version'] == version)
+        .firstOrNull;
+    final created = s(current?['created_at'] ?? t['created_at']);
+    final canCompare =
+        !busy && !disconnected && compareFrom != null && compareTo != null;
     return [
+      if (compareFrom != null && compareTo != null)
+        _panel(
+          '版本对比',
+          Column(
+            children: [
+              VersionSelector(
+                rows: versionRows,
+                from: compareFrom,
+                to: compareTo,
+                enabled: canCompare,
+                onSelect: _selectVersion,
+              ),
+              const SizedBox(height: 16),
+              GlassButton(
+                label: '比较所选版本',
+                icon: Icons.compare_arrows_outlined,
+                busy: busy,
+                onPressed: canCompare ? _compareSelected : null,
+              ),
+              const SizedBox(height: 8),
+              GlassButton(
+                label: '导出版本修订稿',
+                icon: Icons.download_outlined,
+                primary: false,
+                busy: busy,
+                onPressed: canCompare ? _exportComparison : null,
+              ),
+              if (comparison != null) VersionComparison(value: comparison!),
+            ],
+          ),
+        ),
       _panel(
         '当前版本',
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              '版本 $versionLabel',
+              version.isEmpty ? '版本 待同步' : versionTitle(current ?? t),
               style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 8),
@@ -600,11 +726,11 @@ class _TaskPageState extends State<TaskPage> {
                     color: teal,
                   ),
                   title: Text(
-                    s(row['label']).isEmpty ? '合同版本' : s(row['label']),
+                    versionTitle(row),
                     style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
                   subtitle: Text(
-                    '${s(row['status'])} · ${row['created_at'] ?? '时间待同步'}',
+                    '${_step(row)} · ${row['created_at'] ?? '时间待同步'}',
                     style: const TextStyle(color: muted, fontSize: 12),
                   ),
                   trailing: row['summary'] is Json
@@ -615,23 +741,6 @@ class _TaskPageState extends State<TaskPage> {
                       : null,
                 ),
               ),
-              if (versionRows.length >= 2)
-                GlassButton(
-                  label: '比较最近两个版本',
-                  icon: Icons.compare_arrows_outlined,
-                  primary: false,
-                  busy: busy,
-                  onPressed: busy ? null : _compareLatest,
-                ),
-              if (versionRows.length >= 2)
-                GlassButton(
-                  label: '导出版本修订稿',
-                  icon: Icons.download_outlined,
-                  primary: false,
-                  busy: busy,
-                  onPressed: busy || disconnected ? null : _exportComparison,
-                ),
-              if (comparison != null) _comparisonCard(comparison!),
             ],
           ),
         ),
@@ -735,96 +844,18 @@ class _TaskPageState extends State<TaskPage> {
     return '改 $changed · 增 $added · 删 $removed';
   }
 
-  Widget _comparisonCard(Json value) {
-    final counts = value['counts'] as Json? ?? {};
-    final changes = (value['changes'] as List? ?? [])
-        .whereType<Json>()
-        .toList();
-    return Container(
-      width: double.infinity,
-      margin: const EdgeInsets.only(top: 12),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: const Color(0xffe7f5f0),
-        borderRadius: BorderRadius.circular(13),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            '最近版本差异\n修改 ${counts['changed'] ?? 0} 条 · 新增 ${counts['added'] ?? 0} 条 · 删除 ${counts['removed'] ?? 0} 条 · 未变 ${counts['unchanged'] ?? 0} 条',
-            style: const TextStyle(color: teal, height: 1.6),
-          ),
-          if (changes.isNotEmpty) ...[
-            const SizedBox(height: 10),
-            ...changes
-                .where((change) => change['kind'] != 'unchanged')
-                .map(_diffRow),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _diffRow(Json change) {
-    final kind = s(change['kind']);
-    final color = kind == 'added'
-        ? teal
-        : kind == 'removed'
-        ? coral
-        : gold;
-    final oldText = (change['old'] as Json?)?['text']?.toString() ?? '';
-    final newText = (change['new'] as Json?)?['text']?.toString() ?? '';
-    return Container(
-      width: double.infinity,
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: .72),
-        borderRadius: BorderRadius.circular(11),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            '${s(change['anchor']).isEmpty ? '未命名条款' : s(change['anchor'])} · ${switch (kind) {
-              'added' => '新增',
-              'removed' => '删除',
-              'changed' => '修改',
-              _ => '变化',
-            }}',
-            style: TextStyle(color: color, fontWeight: FontWeight.w700),
-          ),
-          if (oldText.isNotEmpty) ...[
-            const SizedBox(height: 5),
-            Text(
-              '原版本  $oldText',
-              style: const TextStyle(color: muted, height: 1.4),
-            ),
-          ],
-          if (newText.isNotEmpty) ...[
-            const SizedBox(height: 5),
-            Text('新版本  $newText', style: TextStyle(color: color, height: 1.4)),
-          ],
-        ],
-      ),
-    );
-  }
-
   List<Widget> _collaborationSection(Json t) {
-    final approvalStatus = s(approval?['status']).isEmpty
-        ? '未提交审批'
-        : switch (approval?['status']) {
-            'approved' => '已批准',
-            'changes_requested' => '需要修改',
-            'pending' => '审批中',
-            _ => '待处理',
-          };
+    final role = ReviewAccess.role(workspace);
+    final me = s(workspace?['my_id']);
+    final editable = t['status'] == 'review' && !busy && !disconnected;
     final assigned = <String, Json>{
       for (final row in assignmentRows) s(row['finding_id']): row,
     };
     final activeMembers = memberRows
         .where((row) => s(row['status']).isEmpty || row['status'] == 'active')
+        .toList();
+    final assignable = activeMembers
+        .where((m) => m['role'] == 'owner' || m['role'] == 'reviewer')
         .toList();
     final names = {
       for (final m in activeMembers)
@@ -832,76 +863,15 @@ class _TaskPageState extends State<TaskPage> {
     };
     return [
       _panel(
-        '协作审批',
+        '协作复核',
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                const Icon(Icons.approval_outlined, color: teal),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    approvalStatus,
-                    style: const TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                ),
-                if (approval?['updated_at'] != null)
-                  Text(
-                    s(approval?['updated_at']),
-                    style: const TextStyle(color: muted, fontSize: 11),
-                  ),
-              ],
+            Text(
+              t['status'] == 'confirmed' ? '已确认' : '协作复核中',
+              style: const TextStyle(fontWeight: FontWeight.w700),
             ),
-            if (approval?['note'] != null &&
-                s(approval?['note']).isNotEmpty) ...[
-              const SizedBox(height: 7),
-              Text(s(approval?['note']), style: const TextStyle(color: muted)),
-            ],
             const SizedBox(height: 10),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                if (t['status'] == 'review')
-                  GlassButton(
-                    label: '提交审批',
-                    icon: Icons.send_outlined,
-                    primary: false,
-                    busy: busy,
-                    onPressed: busy || disconnected
-                        ? null
-                        : () => _updateApproval('pending'),
-                  ),
-                if (approval?['status'] == 'pending')
-                  GlassButton(
-                    label: '批准',
-                    icon: Icons.check_circle_outline,
-                    busy: busy,
-                    onPressed: busy || disconnected
-                        ? null
-                        : () => _updateApproval('approved'),
-                  ),
-                if (approval?['status'] == 'pending')
-                  GlassButton(
-                    label: '退回修改',
-                    icon: Icons.undo_outlined,
-                    primary: false,
-                    busy: busy,
-                    onPressed: busy || disconnected
-                        ? null
-                        : () => _updateApproval('changes_requested'),
-                  ),
-              ],
-            ),
-          ],
-        ),
-      ),
-      _panel(
-        '合同成员',
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
             if (activeMembers.length <= 1)
               const Text(
                 '请先在“我的”里邀请对方加入团队，再单独授予这份合同的访问权限。',
@@ -913,28 +883,26 @@ class _TaskPageState extends State<TaskPage> {
                 leading: const Icon(Icons.person_outline, color: teal),
                 title: Text(s(member['nickname'] ?? member['member'])),
                 subtitle: Text(
-                  s(member['role']),
+                  member['role'] == 'owner' ? '所有者' : '复核人',
                   style: const TextStyle(color: muted),
                 ),
-                trailing: s(member['role']) == 'owner'
+                trailing: !_owner || !editable || member['role'] == 'owner'
                     ? null
                     : IconButton(
                         tooltip: '移除成员',
-                        onPressed: busy || disconnected
-                            ? null
-                            : () => _removeMember(member),
+                        onPressed: () => _removeMember(member),
                         icon: const Icon(Icons.person_remove_outlined),
                       ),
               ),
             ),
-            const SizedBox(height: 4),
-            GlassButton(
-              label: '添加成员',
-              icon: Icons.person_add_alt_outlined,
-              primary: false,
-              busy: busy,
-              onPressed: busy || disconnected ? null : _addMember,
-            ),
+            if (_owner && editable)
+              GlassButton(
+                label: '添加成员',
+                icon: Icons.person_add_alt_outlined,
+                primary: false,
+                busy: busy,
+                onPressed: _addMember,
+              ),
           ],
         ),
       ),
@@ -944,47 +912,89 @@ class _TaskPageState extends State<TaskPage> {
           children: findings.map((finding) {
             final findingId = s(finding['id']);
             final current = assigned[findingId];
-            final currentAssignee = current == null
-                ? null
-                : s(current['assignee']);
-            return ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(s(finding['title'])),
-              subtitle: Text(
-                current == null
-                    ? '尚未指派'
-                    : '${names[currentAssignee] ?? currentAssignee} · ${s(current['status'])}',
-                style: const TextStyle(color: muted),
-              ),
-              trailing: activeMembers.isEmpty
-                  ? null
-                  : DropdownButton<String>(
-                      value:
-                          activeMembers.any(
-                            (member) => s(member['member']) == currentAssignee,
-                          )
-                          ? currentAssignee
-                          : null,
-                      hint: const Text('指派'),
-                      items: activeMembers
-                          .map(
-                            (member) => DropdownMenuItem<String>(
-                              value: s(member['member']),
-                              child: SizedBox(
-                                width: 82,
-                                child: Text(
-                                  s(member['nickname'] ?? member['member']),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
+            final assignee = s(current?['assignee']);
+            final assignmentStatus = s(current?['status']);
+            final label =
+                {
+                  'open': '待处理',
+                  'in_review': '处理中',
+                  'approved': '已处理',
+                  'changes_requested': '需重办',
+                }[assignmentStatus] ??
+                '尚未指派';
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  s(finding['title']),
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+                Text(
+                  assignee.isEmpty
+                      ? label
+                      : '${names[assignee] ?? assignee} · $label',
+                  style: const TextStyle(color: muted),
+                ),
+                if (editable && role == 'owner' && assignable.isNotEmpty)
+                  DropdownButton<String>(
+                    value: assignable.any((m) => m['member'] == assignee)
+                        ? assignee
+                        : null,
+                    hint: const Text('指派复核人'),
+                    isExpanded: true,
+                    items: assignable
+                        .map(
+                          (m) => DropdownMenuItem(
+                            value: s(m['member']),
+                            child: Text(
+                              s(m['nickname'] ?? m['member']),
+                              overflow: TextOverflow.ellipsis,
                             ),
-                          )
-                          .toList(),
-                      onChanged: (value) {
-                        if (value != null) _updateAssignment(findingId, value);
-                      },
+                          ),
+                        )
+                        .toList(),
+                    onChanged: (value) {
+                      if (value != null && value != assignee) {
+                        _updateAssignment(findingId, value, 'open');
+                      }
+                    },
+                  ),
+                if (editable &&
+                    role == 'owner' &&
+                    assignee.isNotEmpty &&
+                    assignmentStatus == 'approved')
+                  TextButton(
+                    onPressed: () => _updateAssignment(
+                      findingId,
+                      assignee,
+                      'changes_requested',
                     ),
+                    child: const Text('要求重办'),
+                  ),
+                if (editable &&
+                    role == 'reviewer' &&
+                    me.isNotEmpty &&
+                    (assignee.isEmpty || assignee == me) &&
+                    (assignee.isNotEmpty ||
+                        !decisions().containsKey(findingId)) &&
+                    assignmentStatus != 'in_review' &&
+                    assignmentStatus != 'approved')
+                  TextButton(
+                    onPressed: () =>
+                        _updateAssignment(findingId, me, 'in_review'),
+                    child: Text(assignee.isEmpty ? '认领并开始处理' : '开始处理'),
+                  ),
+                if (ReviewAccess.canDecide(workspace, findingId))
+                  TextButton(
+                    onPressed: busy || disconnected
+                        ? null
+                        : () => _review(
+                            findings.indexWhere((f) => f['id'] == findingId),
+                          ),
+                    child: const Text('查看复核项'),
+                  ),
+                const Divider(),
+              ],
             );
           }).toList(),
         ),
@@ -1011,8 +1021,24 @@ class _TaskPageState extends State<TaskPage> {
         )
         .toList();
     final stored = obligationRows;
+    final calendar = widget.api is CalendarApi
+        ? widget.api as CalendarApi
+        : null;
     return [
-      _notice('履约日期以人工确认结果为准，未确认的事项不会进入提醒。', gold),
+      _notice('请核对计划日期。完成履约时请记录实际日期。', gold),
+      if (calendar != null && _owner && !busy && !disconnected)
+        TextButton.icon(
+          onPressed: () async {
+            final saved = await showCalendarEditor(
+              context,
+              calendar,
+              taskId: widget.id,
+            );
+            if (saved && mounted) await _loadAfterAction();
+          },
+          icon: const Icon(Icons.add),
+          label: const Text('新增履约事项'),
+        ),
       if (stored.isNotEmpty)
         _panel(
           '履约日历事项',
@@ -1022,6 +1048,33 @@ class _TaskPageState extends State<TaskPage> {
               final dueDate = s(obligation['due_date']);
               final confirmed = status == 'confirmed' && dueDate.isNotEmpty;
               final overdue = status == 'overdue';
+              if (calendar != null) {
+                return ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(s(obligation['title'])),
+                  subtitle: Text(
+                    '${domainLabel(obligation['domain'])} · ${dueDate.isNotEmpty ? dueDate : '日期待确认'} · '
+                    '${status == 'completed'
+                        ? '已完成'
+                        : overdue
+                        ? '已逾期'
+                        : confirmed
+                        ? '日期已确认'
+                        : '待确认'}',
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: busy || disconnected
+                      ? null
+                      : () async {
+                          final changed = await showCalendarItem(
+                            context,
+                            calendar,
+                            obligation,
+                          );
+                          if (changed && mounted) await _loadAfterAction();
+                        },
+                );
+              }
               return ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: Icon(
@@ -1179,10 +1232,14 @@ class _TaskPageState extends State<TaskPage> {
           : Column(
               children: auditRows.take(12).map((event) {
                 final action = switch (s(event['action'])) {
+                  'risk_report_exported' => '导出风险审查报告',
+                  'calendar_exported' => '导出履约待办清单',
+                  'tracked_docx_exported' => '导出 Word 原生修订稿',
+                  'docx_exported' => '导出修订对照稿',
+                  'decision_saved' => '保存复核决定',
                   'member_added' => '添加成员',
                   'member_removed' => '移除成员',
                   'assignment_updated' => '更新条款指派',
-                  'approval_updated' => '更新审批状态',
                   'comment_added' => '新增团队备注',
                   _ => s(event['action']),
                 };
@@ -1291,6 +1348,33 @@ class _TaskPageState extends State<TaskPage> {
         backgroundColor: bg,
         foregroundColor: ink,
         title: const Text('任务详情'),
+        actions: [
+          if (t != null &&
+              widget.api is ExportApi &&
+              (t['status'] == 'review' || t['status'] == 'confirmed'))
+            TextButton.icon(
+              icon: const Icon(Icons.ios_share, size: 18),
+              label: const Text('导出中心'),
+              onPressed: busy || disconnected
+                  ? null
+                  : () async {
+                      await Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => ExportCenter(
+                            api: widget.api,
+                            task: t,
+                            owner: _owner,
+                            versions: versionRows,
+                            from: compareFrom,
+                            to: compareTo,
+                          ),
+                        ),
+                      );
+                      if (mounted) await _loadAfterAction();
+                    },
+            ),
+        ],
       ),
       body: SafeArea(
         child: busy && t == null
@@ -1336,7 +1420,7 @@ class _TaskPageState extends State<TaskPage> {
         .toList();
     return [
       Text(
-        '合同审查任务',
+        t['title'] as String? ?? '合同审查任务',
         style: const TextStyle(
           color: ink,
           fontSize: 21,
@@ -1410,6 +1494,34 @@ class _TaskPageState extends State<TaskPage> {
         const SizedBox(height: 8),
         _detailSections(),
         if (section == 0) ...[
+          for (final standard
+              in (t['team_standards'] as List? ?? []).whereType<Json>())
+            Card(
+              color: Colors.white,
+              child: ExpansionTile(
+                title: Text('团队标准 · ${standard['title']}'),
+                subtitle: Text(
+                  '商业参考 · 第 ${standard['version']} 版'
+                  '${standard['notice'] == null ? '' : '\n${standard['notice']}'}',
+                  style: TextStyle(
+                    color: standard['notice'] == null ? muted : gold,
+                  ),
+                ),
+                expandedCrossAxisAlignment: CrossAxisAlignment.start,
+                childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                children: [
+                  SelectableText(s(standard['body'])),
+                  const SizedBox(height: 6),
+                  Text(
+                    (standard['anchors'] as List? ?? [])
+                        .whereType<Json>()
+                        .map((row) => s(row['anchor']))
+                        .join('、'),
+                    style: const TextStyle(color: muted, fontSize: 13),
+                  ),
+                ],
+              ),
+            ),
           const SizedBox(height: 8),
           const Text(
             '风险列表',
@@ -1453,14 +1565,15 @@ class _TaskPageState extends State<TaskPage> {
           ..._recordSection(t),
         ],
       ],
-      if (status == 'review') ...[
+      if (status == 'review' && _owner) ...[
         const SizedBox(height: 12),
+        if (!_assignmentsReady) _notice('请先完成所有指派，再确认全部决定。', gold),
         GlassButton(
           label: allDecided ? '确认全部决定' : '请先逐条处理',
           icon: Icons.done_all,
           busy: busy,
           onPressed:
-              allDecided &&
+              _canConfirm &&
                   !busy &&
                   !disconnected &&
                   t['mapping_available'] != false
@@ -1475,7 +1588,7 @@ class _TaskPageState extends State<TaskPage> {
           label: '导出 DOCX 对照稿',
           icon: Icons.download,
           busy: busy,
-          onPressed: busy || disconnected ? null : _export,
+          onPressed: busy || disconnected || !_owner ? null : _export,
         ),
       ],
       if (disconnected) ...[

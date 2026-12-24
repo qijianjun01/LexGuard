@@ -23,6 +23,7 @@ services:
     volumes:
       - ./.local/key.pem:/tls/key.pem:ro
       - ./.local/cert.pem:/tls/cert.pem:ro
+      - ./frontend:/frontend:ro
     environment:
       LEXGUARD_DATABASE_URL: postgresql://lexguard:${POSTGRES_PASSWORD}@db:5432/lexguard
       LEXGUARD_KEY: ${LEXGUARD_KEY:?Run bootstrap first}

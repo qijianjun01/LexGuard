@@ -266,14 +266,120 @@ def render_docx(revisions: list[dict], unresolved: list[dict]) -> bytes:
     return output.getvalue()
 
 
-def render_version_diff_docx(changes: list[dict], from_version: str, to_version: str) -> bytes:
+def render_version_diff_docx(
+    changes: list[dict],
+    from_version: str,
+    to_version: str,
+    *,
+    risk_comparison=None,
+    from_number=None,
+    to_number=None,
+) -> bytes:
     """Create a readable DOCX report for a pair of stored contract versions."""
+
+    def safe_text(value):
+        if not isinstance(value, (str, int)):
+            return ""
+        return re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f\ud800-\udfff\ufffe\uffff]", "", str(value))
+
+    def version_label(number, identifier):
+        prefix = f"版本 {number} · " if type(number) is int and number > 0 else ""
+        return prefix + safe_text(identifier)
+
+    def add_table(values):
+        table = doc.add_table(rows=0, cols=2)
+        table.style = "Table Grid"
+        for label, value in values:
+            cells = table.add_row().cells
+            cells[0].text = label
+            cells[1].text = safe_text(value)
+        doc.add_paragraph()
+
     doc = Document()
     style = doc.styles["Normal"]
     style.font.name = "宋体"
     style.font.size = Pt(11)
     doc.add_heading("契盾 LexGuard 版本差异修订稿", 0)
-    doc.add_paragraph(f"原版本：{from_version}\n新版本：{to_version}")
+    doc.add_paragraph(
+        f"原版本：{version_label(from_number, from_version)}\n"
+        f"新版本：{version_label(to_number, to_version)}"
+    )
+    if isinstance(risk_comparison, dict):
+        doc.add_heading("风险统计", level=1)
+        status = risk_comparison.get("status")
+        if status != "complete":
+            doc.add_paragraph("部分风险信息待核实。" if status == "partial" else "风险对比待核实。")
+        notice = safe_text(risk_comparison.get("notice"))
+        if notice:
+            doc.add_paragraph(notice)
+        severity = {"high": "高风险", "medium": "中风险", "low": "低风险", "total": "合计"}
+        table = doc.add_table(rows=1, cols=3)
+        table.style = "Table Grid"
+        for cell, label in zip(table.rows[0].cells, ("风险等级", "原版本风险", "新版本风险")):
+            cell.text = label
+        for level, label in severity.items():
+            cells = table.add_row().cells
+            cells[0].text = label
+            for cell, key in zip(cells[1:], ("before", "after")):
+                stats = risk_comparison.get(key)
+                value = stats.get(level) if isinstance(stats, dict) else None
+                cell.text = str(value) if type(value) is int else "待核实"
+        doc.add_paragraph()
+        risk_labels = {
+            "added": "新增风险",
+            "resolved": "已消除（新版未检出）",
+            "upgraded": "风险等级升高",
+            "downgraded": "风险等级降低",
+            "unchanged": "风险等级未变",
+            "uncertain": "待核实",
+        }
+        counts = risk_comparison.get("counts")
+        if isinstance(counts, dict) and counts and status in ("complete", "partial"):
+            doc.add_paragraph(
+                "风险变化统计" if status == "complete" else "已匹配的风险变化，仍有待核实事项"
+            )
+            add_table(
+                (label, counts[key] if type(counts.get(key)) is int else "待核实")
+                for key, label in risk_labels.items()
+            )
+        rows = risk_comparison.get("changes")
+        if isinstance(rows, list) and rows:
+            doc.add_heading("风险变化明细", level=1)
+            for row in rows:
+                if not isinstance(row, dict) or row.get("kind") not in risk_labels:
+                    continue
+                doc.add_heading(risk_labels[row["kind"]], level=2)
+                values = [("变化类型", risk_labels[row["kind"]])]
+                for label, key in (("原版本", "old"), ("新版本", "new")):
+                    item = row.get(key)
+                    if isinstance(item, dict):
+                        values.append(
+                            (
+                                label,
+                                " · ".join(
+                                    filter(
+                                        None,
+                                        (
+                                            safe_text(item.get("title")),
+                                            safe_text(item.get("anchor")),
+                                            severity.get(item.get("severity"), ""),
+                                        ),
+                                    )
+                                )
+                                or "待核实",
+                            )
+                        )
+                    else:
+                        absent = (row["kind"] == "added" and key == "old") or (
+                            row["kind"] == "resolved" and key == "new"
+                        )
+                        values.append(
+                            (
+                                label,
+                                "未检出" if absent and status in ("complete", "partial") else "待核实",
+                            )
+                        )
+                add_table(values)
     labels = {
         "added": "新增条款",
         "changed": "修改条款",
@@ -289,19 +395,57 @@ def render_version_diff_docx(changes: list[dict], from_version: str, to_version:
         for change in rows:
             old = change.get("old") or {}
             new = change.get("new") or {}
-            doc.add_heading(str(change.get("anchor") or "未命名条款"), level=2)
-            table = doc.add_table(rows=0, cols=2)
-            table.style = "Table Grid"
-            values = (
+            doc.add_heading(safe_text(change.get("anchor")) or "未命名条款", level=2)
+            values = [
                 ("差异类型", title),
                 ("原版本文本", old.get("text", "") or "（无）"),
                 ("新版本文本", new.get("text", "") or "（无）"),
-            )
-            for label, value in values:
-                cells = table.add_row().cells
-                cells[0].text = label
-                cells[1].text = str(value)
-            doc.add_paragraph()
+            ]
+            if change.get("ambiguous"):
+                values.append(("提示", "条款匹配待核实"))
+            if change.get("moved") or change.get("renumbered"):
+                values.extend(
+                    (
+                        ("原位置", old.get("anchor") or "待核实"),
+                        ("新位置", new.get("anchor") or "待核实"),
+                        (
+                            "位置变化",
+                            "、".join(
+                                label
+                                for key, label in (("moved", "条款移动"), ("renumbered", "重新编号"))
+                                if change.get(key)
+                            ),
+                        ),
+                    )
+                )
+            add_table(values)
+    relocated = [
+        change
+        for change in changes
+        if change.get("kind") == "unchanged" and (change.get("moved") or change.get("renumbered"))
+    ]
+    if relocated:
+        doc.add_heading("条款移动与重新编号", level=1)
+        for change in relocated:
+            old, new = change.get("old") or {}, change.get("new") or {}
+            doc.add_heading(safe_text(new.get("anchor") or old.get("anchor")) or "未命名条款", level=2)
+            values = [
+                (
+                    "位置变化",
+                    "、".join(
+                        label
+                        for key, label in (("moved", "条款移动"), ("renumbered", "重新编号"))
+                        if change.get(key)
+                    ),
+                ),
+                ("原位置", old.get("anchor") or "待核实"),
+                ("新位置", new.get("anchor") or "待核实"),
+                ("原版本文本", old.get("text") or "（无）"),
+                ("新版本文本", new.get("text") or "（无）"),
+            ]
+            if change.get("ambiguous"):
+                values.append(("提示", "条款匹配待核实"))
+            add_table(values)
     output = BytesIO()
     doc.save(output)
     return output.getvalue()

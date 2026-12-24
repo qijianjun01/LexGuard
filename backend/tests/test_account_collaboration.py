@@ -70,7 +70,7 @@ def test_delete_is_atomic_and_cleans_owned_contracts_and_invitation_email(api, a
     own = api.post("/teams", headers=a, json={"name": "删除团队"}).json()["team"]["id"]
     other = api.post("/teams", headers=b, json={"name": "保留团队"}).json()["team"]["id"]
     assert api.post(
-        "/teams/" + other + "/members", headers=b, json={"email": email, "role": "approver"}
+        "/teams/" + other + "/members", headers=b, json={"email": email, "role": "reviewer"}
     ).is_success
     task = api.post("/tasks?mode=rules", headers=a, files={"file": ("review.docx", sample())}).json()
     assert process_one(db)
@@ -107,3 +107,49 @@ def test_production_rejects_previous_dev_sessions_and_purge_removes_expired_data
         purge_expired(db)
         for table in ("account_limits", "user_sessions", "login_logs"):
             assert not conn.execute(f"SELECT 1 FROM {table}").fetchone()
+
+
+def test_delete_reviewer_preserves_finished_work_and_returns_open_assignments(api, account, db):
+    owner_user, reviewer_user = account("contract-owner@x.test"), account("reviewer-delete@x.test")
+    owner, reviewer = auth(owner_user), auth(reviewer_user)
+    team = api.post("/teams", headers=owner, json={"name": "合同组"}).json()["team"]["id"]
+    invitation = api.post(
+        "/teams/" + team + "/members",
+        headers=owner,
+        json={"email": reviewer_user["user"]["email"], "role": "reviewer"},
+    ).json()["invitation"]["id"]
+    assert api.post("/invitations/" + invitation + "/accept", headers=reviewer).is_success
+    task = api.post("/tasks?mode=rules", headers=owner, files={"file": ("review.docx", sample())}).json()
+    assert process_one(db)
+    path = "/tasks/" + task["id"]
+    version = {"version": task["version"], "decision_version": task["decision_version"]}
+    assert (
+        api.post(
+            path + "/members",
+            headers=owner,
+            json=version | {"member": reviewer_user["user"]["email"], "role": "reviewer"},
+        ).status_code
+        == 201
+    )
+    findings = api.get(path, headers=owner).json()["findings"]
+    finished, open_item = findings[0]["id"], findings[1]["id"]
+    for finding in (finished, open_item):
+        assert api.put(
+            path + "/assignments/" + finding,
+            headers=owner,
+            json=version | {"assignee": reviewer_user["user"]["id"], "status": "open"},
+        ).is_success
+    saved = api.put(path + "/decisions/" + finished, headers=reviewer, json=version | {"action": "skip"})
+    assert saved.is_success, saved.text
+    assert api.post(
+        "/auth/delete", headers=reviewer, json={"password": "myTestPass12!", "confirm": "注销账号"}
+    ).is_success
+    assert api.get(path, headers=reviewer).status_code == 401
+    assert api.get("/tasks", headers=reviewer).status_code == 401
+    assignments = api.get(path + "/collaboration", headers=owner).json()["assignments"]
+    rows = {a["finding_id"]: a for a in assignments}
+    assert rows[finished]["status"] == "approved"
+    assert rows[finished]["assignee"] == reviewer_user["user"]["id"]
+    assert rows[open_item]["status"] == "open"
+    assert rows[open_item]["assignee"] == owner_user["user"]["id"]
+    assert rows[open_item]["updated_by"] == owner_user["user"]["id"]

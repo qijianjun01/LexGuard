@@ -1,14 +1,54 @@
 import 'dart:typed_data';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lexguard/api.dart';
 import 'package:lexguard/main.dart';
 
-class _WorkbenchApi implements ReviewApi {
+class _WorkbenchApi implements ReviewApi, CalendarApi {
+  @override
+  Future<List<Json>> todos({int offset = 0}) async => [];
+
   int obligationCalls = 0;
   bool includeThirteenTasks = false;
   bool returnLeaseRiskWithoutObligation = false;
   bool returnDateRule = false;
+  int calendarCalls = 0;
+
+  @override
+  Future<Json> calendarList(Json filters) async {
+    calendarCalls++;
+    if (returnLeaseRiskWithoutObligation) {
+      return {'items': [], 'next_offset': null};
+    }
+    return {
+      'items': [
+        {
+          'id': 'ob-1',
+          'task_id': 'task-1',
+          'revision': 1,
+          'title': '付款期限不明',
+          'domain': 'payment',
+          'status': 'unconfirmed',
+          'due_date': null,
+          if (returnDateRule)
+            'date_rule': {'kind': 'relative', 'text': '交接完成后7个自然日内'},
+        },
+      ],
+      'next_offset': null,
+    };
+  }
+
+  @override
+  Future<Json> calendarCreate(Json data) async => {};
+  @override
+  Future<Json> calendarUpdate(String id, Json data) async => {};
+  @override
+  Future<void> calendarDelete(String id, int revision) async {}
+  @override
+  Future<Json> calendarHistory(String id) async => {'items': []};
+  @override
+  Future<Json> calendarMigrate(String id, int revision) async => {};
   final taskValue = <String, dynamic>{
     'id': 'task-1',
     'version': 'version-1',
@@ -85,7 +125,6 @@ class _WorkbenchApi implements ReviewApi {
   Future<Json> collaboration(String id) async => {
     'members': [],
     'assignments': [],
-    'approval': null,
   };
   @override
   Future<List<Json>> audit(String id) async => [];
@@ -100,12 +139,6 @@ class _WorkbenchApi implements ReviewApi {
     String assignee,
     String status,
   ) async => {};
-  @override
-  Future<Json> updateApproval(
-    Json task,
-    String status, {
-    String note = '',
-  }) async => {};
   @override
   Future<List<Json>> obligations(String id) async {
     obligationCalls++;
@@ -192,6 +225,11 @@ void main() {
       await tester.tap(find.text('履约'));
       await tester.pumpAndSettle();
       expect(find.text('履约事项'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('付款期限不明'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.text('付款期限不明'), findsOneWidget);
 
       await tester.tap(find.text('知识库'));
@@ -201,13 +239,14 @@ void main() {
     },
   );
 
-  testWidgets('履约页加载第十二份合同之后的分期事项', (tester) async {
+  testWidgets('履约页使用专用日历接口，不依赖合同列表数量', (tester) async {
     final api = _WorkbenchApi()..includeThirteenTasks = true;
     await tester.pumpWidget(LexGuard(api: api));
     await tester.pumpAndSettle();
     await tester.tap(find.text('履约'));
     await tester.pumpAndSettle();
-    expect(api.obligationCalls, 13);
+    expect(api.calendarCalls, 1);
+    expect(api.obligationCalls, 0);
   });
 
   testWidgets('租赁风险发现不会变成日期待办', (tester) async {
@@ -217,7 +256,12 @@ void main() {
     await tester.tap(find.text('履约'));
     await tester.pumpAndSettle();
     expect(find.text('租金违约风险'), findsNothing);
-    expect(find.text('还没有履约事项'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('暂无履约事项'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('暂无履约事项'), findsOneWidget);
   });
 
   testWidgets('租赁履约列表显示原文日期规则', (tester) async {
@@ -225,6 +269,18 @@ void main() {
     await tester.pumpWidget(LexGuard(api: api));
     await tester.pumpAndSettle();
     await tester.tap(find.text('履约'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('付款期限不明'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await Scrollable.ensureVisible(
+      tester.element(find.text('付款期限不明')),
+      alignment: 0.5,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('付款期限不明'));
     await tester.pumpAndSettle();
     expect(find.textContaining('交接完成后7个自然日内'), findsOneWidget);
   });

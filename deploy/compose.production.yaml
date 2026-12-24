@@ -35,6 +35,8 @@ services:
       LEXGUARD_SMTP_USER: ${LEXGUARD_SMTP_USER:?Configure SMTP user}
       LEXGUARD_SMTP_PASSWORD: ${LEXGUARD_SMTP_PASSWORD:?Configure SMTP password}
       LEXGUARD_SMTP_FROM: ${LEXGUARD_SMTP_FROM:?Configure verified sender}
+    volumes:
+      - ../frontend:/frontend:ro
     command:
       - uvicorn
       - lexguard.api:app

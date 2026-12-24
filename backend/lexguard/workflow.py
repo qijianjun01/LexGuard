@@ -9,7 +9,7 @@ from langgraph.checkpoint.postgres import PostgresSaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, interrupt
 
-from . import contracts, lease, model, quality, rules
+from . import contracts, knowledge, lease, model, quality, rules
 from .db import purge_expired
 
 logger = logging.getLogger("lexguard")
@@ -110,6 +110,9 @@ def build_graph(db, conn, task, *, checkpoint_conn=None):
         document = db.unpack(task, "document")
         document.update(contract_type=task["contract_type"], perspective=perspective)
         report = quality.build_report(document, parts)
+        if task.get("knowledge_snapshot"):
+            snapshot = db.unpack(task, "knowledge_snapshot")
+            report = knowledge.apply_standards(report, snapshot, inputs()[0])
         conn.execute("UPDATE tasks SET report=%s WHERE id=%s", (db.seal(tid, "report", report), tid))
         return {}
 

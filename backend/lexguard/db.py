@@ -94,6 +94,7 @@ def remove(conn, task_id):
 
 def purge_expired(db):
     with db.connect() as conn:
+        conn.execute("DELETE FROM calendar_requests WHERE expires_at<=now()")
         conn.execute("DELETE FROM user_sessions WHERE expires_at<=now()")
         conn.execute("DELETE FROM verification_codes WHERE expires_at<=now()")
         conn.execute("DELETE FROM account_limits WHERE until_at<=now()")

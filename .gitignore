@@ -12,3 +12,8 @@ __pycache__/
 .ruff_cache/
 .coverage
 backend/eval/results/
+
+# Local build and design export artifacts
+dist/*.apk
+dist/*.apk.*
+design/outputs/

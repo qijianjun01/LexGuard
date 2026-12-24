@@ -1,25 +1,32 @@
-import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lexguard/api.dart';
+import 'package:lexguard/glass.dart';
 import 'package:lexguard/task_page.dart';
+import 'package:lexguard/version_comparison.dart';
 
 class FakeApi implements ReviewApi {
+  List<Json> versionValues = [];
+  final compared = <List<String>>[];
+  final exported = <List<String>>[];
+  Json comparisonValue = {};
   int calls = 0;
   int retries = 0, restores = 0, confirms = 0;
-  final approvalStatuses = <String>[];
   final removedMembers = <String>[];
   Json collaborationValue = {
+    'my_role': 'owner',
+    'my_id': 'owner',
     'members': [],
     'assignments': [],
-    'approval': null,
   };
   bool failNextTask = false;
   int? failOnCall;
   Json? nextValue;
   Json value = {
     'id': 't1',
+    'version': 'v1',
+    'decision_version': 0,
     'status': 'review',
     'step': '待复核',
     'mapping_available': true,
@@ -50,6 +57,8 @@ class FakeApi implements ReviewApi {
   @override
   Future<List<Json>> tasks() async => [value];
   @override
+  Future<List<Json>> todos({int offset = 0}) async => [];
+  @override
   Future<Json> upload(
     Uint8List bytes, {
     String? mode,
@@ -59,7 +68,7 @@ class FakeApi implements ReviewApi {
   @override
   Future<Json> detectContract(Uint8List bytes, {String? mode}) async => {};
   @override
-  Future<List<Json>> versions(String id) async => [];
+  Future<List<Json>> versions(String id) async => versionValues;
   @override
   Future<Json> uploadVersion(Json task, Uint8List bytes) async => value;
   @override
@@ -67,13 +76,21 @@ class FakeApi implements ReviewApi {
     String id,
     String fromVersion,
     String toVersion,
-  ) async => {};
+  ) async {
+    compared.add([fromVersion, toVersion]);
+    return comparisonValue;
+  }
+
   @override
   Future<Uint8List> exportVersionComparison(
     String id,
     String fromVersion,
     String toVersion,
-  ) async => Uint8List(0);
+  ) async {
+    exported.add([fromVersion, toVersion]);
+    return Uint8List.fromList([80, 75]);
+  }
+
   @override
   Future<List<Json>> comments(String id) async => [];
   @override
@@ -84,7 +101,11 @@ class FakeApi implements ReviewApi {
     String? parentId,
   }) async => {'text': text};
   @override
-  Future<Json> collaboration(String id) async => collaborationValue;
+  Future<Json> collaboration(String id) async => {
+    'version': value['version'],
+    'decision_version': value['decision_version'],
+    ...collaborationValue,
+  };
   @override
   Future<List<Json>> audit(String id) async => [];
   @override
@@ -101,20 +122,6 @@ class FakeApi implements ReviewApi {
     String assignee,
     String status,
   ) async => {};
-  @override
-  Future<Json> updateApproval(
-    Json task,
-    String status, {
-    String note = '',
-  }) async {
-    approvalStatuses.add(status);
-    collaborationValue = {
-      ...collaborationValue,
-      'approval': {'status': status, 'note': note},
-    };
-    return {};
-  }
-
   @override
   Future<List<Json>> obligations(String id) async => [];
   @override
@@ -180,12 +187,20 @@ class FakeApi implements ReviewApi {
 }
 
 void main() {
-  testWidgets('提交审批使用后端接受的 pending 状态', (tester) async {
+  testWidgets('待重办指派阻止个人合同确认', (tester) async {
     final api = FakeApi()
+      ..value['decisions'] = {'f1': {}, 'f2': {}}
       ..collaborationValue = {
+        'my_role': 'owner',
+        'my_id': 'owner1',
         'members': [],
-        'assignments': [],
-        'approval': null,
+        'assignments': [
+          {
+            'finding_id': 'f1',
+            'assignee': 'reviewer',
+            'status': 'changes_requested',
+          },
+        ],
       };
     await tester.pumpWidget(
       MaterialApp(
@@ -193,22 +208,176 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('协作'));
-    await tester.pump();
-    await tester.tap(find.text('提交审批'));
+    await tester.scrollUntilVisible(
+      find.text('确认全部决定'),
+      400,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('确认全部决定'));
     await tester.pumpAndSettle();
-    expect(api.approvalStatuses, ['pending']);
+    expect(find.text('确认全部决定？'), findsNothing);
+    expect(find.textContaining('完成所有指派'), findsOneWidget);
   });
 
+  testWidgets('已有正式决定的未指派项不能由复核人认领', (tester) async {
+    final api = FakeApi()
+      ..value['decisions'] = {
+        'f1': {'action': 'skip'},
+      }
+      ..collaborationValue = {
+        'my_role': 'reviewer',
+        'my_id': 'reviewer',
+        'members': [],
+        'assignments': [],
+      };
+    await tester.pumpWidget(
+      MaterialApp(
+        home: TaskPage(api: api, id: 't1', initialSection: 3),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('认领并开始处理'), findsOneWidget);
+    // The only remaining claim is the undecided second finding.
+    expect(find.text('认领并开始处理'), findsNWidgets(1));
+  });
+  testWidgets('历史版本选择决定比较和导出的版本', (tester) async {
+    final api = FakeApi()
+      ..versionValues = [
+        {'version': 'v3', 'number': 3, 'status': 'review'},
+        {'version': 'v2', 'number': 2, 'status': 'review'},
+        {'version': 'v1', 'number': 1, 'status': 'review'},
+      ]
+      ..comparisonValue = {
+        'counts': {'changed': 1},
+        'changes': [
+          {
+            'kind': 'unchanged',
+            'moved': true,
+            'renumbered': true,
+            'old': {'text': '付款', 'anchor': '第二条'},
+            'new': {'text': '付款', 'anchor': '第三条'},
+          },
+        ],
+        'movement_counts': {'moved': 1, 'renumbered': 1},
+        'risk_comparison': {
+          'status': 'partial',
+          'notice': '部分历史风险待核实',
+          'before': {'high': 1, 'medium': 0, 'low': 0, 'total': 1},
+          'after': {'high': 0, 'medium': 0, 'low': 0, 'total': 0},
+          'counts': {'resolved': 1},
+          'changes': [
+            {
+              'kind': 'resolved',
+              'old': {'title': '付款期限', 'severity': 'high'},
+              'new': null,
+            },
+          ],
+        },
+      };
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(
+      const MethodChannel('cn.lexguard.lexguard/files'),
+      (_) async => true,
+    );
+    addTearDown(
+      () => messenger.setMockMethodCallHandler(
+        const MethodChannel('cn.lexguard.lexguard/files'),
+        null,
+      ),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: TaskPage(api: api, id: 't1'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('版本'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const ValueKey('version-from')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('version-from')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('版本 1').last);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('比较所选版本'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('比较所选版本'));
+    await tester.pumpAndSettle();
+    expect(api.compared, [
+      ['v1', 'v3'],
+    ]);
+    expect(find.textContaining('已消除（新版未检出）'), findsWidgets);
+    expect(find.textContaining('重新编号'), findsWidgets);
+    await tester.ensureVisible(find.text('导出版本修订稿'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('导出版本修订稿'));
+    await tester.pumpAndSettle();
+    expect(api.exported, [
+      ['v1', 'v3'],
+    ]);
+    await tester.ensureVisible(find.byKey(const ValueKey('version-to')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('version-to')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('版本 2').last);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('部分历史风险待核实'), findsNothing);
+    await tester.ensureVisible(find.byKey(const ValueKey('version-from')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('version-from')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('版本 2').last);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('比较所选版本'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('比较所选版本'));
+    await tester.pumpAndSettle();
+    expect(api.compared.last, ['v2', 'v1']);
+  });
+  testWidgets('缺少报告不展示零风险变化，窄屏仍显示条款差异', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(320, 680));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: VersionComparison(
+              value: {
+                'risk_comparison': {
+                  'status': 'unavailable',
+                  'before': {'high': 1, 'medium': 0, 'low': 0, 'total': 1},
+                  'after': null,
+                  'counts': {'added': 0, 'resolved': 0},
+                },
+                'changes': [
+                  {
+                    'kind': 'changed',
+                    'old': {'text': '原付款期限'},
+                    'new': {'text': '调整付款期限'},
+                  },
+                ],
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(find.textContaining('暂无统计'), findsOneWidget);
+    expect(find.textContaining('已消除 0'), findsNothing);
+    expect(find.textContaining('调整付款期限'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
   testWidgets('协作页提供非 owner 成员移除入口', (tester) async {
     final api = FakeApi()
       ..collaborationValue = {
+        'my_role': 'owner',
+        'my_id': 'owner',
         'members': [
           {'member': 'owner', 'role': 'owner', 'status': 'active'},
           {'member': 'reviewer', 'role': 'reviewer', 'status': 'active'},
         ],
         'assignments': [],
-        'approval': null,
       };
     await tester.pumpWidget(
       MaterialApp(
@@ -433,11 +602,11 @@ void main() {
     await tester.tap(find.text('版本'));
     await tester.pump();
     expect(find.text('当前版本'), findsOneWidget);
-    expect(find.text('版本 待同步'), findsOneWidget);
+    expect(find.text(versionTitle(api.value)), findsOneWidget);
 
     await tester.tap(find.text('协作'));
     await tester.pump();
-    expect(find.text('协作审批'), findsOneWidget);
+    expect(find.text('协作复核'), findsOneWidget);
     expect(find.text('合同成员'), findsOneWidget);
 
     await tester.tap(find.text('履约'));

@@ -9,7 +9,7 @@ _EXPLICIT_DATE = re.compile(r"(?P<year>20\d{2})\s*年\s*(?P<month>\d{1,2})\s*月
 _RELATIVE_DATE = re.compile(
     r"(?P<base>收到(?:交付物|成果|通知)|交付(?:完成)?|验收(?:通过)?|签收|合同生效|付款)"
     r"(?:后|之日起|起)?\s*(?P<count>[一二三四五六七八九十百千万零〇两\d]{1,4})\s*"
-    r"(?P<unit>个?工作日|个?日|天|个月|月)"
+    r"(?P<unit>个?工作日|个?自然日|日历日|个?日|天|个月|月)"
 )
 _CHINESE_DIGITS = {
     "零": 0,
@@ -503,3 +503,116 @@ def extract(
         )
     unique = {item["id"]: item for item in result}
     return list(unique.values())
+
+
+_PAYMENT_TERMS = re.compile(r"付款|支付|结算|回款|尾款|首付款|进度款|服务费|开发费")
+_ACCEPTANCE_TERMS = re.compile(r"验收|交付|签收")
+_NEGATED = re.compile(r"(?:无需|无须|不承担|不再|不予|不得).{0,8}(?:支付|付款|验收|交付)")
+_PERIOD = re.compile(r"每(?P<period>月|季度|年)\s*(?P<day>\d{1,2})\s*日")
+_RANGE = re.compile(
+    r"(?P<start>20\d{2}年\d{1,2}月\d{1,2}日)\s*起?\s*至\s*"
+    r"(?P<end>20\d{2}年\d{1,2}月\d{1,2}日)"
+)
+_AMOUNT = re.compile(rf"(?:人民币\s*)?({_MONEY_NUMBER})\s*元|(?<!\d)(\d{{1,3}}(?:\.\d{{1,2}})?)%")
+
+
+def extract_calendar(clauses, findings, version, *, contract_type="software", perspective="developer"):
+    """Include ordinary obligations alongside review findings, with explicit dates where supported."""
+    result = extract(clauses, findings, version, contract_type=contract_type, perspective=perspective)
+    if contract_type == "lease":
+        return result
+    covered = {(item["clause_id"], item["domain"]): item for item in result}
+    consumed = set()
+    term = next(
+        (
+            _RANGE.search(str(c.get("text", "")))
+            for c in clauses
+            if _RANGE.search(str(c.get("text", "")))
+        ),
+        None,
+    )
+    start = _date_from_string(term["start"]) if term else None
+    end = _date_from_string(term["end"]) if term else None
+    for clause in clauses:
+        sentences = [
+            s.strip()
+            for s in re.split(
+                r"[。；;\n]|[，,](?=第[一二三四五六七八九十\d]+期)|(?<=%)[，,]",
+                str(clause.get("text", "")),
+            )
+            if s.strip()
+        ]
+        for index, sentence in enumerate(sentences):
+            if _NEGATED.search(sentence):
+                continue
+            # A payment triggered by acceptance belongs to payment; the event is linked separately.
+            domain = (
+                "payment"
+                if _PAYMENT_TERMS.search(sentence)
+                else ("acceptance" if _ACCEPTANCE_TERMS.search(sentence) else None)
+            )
+            if not domain:
+                continue
+            key = (clause.get("id"), domain)
+            existing = covered.get(key) if key not in consumed else None
+            if existing:
+                consumed.add(key)
+            amount = _AMOUNT.search(sentence)
+            amount_text = (
+                amount[1] + "元"
+                if amount and amount[1]
+                else amount[2] + "%"
+                if amount and amount[2]
+                else None
+            )
+            period = _PERIOD.search(sentence) if domain == "payment" else None
+            if period and start and end and end >= start:
+                day = int(period["day"])
+                step = {"月": 1, "季度": 3, "年": 12}[period["period"]]
+                months = (end.year - start.year) * 12 + end.month - start.month
+                if 1 <= day <= 31 and months <= 120:
+                    first = True
+                    for offset in range(0, months + 1, step):
+                        year, month = _month_add(start.year, start.month, offset)
+                        due = date(year, month, min(day, monthrange(year, month)[1]))
+                        if start <= due <= end:
+                            item = _obligation(
+                                version,
+                                clause,
+                                domain,
+                                "周期付款",
+                                {
+                                    "kind": "explicit",
+                                    "text": period.group(),
+                                    "due_date": due.isoformat(),
+                                },
+                                source=sentence,
+                                suffix=f"calendar-{index}-{due.isoformat()}",
+                            )
+                            if first and existing:
+                                existing.update(
+                                    {k: item[k] for k in ("date_rule", "due_date", "source")}
+                                )
+                                existing["amount"] = amount_text
+                            else:
+                                result.append(item | {"amount": amount_text})
+                            first = False
+                    continue
+            rule = _date_rule(sentence)
+            if existing:
+                if rule["kind"] != "unspecified":
+                    existing.update(date_rule=rule, due_date=rule.get("due_date"))
+                if amount_text:
+                    existing["amount"] = amount_text
+                continue
+            item = _obligation(
+                version,
+                clause,
+                domain,
+                "付款事项" if domain == "payment" else "验收事项",
+                rule,
+                source=sentence,
+                suffix=f"calendar-{index}",
+            )
+            result.append(item | {"amount": amount_text})
+    return list({item["id"]: item for item in result}.values())

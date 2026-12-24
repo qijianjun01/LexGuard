@@ -12,18 +12,49 @@ from typing import Literal
 from uuid import UUID, uuid4
 
 from cryptography.fernet import InvalidToken
-from fastapi import Depends, FastAPI, HTTPException, Request, Response, UploadFile
+from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, model_validator
 
-from . import accounts, contracts, documents, obligations, quality, teams, versions, workflow
+from . import (
+    accounts,
+    calendar_api,
+    contract_library,
+    contracts,
+    documents,
+    exports_api,
+    knowledge,
+    laws,
+    obligations,
+    quality,
+    risk_comparison,
+    teams,
+    todos,
+    versions,
+    workflow,
+)
 from .accounts import task_user as auth
 from .db import Database, lock_task, remove
 
 DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 WEB_INDEX = Path(__file__).resolve().parents[2] / "frontend" / "index.html"
+WEB_ROOT = WEB_INDEX.parent
+WEB_ASSETS = frozenset(
+    {
+        "app.js",
+        "shared.js",
+        "account.js",
+        "collaboration.js",
+        "review.js",
+        "import.js",
+        "app.css",
+        "account.css",
+        "review.css",
+        "import.css",
+    }
+)
 PUBLIC = (
     "id",
     "version",
@@ -37,9 +68,8 @@ PUBLIC = (
     "expires_at",
 )
 Mode = Literal["rules", "single", "dual", "full"]
-MemberRole = Literal["reviewer", "approver"]
+MemberRole = Literal["reviewer"]
 AssignmentStatus = Literal["open", "in_review", "approved", "changes_requested"]
-ApprovalStatus = Literal["pending", "approved", "changes_requested"]
 
 
 class Version(BaseModel):
@@ -94,18 +124,6 @@ class AssignmentUpdate(Version):
     status: AssignmentStatus
 
 
-class ApprovalUpdate(Version):
-    model_config = ConfigDict(extra="forbid")
-    status: ApprovalStatus
-    note: str = Field(default="", max_length=4000)
-
-    @model_validator(mode="after")
-    def validate_note(self):
-        if re.search(r"[\x00-\x08\x0b\x0c\x0e-\x1f\ud800-\udfff\ufffe\uffff]", self.note):
-            raise ValueError("审批备注含非法字符")
-        return self
-
-
 def summary(row):
     return {key: row[key] for key in PUBLIC}
 
@@ -137,9 +155,10 @@ def review_profile(document, contract_type, perspective):
     raise HTTPException(422, "审查身份与合同类型不匹配，请重新选择")
 
 
-def get_row(conn, tid, user, *, lock=False):
+def get_row(conn, tid, user, *, lock=False, metadata_only=False):
+    fields = "id,version,status,decision_version" if metadata_only else "*"
     row = conn.execute(
-        "SELECT * FROM tasks WHERE id=%s AND owner=%s AND expires_at>now()"
+        f"SELECT {fields} FROM tasks WHERE id=%s AND owner=%s AND expires_at>now()"
         + (" FOR UPDATE" if lock else ""),
         (tid, user),
     ).fetchone()
@@ -148,9 +167,10 @@ def get_row(conn, tid, user, *, lock=False):
     return row
 
 
-def get_access_row(conn, tid, user, *, lock=False):
+def get_access_row(conn, tid, user, *, lock=False, metadata_only=False):
+    fields = "id,version,status,decision_version" if metadata_only else "*"
     row = conn.execute(
-        "SELECT * FROM tasks WHERE id=%s AND expires_at>now() AND "
+        f"SELECT {fields} FROM tasks WHERE id=%s AND expires_at>now() AND "
         "(owner=%s OR EXISTS (SELECT 1 FROM task_members "
         "WHERE task_id=tasks.id AND member=%s AND status='active'))" + (" FOR UPDATE" if lock else ""),
         (tid, user, user),
@@ -229,6 +249,19 @@ def details(db, row):
     return value
 
 
+def scoped_details(db, conn, row, user):
+    result = details(db, row) | contract_library.public_metadata(db, row)
+    if (
+        "team_standards" in result
+        and not conn.execute(
+            "SELECT 1 FROM team_members WHERE team_id=%s AND user_id=%s",
+            (row["knowledge_team_id"], user),
+        ).fetchone()
+    ):
+        result.pop("team_standards")
+    return result
+
+
 def collaboration_payload(db, conn, row):
     members = conn.execute(
         """SELECT m.member,m.role,m.status,m.created_by,m.created_at,u.nickname
@@ -242,22 +275,11 @@ def collaboration_payload(db, conn, row):
         ORDER BY updated_at DESC""",
         (row["id"], row["version"]),
     ).fetchall()
-    approval = conn.execute(
-        """SELECT status,reviewer,version,decision_version,note,updated_at
-        FROM task_approvals WHERE task_id=%s""",
-        (row["id"],),
-    ).fetchone()
-    if approval:
-        approval = dict(approval)
-        approval["note"] = (
-            db.read(row["id"], "approval", approval["note"])["note"] if approval["note"] else ""
-        )
     return {
         "version": row["version"],
         "decision_version": row["decision_version"],
         "members": members,
         "assignments": assignments,
-        "approval": approval,
     }
 
 
@@ -294,7 +316,7 @@ def record_event(db, conn, row, actor, action, payload=None):
 def extract_obligations(db, row):
     document = db.unpack(row, "document")
     report = db.unpack(row, "report") if row["report"] else {"findings": []}
-    return obligations.extract(
+    return obligations.extract_calendar(
         document["clauses"],
         report.get("findings", []),
         str(row["version"]),
@@ -303,61 +325,76 @@ def extract_obligations(db, row):
     )
 
 
-def obligation_details(db, row):
-    document = db.unpack(row, "document")
-    values = extract_obligations(db, row)
-    try:
-        mapping = mapping_for(db, row, document)
-    except HTTPException:
-        mapping = {}
-    for item in values:
-        item["source"] = documents.restore(item["source"], mapping)
-        item["title"] = documents.restore(item["title"], mapping)
+def obligation_details(db, row, user):
     with db.connect() as conn:
-        saved = conn.execute(
-            """SELECT obligation_id,status,due_date,reminder_days,version,decision_version
-            FROM obligations WHERE task_id=%s AND version=%s""",
-            (row["id"], row["version"]),
-        ).fetchall()
-    saved_by_id = {item["obligation_id"]: item for item in saved}
+        values = calendar_api.task_items(db, conn, row)
     for item in values:
-        saved_item = saved_by_id.get(item["id"])
-        if saved_item:
-            due_date = saved_item["due_date"]
-            status = saved_item["status"]
-            if status == "confirmed" and due_date and due_date < date.today():
-                status = "overdue"
-            item.update(
-                status=status,
-                due_date=due_date.isoformat() if due_date else None,
-                reminder_days=saved_item["reminder_days"],
-            )
-        item["version"] = row["version"]
         item["decision_version"] = row["decision_version"]
-    return values
+    return [calendar_api.present(item, owner=row["owner"], user=user, task=row) for item in values]
+
+
+def version_numbers(rows):
+    by_id = {row["version"]: row for row in rows}
+    numbers = {}
+    for row in rows:
+        chain = []
+        seen = set()
+        current = row["version"]
+        while current in by_id and current not in numbers and current not in seen:
+            seen.add(current)
+            chain.append(current)
+            current = by_id[current]["parent_version"]
+        number = numbers.get(current, len(numbers))
+        for identifier in reversed(chain):
+            number += 1
+            numbers[identifier] = number
+    return numbers
 
 
 def _compare_versions(db, conn, tid, user, from_version, to_version, *, access=False):
-    (get_access_row if access else get_row)(conn, tid, user)
+    task = (get_access_row if access else get_row)(conn, tid, user, lock=True, metadata_only=True)
+    if from_version == to_version:
+        raise HTTPException(422, "请选择两个不同的合同版本")
     rows = conn.execute(
-        """SELECT version FROM task_versions
+        "SELECT version,parent_version FROM task_versions WHERE task_id=%s ORDER BY created_at,version",
+        (tid,),
+    ).fetchall()
+    snapshots = conn.execute(
+        """SELECT version,status,document,report FROM task_versions
         WHERE task_id=%s AND version IN (%s,%s)""",
         (tid, from_version, to_version),
     ).fetchall()
-    if len(rows) != 2:
+    by_id = {row["version"]: row for row in snapshots}
+    if from_version not in by_id or to_version not in by_id:
         raise HTTPException(404, "合同版本不存在")
-    old = conn.execute(
-        "SELECT * FROM task_versions WHERE task_id=%s AND version=%s", (tid, from_version)
-    ).fetchone()
-    new = conn.execute(
-        "SELECT * FROM task_versions WHERE task_id=%s AND version=%s", (tid, to_version)
-    ).fetchone()
-    old_doc = db.read(tid, f"version:{from_version}:document", old["document"])
-    new_doc = db.read(tid, f"version:{to_version}:document", new["document"])
+    numbers = version_numbers(rows)
+
+    def load(identifier):
+        snapshot = by_id[identifier]
+        document = db.read(tid, f"version:{identifier}:document", snapshot["document"])
+        report = None
+        if identifier == task["version"]:
+            if task["status"] in ("review", "confirmed"):
+                current = conn.execute("SELECT report FROM tasks WHERE id=%s", (tid,)).fetchone()
+                if current["report"]:
+                    report = db.read(tid, "report", current["report"])
+        elif snapshot["status"] in ("review", "confirmed") and snapshot["report"]:
+            report = db.read(tid, f"version:{identifier}:report", snapshot["report"])
+        return document, report
+
+    old_doc, old_report = load(from_version)
+    new_doc, new_report = load(to_version)
+    diff = versions.compare_documents(old_doc, new_doc)
+    incomplete = any(doc.get("warnings") or doc.get("missing_attachments") for doc in (old_doc, new_doc))
     return {
         "from_version": from_version,
         "to_version": to_version,
-        **versions.compare_documents(old_doc, new_doc),
+        "from_number": numbers[from_version],
+        "to_number": numbers[to_version],
+        **diff,
+        "risk_comparison": risk_comparison.compare_risks(
+            diff["changes"], old_report, new_report, incomplete=incomplete
+        ),
     }
 
 
@@ -380,14 +417,18 @@ def create_app(database=None, *, worker=True):
 
     app = FastAPI(title="契盾 LexGuard", version="0.1.0", lifespan=lifespan)
 
+    app.include_router(exports_api.export_router())
     app.include_router(accounts.router)
     app.include_router(teams.router)
+    app.include_router(knowledge.router)
+    app.include_router(calendar_api.router)
+    app.include_router(contract_library.router)
 
     @app.middleware("http")
     async def guard(request, call_next):
         if request.url.scheme != "https":
             return JSONResponse({"detail": "需要 HTTPS"}, status_code=400)
-        if request.method in ("POST", "PUT"):
+        if request.method in ("POST", "PUT", "PATCH"):
             upload = request.url.path in ("/tasks", "/contracts/detect") or request.url.path.endswith(
                 "/versions"
             )
@@ -409,7 +450,34 @@ def create_app(database=None, *, worker=True):
 
     @app.get("/", include_in_schema=False)
     def root():
-        return FileResponse(WEB_INDEX, media_type="text/html; charset=utf-8")
+        return FileResponse(
+            WEB_INDEX,
+            media_type="text/html; charset=utf-8",
+            headers={
+                "Content-Security-Policy": (
+                    "default-src 'none'; base-uri 'self'; form-action 'self'; "
+                    "frame-ancestors 'none'; object-src 'none'; "
+                    "connect-src 'self'; script-src 'self'; "
+                    "style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:"
+                ),
+                "X-Content-Type-Options": "nosniff",
+                "Referrer-Policy": "strict-origin-when-cross-origin",
+            },
+        )
+
+    @app.get("/web/{name}", include_in_schema=False)
+    def web_asset(name: str):
+        if name not in WEB_ASSETS:
+            raise HTTPException(404, "网页资源不存在")
+        asset = WEB_ROOT / name
+        if not asset.is_file():
+            raise HTTPException(404, "网页资源不存在")
+        media_type = "text/css; charset=utf-8" if name.endswith(".css") else "text/javascript; charset=utf-8"
+        return FileResponse(
+            asset,
+            media_type=media_type,
+            headers={"X-Content-Type-Options": "nosniff"},
+        )
 
     @app.get("/health")
     def health(request: Request):
@@ -417,6 +485,17 @@ def create_app(database=None, *, worker=True):
             conn.execute("SELECT 1")
         configured = all(os.getenv("LEXGUARD_" + k) for k in ("BASE_URL", "MODEL", "API_KEY"))
         return {"status": "ok", "model_configured": configured}
+
+    @app.get("/laws")
+    def law_catalog(
+        q: str = Query("", max_length=160),
+        domain: laws.Domain | None = None,
+        contract_type: Literal["software", "lease"] | None = None,
+        history: bool = False,
+        offset: int = Query(0, ge=0, le=2147483647),
+        user=Depends(auth),
+    ):
+        return laws.catalog(q, domain, contract_type, history, offset)
 
     @app.post("/contracts/detect")
     def detect_contract(file: UploadFile, mode: Literal["rules", "dual"] = "rules", user=Depends(auth)):
@@ -431,6 +510,7 @@ def create_app(database=None, *, worker=True):
         mode: Mode | None = None,
         contract_type: Literal["software", "lease"] | None = None,
         perspective: Literal["developer", "tenant", "landlord"] | None = None,
+        team_id: UUID | None = None,
         user=Depends(auth),
     ):
         db = request.app.state.db
@@ -450,10 +530,13 @@ def create_app(database=None, *, worker=True):
                     raise HTTPException(401, "账号不可用")
                 source = db.seal(tid, "source", data)
                 payload = db.seal(tid, "document", document)
+                snapshot = knowledge.snapshot(conn, user, team_id, contract_type, db)
                 row = conn.execute(
                     """INSERT INTO tasks
-                    (id,owner,version,mode,contract_type,perspective,source,document,mapping,expires_at)
-                    VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,now()+%s*interval '1 day') RETURNING *""",
+                    (id,owner,version,mode,contract_type,perspective,source,document,mapping,expires_at,
+                    knowledge_team_id,knowledge_snapshot)
+                    VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,now()+%s*interval '1 day',%s,%s)
+                    RETURNING *""",
                     (
                         tid,
                         user,
@@ -465,8 +548,11 @@ def create_app(database=None, *, worker=True):
                         payload,
                         db.seal(tid, "mapping", mapping),
                         db.days,
+                        team_id,
+                        db.seal(tid, "knowledge_snapshot", snapshot) if team_id else None,
                     ),
                 ).fetchone()
+                contract_library.save_import_meta(db, conn, tid, file.filename, contract_type)
                 conn.execute(
                     """INSERT INTO task_versions
                     (task_id,version,label,status,summary,source,document)
@@ -497,34 +583,60 @@ def create_app(database=None, *, worker=True):
 
     @app.get("/tasks")
     def recent(request: Request, user=Depends(auth)):
-        with request.app.state.db.connect() as conn:
-            return conn.execute(
+        db = request.app.state.db
+        with db.connect() as conn:
+            rows = conn.execute(
                 "SELECT "
                 + ",".join(PUBLIC)
-                + " FROM tasks WHERE expires_at>now() AND "
+                + ",contract_meta,owner FROM tasks WHERE expires_at>now() AND "
                 + "(owner=%s OR EXISTS (SELECT 1 FROM task_members "
                 + "WHERE task_id=tasks.id AND member=%s AND status='active')) "
                 + "ORDER BY created_at DESC LIMIT 100",
                 (user, user),
             ).fetchall()
 
+            return [
+                summary(row)
+                | contract_library.public_metadata(db, row)
+                | {"can_delete": row["owner"] == user}
+                for row in rows
+            ]
+
+    @app.get("/tasks/todos")
+    def my_todos(request: Request, offset: int = Query(0, ge=0, le=2147483647), user=Depends(auth)):
+        db = request.app.state.db
+        with db.connect() as conn, conn.transaction():
+            conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
+            return todos.list_todos(db, conn, user, offset)
+
     @app.get("/tasks/{tid}")
     def task(request: Request, tid: UUID, user=Depends(auth)):
         db = request.app.state.db
-        with db.connect() as conn:
-            return details(db, get_access_row(conn, tid, user))
+        with db.connect() as conn, conn.transaction():
+            conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
+            row = get_access_row(conn, tid, user)
+            return scoped_details(db, conn, row, user)
 
     @app.get("/tasks/{tid}/versions")
     def list_versions(request: Request, tid: UUID, user=Depends(auth)):
         db = request.app.state.db
-        with db.connect() as conn:
-            get_access_row(conn, tid, user)
+        with db.connect() as conn, conn.transaction():
+            task = get_access_row(conn, tid, user, lock=True, metadata_only=True)
             rows = conn.execute(
                 """SELECT version,parent_version,created_at,label,status,summary
-                FROM task_versions WHERE task_id=%s ORDER BY created_at DESC""",
+                FROM task_versions WHERE task_id=%s ORDER BY created_at,version""",
                 (tid,),
             ).fetchall()
-            return rows
+            numbers = version_numbers(rows)
+            return [
+                row
+                | {
+                    "number": numbers[row["version"]],
+                    "label": f"版本 {numbers[row['version']]}",
+                    "status": task["status"] if row["version"] == task["version"] else row["status"],
+                }
+                for row in sorted(rows, key=lambda row: numbers[row["version"]], reverse=True)
+            ]
 
     @app.get("/tasks/{tid}/versions/compare")
     def compare_versions(
@@ -535,7 +647,7 @@ def create_app(database=None, *, worker=True):
         user=Depends(auth),
     ):
         db = request.app.state.db
-        with db.connect() as conn:
+        with db.connect() as conn, conn.transaction():
             return _compare_versions(db, conn, tid, user, from_version, to_version, access=True)
 
     @app.post("/tasks/{tid}/versions/compare/export")
@@ -547,10 +659,15 @@ def create_app(database=None, *, worker=True):
         user=Depends(auth),
     ):
         db = request.app.state.db
-        with db.connect() as conn:
+        with db.connect() as conn, conn.transaction():
             comparison = _compare_versions(db, conn, tid, user, from_version, to_version, access=True)
         data = documents.render_version_diff_docx(
-            comparison["changes"], str(from_version), str(to_version)
+            comparison["changes"],
+            str(from_version),
+            str(to_version),
+            risk_comparison=comparison["risk_comparison"],
+            from_number=comparison["from_number"],
+            to_number=comparison["to_number"],
         )
         return Response(
             data,
@@ -597,7 +714,7 @@ def create_app(database=None, *, worker=True):
                 (task_id,version,parent_version,label,status,summary,source,document,report,draft)
                 VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
                 ON CONFLICT (task_id, version) DO UPDATE SET
-                    label=EXCLUDED.label, status=EXCLUDED.status, summary=EXCLUDED.summary,
+                    status=EXCLUDED.status,
                     source=EXCLUDED.source, document=EXCLUDED.document,
                     report=EXCLUDED.report, draft=EXCLUDED.draft""",
                 (
@@ -606,7 +723,14 @@ def create_app(database=None, *, worker=True):
                     None,
                     "历史版本",
                     row["status"],
-                    Jsonb(diff["counts"]),
+                    Jsonb(
+                        {
+                            "added": 0,
+                            "removed": 0,
+                            "changed": 0,
+                            "unchanged": len(old_document["clauses"]),
+                        }
+                    ),
                     db.seal(tid, f"version:{old_version}:source", old_source),
                     db.seal(tid, f"version:{old_version}:document", old_document),
                     None
@@ -618,11 +742,20 @@ def create_app(database=None, *, worker=True):
                 ),
             )
             workflow.reset_workflow(conn, tid)
-            conn.execute("DELETE FROM obligations WHERE task_id=%s", (tid,))
+            calendar_api.archive_task(db, conn, row)
             conn.execute("DELETE FROM task_assignments WHERE task_id=%s", (tid,))
-            conn.execute("DELETE FROM task_approvals WHERE task_id=%s", (tid,))
+            team_id = row["knowledge_team_id"]
+            if (
+                team_id
+                and not conn.execute(
+                    "SELECT 1 FROM team_members WHERE team_id=%s AND user_id=%s", (team_id, user)
+                ).fetchone()
+            ):
+                team_id = None
+            snapshot = knowledge.snapshot(conn, user, team_id, row["contract_type"], db)
             current = conn.execute(
                 """UPDATE tasks SET version=%s,source=%s,document=%s,mapping=%s,
+                knowledge_team_id=%s,knowledge_snapshot=%s,
                 report=NULL,draft=NULL,exported=NULL,status='queued',step='queued',
                 decision_version=0,cycle=cycle+1 WHERE id=%s RETURNING *""",
                 (
@@ -630,6 +763,8 @@ def create_app(database=None, *, worker=True):
                     db.seal(tid, "source", data),
                     db.seal(tid, "document", document),
                     db.seal(tid, "mapping", mapping),
+                    team_id,
+                    db.seal(tid, "knowledge_snapshot", snapshot) if team_id else None,
                     tid,
                 ),
             ).fetchone()
@@ -678,7 +813,7 @@ def create_app(database=None, *, worker=True):
     @app.post("/tasks/{tid}/comments", status_code=201)
     def add_comment(request: Request, tid: UUID, body: CommentCreate, user=Depends(auth)):
         db = request.app.state.db
-        with collaboration_write(db, tid, user, body, ("owner", "reviewer", "approver")) as (conn, row):
+        with collaboration_write(db, tid, user, body, ("owner", "reviewer")) as (conn, row):
             if row["status"] not in ("review", "confirmed"):
                 raise HTTPException(409, "当前状态不能添加备注")
             if body.finding_id:
@@ -729,9 +864,15 @@ def create_app(database=None, *, worker=True):
     @app.get("/tasks/{tid}/collaboration")
     def collaboration(request: Request, tid: UUID, user=Depends(auth)):
         db = request.app.state.db
-        with db.connect() as conn:
+        with db.connect() as conn, conn.transaction():
+            conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
             row = get_access_row(conn, tid, user)
-            return collaboration_payload(db, conn, row)
+            data = collaboration_payload(db, conn, row)
+            role = member_role(conn, tid, user)
+            return data | {
+                "my_role": role,
+                "my_id": user,
+            }
 
     @app.get("/tasks/{tid}/audit")
     def audit(request: Request, tid: UUID, user=Depends(auth)):
@@ -819,9 +960,9 @@ def create_app(database=None, *, worker=True):
             if not changed:
                 raise HTTPException(404, "成员不存在或已移除")
             conn.execute(
-                """UPDATE task_assignments SET status='open',updated_by=%s,updated_at=now()
-                WHERE task_id=%s AND assignee=%s""",
-                (user, tid, member),
+                """UPDATE task_assignments SET assignee=%s,status='open',updated_by=%s,updated_at=now()
+                WHERE task_id=%s AND assignee=%s AND version=%s AND status<>'approved'""",
+                (user, user, tid, member, row["version"]),
             )
             record_event(db, conn, row, user, "member_removed", {"member": member})
             return {"version": row["version"], "decision_version": row["decision_version"]}
@@ -836,11 +977,50 @@ def create_app(database=None, *, worker=True):
     ):
         db = request.app.state.db
         with collaboration_write(db, tid, user, body, ("owner", "reviewer")) as (conn, row):
-            if member_role(conn, tid, body.assignee) is None:
+            if row["status"] != "review":
+                raise HTTPException(409, "当前不能修改指派")
+            role = member_role(conn, tid, user)
+            target_role = member_role(conn, tid, body.assignee)
+            if target_role is None:
                 raise HTTPException(404, "指派成员不存在或已移除")
+            existing = conn.execute(
+                """SELECT finding_id,assignee,status,version,decision_version,updated_by,updated_at
+                FROM task_assignments WHERE task_id=%s AND finding_id=%s""",
+                (tid, finding_id),
+            ).fetchone()
+            if role == "reviewer":
+                if (
+                    body.assignee != user
+                    or body.status != "in_review"
+                    or (existing and existing["assignee"] != user)
+                ):
+                    raise HTTPException(403, "复核人只能认领或处理自己的条款")
+                if existing and existing["status"] not in ("open", "in_review", "changes_requested"):
+                    raise HTTPException(409, "已处理条款需由所有者重新指派")
+                if not existing and row["draft"] and finding_id in db.unpack(row, "draft"):
+                    raise HTTPException(409, "该条款已有复核决定，请由所有者指派")
+            elif body.status not in ("open", "changes_requested"):
+                raise HTTPException(403, "完成状态由保存复核决定自动更新")
+            elif body.status == "changes_requested" and (
+                not existing or existing["assignee"] != body.assignee
+            ):
+                raise HTTPException(409, "请先指派条款再要求重新处理")
             report = db.unpack(row, "report") if row["report"] else {"findings": []}
             if not any(item["id"] == finding_id for item in report["findings"]):
                 raise HTTPException(404, "审查项不存在")
+            if existing and existing["assignee"] == body.assignee and existing["status"] == body.status:
+                return {
+                    "version": row["version"],
+                    "decision_version": row["decision_version"],
+                    "assignment": existing,
+                }
+            if existing and role == "owner":
+                # Reject delayed submissions from before reassignment or a request for rework.
+                row["decision_version"] = conn.execute(
+                    "UPDATE tasks SET decision_version=decision_version+1 WHERE id=%s "
+                    "RETURNING decision_version",
+                    (tid,),
+                ).fetchone()["decision_version"]
             assignment = conn.execute(
                 """INSERT INTO task_assignments
                 (task_id,finding_id,assignee,status,version,decision_version,updated_by)
@@ -874,58 +1054,12 @@ def create_app(database=None, *, worker=True):
                 "assignment": assignment,
             }
 
-    @app.put("/tasks/{tid}/approval")
-    def update_approval(request: Request, tid: UUID, body: ApprovalUpdate, user=Depends(auth)):
-        db = request.app.state.db
-        with collaboration_write(db, tid, user, body, ("owner", "approver")) as (conn, row):
-            if row["status"] not in ("review", "confirmed"):
-                raise HTTPException(409, "当前状态不能审批")
-            if body.status == "approved":
-                if row["mapping"] is None:
-                    raise HTTPException(409, "脱敏映射缺失，不能审批")
-                report = db.unpack(row, "report") if row["report"] else {"findings": []}
-                draft = db.unpack(row, "draft") if row["draft"] else {}
-                if set(draft) != {item["id"] for item in report["findings"]}:
-                    raise HTTPException(409, "请先逐条处理审查项")
-            note = db.seal(tid, "approval", {"note": body.note})
-            approval = conn.execute(
-                """INSERT INTO task_approvals
-                (task_id,status,reviewer,version,decision_version,note)
-                VALUES (%s,%s,%s,%s,%s,%s)
-                ON CONFLICT (task_id) DO UPDATE SET
-                    status=EXCLUDED.status,reviewer=EXCLUDED.reviewer,
-                    version=EXCLUDED.version,decision_version=EXCLUDED.decision_version,
-                    note=EXCLUDED.note,updated_at=now()
-                RETURNING status,reviewer,version,decision_version,updated_at""",
-                (
-                    tid,
-                    body.status,
-                    user,
-                    row["version"],
-                    row["decision_version"],
-                    note,
-                ),
-            ).fetchone()
-            record_event(
-                db,
-                conn,
-                row,
-                user,
-                "approval_updated",
-                {"status": body.status, "note": body.note},
-            )
-            return {
-                "version": row["version"],
-                "decision_version": row["decision_version"],
-                "approval": approval | {"note": body.note},
-            }
-
     @app.get("/tasks/{tid}/obligations")
     def list_obligations(request: Request, tid: UUID, user=Depends(auth)):
         db = request.app.state.db
         with db.connect() as conn:
             row = get_access_row(conn, tid, user)
-        return obligation_details(db, row)
+        return obligation_details(db, row, user)
 
     @app.put("/tasks/{tid}/obligations/{obligation_id}")
     def update_obligation(
@@ -939,33 +1073,7 @@ def create_app(database=None, *, worker=True):
         with write(db, tid, user, body) as (conn, row):
             if row["status"] not in ("review", "confirmed"):
                 raise HTTPException(409, "当前状态不能确认履约事项")
-            generated = extract_obligations(db, row)
-            item = next((value for value in generated if value["id"] == obligation_id), None)
-            if item is None:
-                raise HTTPException(404, "履约事项不存在或版本已变化")
-            if body.status == "confirmed" and body.due_date is None:
-                raise HTTPException(422, "确认履约事项前必须填写日期")
-            conn.execute(
-                """INSERT INTO obligations
-                (task_id,obligation_id,version,decision_version,status,due_date,reminder_days,updated_by)
-                VALUES (%s,%s,%s,%s,%s,%s,%s,%s)
-                ON CONFLICT (task_id,obligation_id) DO UPDATE SET
-                    version=EXCLUDED.version, decision_version=EXCLUDED.decision_version,
-                    status=EXCLUDED.status, due_date=EXCLUDED.due_date,
-                    reminder_days=EXCLUDED.reminder_days, updated_by=EXCLUDED.updated_by,
-                    updated_at=now()""",
-                (
-                    tid,
-                    obligation_id,
-                    row["version"],
-                    row["decision_version"],
-                    body.status,
-                    body.due_date,
-                    body.reminder_days,
-                    user,
-                ),
-            )
-        return next(value for value in obligation_details(db, row) if value["id"] == obligation_id)
+            return calendar_api.legacy_update(db, conn, user, row, obligation_id, body)
 
     @app.get("/tasks/{tid}/events")
     async def events(request: Request, tid: UUID, user=Depends(auth)):
@@ -1006,7 +1114,20 @@ def create_app(database=None, *, worker=True):
     @app.put("/tasks/{tid}/decisions/{finding_id}")
     def decide(request: Request, tid: UUID, finding_id: str, body: Decision, user=Depends(auth)):
         db = request.app.state.db
-        with write(db, tid, user, body, allow_replay=True) as (conn, row):
+        with db.connect() as conn, conn.transaction():
+            row = get_access_row(conn, tid, user, lock=True)
+            if body.version != row["version"]:
+                raise HTTPException(409, "合同版本已变更，请重新查询")
+            role = require_role(conn, tid, user, ("owner", "reviewer"))
+            assignment = conn.execute(
+                """SELECT assignee,status FROM task_assignments
+                WHERE task_id=%s AND finding_id=%s AND version=%s""",
+                (tid, finding_id, row["version"]),
+            ).fetchone()
+            if role == "reviewer" and (not assignment or assignment["assignee"] != user):
+                raise HTTPException(403, "复核人只能处理本人已指派的条款")
+            if not lock_task(conn, tid):
+                raise HTTPException(409, "审查仍在运行，请稍后重试")
             if row["status"] != "review":
                 raise HTTPException(409, "当前不在待复核状态")
             draft = db.unpack(row, "draft") if row["draft"] else {}
@@ -1017,6 +1138,7 @@ def create_app(database=None, *, worker=True):
                 last.get("revision") == current
                 and body.decision_version in (current, current - 1)
                 and all(change[k] == last[k] for k in change)
+                and (not assignment or assignment["status"] == "approved")
             ):
                 return summary(row) | {"decision": last}
             if current != body.decision_version:
@@ -1031,13 +1153,24 @@ def create_app(database=None, *, worker=True):
             change.update(issue=issue, revision=current + 1)
             draft[finding_id] = change
             conn.execute(
-                "INSERT INTO decisions(task_id,revision,payload) VALUES (%s,%s,%s)",
-                (tid, current + 1, db.seal(tid, "decision", {"finding_id": finding_id, **change})),
+                "INSERT INTO decisions(task_id,version,revision,payload) VALUES (%s,%s,%s,%s)",
+                (
+                    tid,
+                    row["version"],
+                    current + 1,
+                    db.seal(tid, "decision", {"finding_id": finding_id, **change}),
+                ),
             )
             conn.execute(
                 "UPDATE tasks SET draft=%s,decision_version=decision_version+1 WHERE id=%s",
                 (db.seal(tid, "draft", draft), tid),
             )
+            if assignment and assignment["status"] != "approved":
+                conn.execute(
+                    """UPDATE task_assignments SET status='approved',decision_version=%s,
+                    updated_by=%s,updated_at=now() WHERE task_id=%s AND finding_id=%s""",
+                    (current + 1, user, tid, finding_id),
+                )
             event_row = dict(row)
             event_row["decision_version"] = current + 1
             record_event(db, conn, event_row, user, "decision_saved", {"finding_id": finding_id})
@@ -1055,6 +1188,13 @@ def create_app(database=None, *, worker=True):
             draft = db.unpack(row, "draft") if row["draft"] else {}
             if set(draft) != {f["id"] for f in report["findings"]}:
                 raise HTTPException(409, "请先逐条处理审查项")
+            assignments = conn.execute(
+                """SELECT finding_id,status FROM task_assignments
+                WHERE task_id=%s AND version=%s""",
+                (tid, row["version"]),
+            ).fetchall()
+            if any(a["status"] != "approved" or a["finding_id"] not in draft for a in assignments):
+                raise HTTPException(409, "请先完成所有指派条款")
             document = db.unpack(row, "document")
             mapping = mapping_for(db, row, document)
             clauses = {c["id"]: c for c in document["clauses"]}

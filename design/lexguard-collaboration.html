@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LexGuard · 团队协作复核设计稿</title>
+<style>
+:root{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#103b3b;background:#eef8f5}
+body{margin:0}.wrap{max-width:1120px;margin:auto;padding:28px}.hero,.panel,.phone{background:#fff;border:1px solid #c8e4dc;border-radius:20px;box-shadow:0 12px 30px #0c554018}.hero{padding:24px;margin-bottom:18px}.hero h1{margin:0 0 8px;font-size:26px}.muted{color:#587271}.layout{display:grid;grid-template-columns:280px 1fr;gap:18px}.panel{padding:18px}.panel h2{margin-top:0;font-size:18px}.steps{padding-left:22px;line-height:1.8}.panel label{display:block;font-weight:650;margin:14px 0 6px}.panel select,.phone select,.phone textarea{width:100%;box-sizing:border-box;border:1px solid #b9d9d1;border-radius:10px;padding:10px;background:#f7fcfb;color:#103b3b}.phone{max-width:560px;min-height:650px;overflow:hidden}.top{padding:16px 20px;background:linear-gradient(120deg,#b9f3df,#d8f6ff);font-weight:700}.tabs{display:flex;gap:8px;padding:12px 16px;border-bottom:1px solid #d8ece7}.tabs button,.actions button{border:0;border-radius:12px;padding:10px 14px;background:#e8f5f1;color:#164b49;cursor:pointer}.tabs button[aria-selected=true],.actions .primary{background:#1b706b;color:#fff}.content{padding:16px}.card{border:1px solid #d2e9e2;border-radius:14px;padding:14px;margin:12px 0}.card h3{margin:0 0 8px;font-size:16px}.pill{display:inline-block;border-radius:999px;padding:4px 9px;background:#e3f5ed;font-size:13px}.pill.warn{background:#fff0d6;color:#925d00}.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.status{min-height:20px;margin-top:14px;color:#236b60;font-size:14px}.hint{margin:10px 0 0;padding:10px 12px;border-radius:10px;background:#f3faf8;color:#476965;font-size:13px}@media(max-width:760px){.layout{grid-template-columns:1fr}.phone{max-width:none}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<section class="hero"><h1>多人协作复核</h1><p class="muted">体验合同条款指派、复核、重办、待办和最终确认。示例状态只在当前页面保存。</p></section>
+<div class="layout">
+<aside class="panel">
+<h2>体验流程</h2>
+<ol class="steps">
+<li>所有者将审查项分配给复核人。</li>
+<li>复核人保存决定，指派自动标为已处理。</li>
+<li>所有者可要求重办或重新指派。</li>
+<li>全部决定完成后，所有者确认并导出。</li>
+</ol>
+<label for="role">当前角色</label>
+<select id="role"><option value="owner">合同所有者 · 林宁</option><option value="reviewer">复核人 · 陈晨</option></select>
+<label for="mode">合同场景</label>
+<select id="mode"><option value="team">团队合同</option><option value="personal">个人合同</option></select>
+<div class="actions"><button id="reset">重置示例</button></div>
+<div id="notice" class="status" role="status"></div>
+</aside>
+<section class="phone" aria-label="Android 页面示例">
+<div class="top">‹　契盾 LexGuard　·　合同工作区</div>
+<nav class="tabs" aria-label="页面"><button data-page="collab" aria-selected="true">协作复核</button><button data-page="todos" aria-selected="false">我的待办</button></nav>
+<div id="content" class="content"></div>
+</section>
+</div>
+</main>
+<script>
+const role=document.querySelector('#role'),mode=document.querySelector('#mode'),content=document.querySelector('#content'),notice=document.querySelector('#notice');
+let state={},page='collab',filter='all';
+const escapeText=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function reset(){state={assigned:false,processed:false,rework:false,started:false,confirmed:false,revision:1};page='collab';filter='all';notice.textContent='';render()}
+function message(text){notice.textContent=text;render()}
+function bump(){state.revision++}
+function render(){
+ const owner=role.value==='owner',reviewer=role.value==='reviewer',team=mode.value==='team';
+ document.querySelectorAll('[data-page]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.page===page)));
+ const ready=state.processed&&!state.rework;
+ const card=(title,body)=>'<div class="card"><h3>'+title+'</h3>'+body+'</div>';
+ const btn=(id,label,disabled=false,primary=false)=>'<button data-action="'+id+'" '+(disabled?'disabled':'')+' class="'+(primary?'primary':'')+'">'+label+'</button>';
+ if(page==='todos'){
+  let todo='';
+  if((filter==='all'||filter===(state.rework?'rework':'review'))&&reviewer&&state.assigned&&!ready&&!state.confirmed)todo=card(state.rework?'需重办 · 回款期限':'待我处理 · 回款期限','<p class="muted">合同 LG-032 · 版本 3</p><div class="actions">'+btn('open','打开条款')+'</div>');
+  if((filter==='all'||filter==='review')&&owner&&!state.confirmed){
+   if(!ready)todo+=card('继续复核合同','<p class="muted">合同 LG-032 · 版本 3</p><div class="actions">'+btn('open','打开合同')+'</div>');
+   else todo+=card('确认复核结果','<p class="muted">全部决定和指派已完成</p><div class="actions">'+btn('open','打开合同')+'</div>');
+  }
+  content.innerHTML='<h2>我的待办</h2><label for="filter">筛选事项</label><select id="filter"><option value="all">全部</option><option value="review">待我处理</option><option value="rework">需重办</option></select>'+(todo||card('暂无待办','<p class="muted">当前角色没有需要处理的事项。</p>'));
+  const select=content.querySelector('#filter');select.value=filter;select.onchange=()=>{filter=select.value;render()};return;
+ }
+ let body='<h2>合同 LG-032</h2><small>软件开发外包合同 · 版本 3</small>';
+ body+=card('协作复核','<p><span class="pill '+(state.rework?'warn':'')+'">'+(state.rework?'需重办':state.processed?'已处理':state.started?'处理中':state.assigned?'待处理':team?'待分配':'个人复核')+'</span></p><p class="muted">'+(team?'团队成员按条款协作，最终由所有者确认。':'个人合同由所有者直接复核。')+'</p>');
+ body+=card('条款指派','<p>回款期限</p><span class="pill">'+(state.rework?'需重办':state.processed?'已处理':state.started?'处理中':state.assigned?'待处理':'尚未指派')+'</span><small>'+(state.assigned?'复核人 · 陈晨':'合同所有者可直接复核')+'</small><div class="actions">'+
+ (owner&&!state.confirmed?btn('assign',state.assigned?'重新指派':'指派给复核人')+(state.processed?btn('rework','要求重办'):''):'')+
+ (reviewer&&!state.assigned&&!state.processed&&!state.confirmed?btn('claim','认领并开始处理'):'')+
+ (reviewer&&state.assigned&&!ready&&!state.confirmed?btn('start','开始处理')+btn('decide','保存复核决定',false,true):'')+
+ (owner&&!state.processed?btn('own','自行处理',false,true):'')+
+ (owner&&state.processed&&!state.confirmed?btn('edit','修改决定'):'')+'</div>');
+ const canConfirm=ready&&!state.confirmed;
+ body+=card('最终确认与导出','<p class="muted">'+(state.confirmed?'已确认':canConfirm?'可确认当前版本':'请完成全部复核决定和指派')+'</p><div class="actions">'+(owner?btn('confirm','确认全部决定',!canConfirm,true)+btn('export','导出最终稿',!state.confirmed):'')+'</div>');
+ content.innerHTML=body;
+}
+document.addEventListener('click',e=>{const pageButton=e.target.closest('[data-page]');if(pageButton){page=pageButton.dataset.page;render();return}const button=e.target.closest('[data-action]');if(!button||button.disabled)return;const a=button.dataset.action;if(a==='open'){page='collab';render();return}if(a==='assign'){state.assigned=true;state.processed=false;state.rework=false;state.started=false;bump();message('条款已指派，等待复核。')}if(a==='claim'){state.assigned=true;state.started=true;message('已认领并开始处理。')}if(a==='rework'){state.rework=true;state.started=false;bump();message('已要求重办。')}if(a==='start'){state.started=true;message('已开始处理。')}if(a==='decide'||a==='own'||a==='edit'){if(a==='own')state.assigned=false;state.processed=true;state.rework=false;bump();message('复核决定已保存。')}if(a==='confirm'){state.confirmed=true;message('合同已确认。')}if(a==='export'){message('已进入最终稿保存流程。')}});
+role.onchange=()=>{notice.textContent='';filter='all';render()};mode.onchange=reset;document.querySelector('#reset').onclick=reset;reset();
+</script>
+</body>
+</html>

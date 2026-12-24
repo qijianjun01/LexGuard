@@ -7,7 +7,7 @@ def version(task):
     return {"version": task["version"], "decision_version": task["decision_version"]}
 
 
-def test_member_can_read_and_assign_but_cannot_approve(api, db, upload):
+def test_member_can_read_assign_and_comment(api, db, upload):
     task = upload()
     path = "/tasks/" + task["id"]
     member = api.post(
@@ -42,49 +42,38 @@ def test_member_can_read_and_assign_but_cannot_approve(api, db, upload):
         )
         assert comment.status_code == 201, comment.text
 
-        approval = reviewer.put(
-            path + "/approval",
-            json=version(task) | {"status": "changes_requested", "note": "需要重新复核"},
-        )
-        assert approval.status_code == 403
-
-
-def test_owner_can_approve_and_revoked_member_loses_access(api, db, upload):
-    task = upload()
-    path = "/tasks/" + task["id"]
-    assert api.post(
-        path + "/members",
-        json=version(task) | {"member": "two", "role": "approver"},
-    ).status_code == 201
-
-    approval = api.put(
-        path + "/approval",
-        json=version(task) | {"status": "changes_requested", "note": "先补证据"},
-    )
-    assert approval.status_code == 200, approval.text
-    assert approval.json()["approval"]["status"] == "changes_requested"
-
-    removed = api.request(
-        "DELETE",
-        path + "/members/two",
-        json=version(task),
-    )
-    assert removed.status_code == 200, removed.text
-
-    with TestClient(
-        create_app(db, worker=False),
-        base_url="https://testserver",
-        headers={"Authorization": "Bearer " + "b" * 40},
-    ) as revoked:
-        assert revoked.get(path).status_code == 404
+        removed = reviewer.request("DELETE", path + "/members/two", json=version(task))
+        assert removed.status_code == 403
 
 
 def test_collaboration_rejects_stale_version_and_unknown_member(api, upload):
     task = upload()
     path = "/tasks/" + task["id"]
     stale = {"version": task["version"], "decision_version": 99}
-    assert api.post(path + "/members", json=stale | {"member": "two", "role": "reviewer"}).status_code == 409
-    assert api.post(
-        path + "/members",
-        json=version(task) | {"member": "unknown", "role": "reviewer"},
-    ).status_code == 422
+    assert (
+        api.post(path + "/members", json=stale | {"member": "two", "role": "reviewer"}).status_code
+        == 409
+    )
+    assert (
+        api.post(
+            path + "/members",
+            json=version(task) | {"member": "unknown", "role": "reviewer"},
+        ).status_code
+        == 422
+    )
+
+
+def test_team_approval_api_and_role_are_removed(api, upload):
+    task = upload()
+    path = "/tasks/" + task["id"]
+    workspace = api.get(path + "/collaboration").json()
+    assert "approval" not in workspace
+    assert "approval_required" not in workspace
+    assert api.put(path + "/approval", json=version(task) | {"status": "approved"}).status_code == 404
+    assert (
+        api.post(
+            path + "/members",
+            json=version(task) | {"member": "two", "role": "approver"},
+        ).status_code
+        == 422
+    )

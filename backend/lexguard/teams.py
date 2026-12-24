@@ -36,7 +36,7 @@ class MemberInvite(BaseModel):
     @field_validator("role")
     @classmethod
     def valid_role(cls, value: str) -> str:
-        if value not in {"reviewer", "approver"}:
+        if value != "reviewer":
             raise ValueError("团队成员角色无效")
         return value
 
@@ -90,8 +90,8 @@ def share_team(conn, user_id: str, other_id: str) -> bool:
             JOIN team_members b ON b.team_id=a.team_id
             JOIN teams t ON t.id=a.team_id
             WHERE a.user_id=%s AND b.user_id=%s
-              AND a.role IN ('owner','reviewer','approver')
-              AND b.role IN ('owner','reviewer','approver')
+              AND a.role IN ('owner','reviewer')
+              AND b.role IN ('owner','reviewer')
               AND (SELECT deleted_at FROM users WHERE id=a.user_id) IS NULL
               AND (SELECT deleted_at FROM users WHERE id=b.user_id) IS NULL
             LIMIT 1""",

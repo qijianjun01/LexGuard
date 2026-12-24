@@ -1,0 +1,139 @@
+:root {
+  --ink:#163731; --muted:#5d726e; --green:#006b5d; --mint:#e2f4ee; --line:#dce6e2;
+  --bg:#f4f7f6; --error:#a23f30; --amber:#935310;
+  color:var(--ink); background:var(--bg);
+  font:14px/1.6 "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+}
+* { box-sizing:border-box }
+[hidden] { display:none!important }
+body,h1,h2,h3,p { margin:0 }
+h1,h2,h3 { line-height:1.4 }
+h1 { font-size:27px }
+h2 { font-size:19px }
+h3 { font-size:16px }
+button,input,textarea,select { color:inherit; font:inherit }
+button { background:none; padding:0; border:0; cursor:pointer }
+button:disabled { cursor:not-allowed; opacity:.48 }
+button:focus-visible,summary:focus-visible,a:focus-visible { outline:3px solid #2b9f91; outline-offset:3px }
+input:not([type="checkbox"],[type="radio"],[type="file"]),select,textarea {
+  min-width:0; max-width:100%; background:white; border:1px solid #cadad4; border-radius:8px; padding:9px 12px;
+}
+input[type=checkbox],input[type=radio] { width:16px; height:16px; flex:none; margin:0; accent-color:var(--green) }
+input:focus,textarea:focus,select:focus { outline:2px solid var(--green); outline-offset:1px }
+textarea { width:100%; resize:vertical }
+a { color:var(--green) }
+svg.icon { flex:none; vertical-align:middle }
+.btn,.brand,.top-inner,.top-tools,.who,.dialog-head,.dialog-actions,.toolbar,.library-tabs,.library-filters,
+.library-heading,.title-cell,.search,.pager { display:flex; align-items:center; gap:10px }
+.btn {
+  display:inline-flex; justify-content:center; gap:7px; min-height:38px; padding:7px 14px; font-weight:600;
+  border:1px solid #cddbd5; border-radius:8px; background:#fff; font-size:14px; white-space:nowrap;
+}
+.btn:hover:enabled { border-color:#89b4a8; color:var(--green); background:#f4fbf8 }
+.btn.primary { color:#fff; background:var(--green); border-color:var(--green) }
+.btn.primary:hover:enabled { color:#fff; background:#005248; border-color:#005248 }
+.btn.danger { color:#fff; background:var(--error); border-color:var(--error) }
+.btn.danger:hover:enabled { color:#fff; background:#882e21; border-color:#882e21 }
+.btn.ghost { background:transparent; border-color:transparent }
+.btn.ghost:hover:enabled { background:#e8f3ef; border-color:transparent }
+.btn.square { width:38px; height:38px; padding:0 }
+.field { display:grid; gap:6px; font-weight:600 }
+.field input,.field select { width:100%; font-weight:400 }
+.muted,.loading { color:var(--muted) }
+.error-text { color:var(--error) }
+.loading { padding:80px 18px; text-align:center }
+.loading .btn { margin:12px }
+dialog {
+  color:var(--ink); background:#fff; border:0; border-radius:16px; padding:0; width:min(560px,94vw);
+  max-height:92dvh; box-shadow:0 12px 60px #082e293b; overflow:auto; overflow-wrap:anywhere;
+}
+body:has(dialog[open]) { overflow:hidden }
+dialog::backdrop { background:rgba(12,35,32,.44); backdrop-filter:blur(2px) }
+.dialog-head { padding:15px 18px 13px 24px; justify-content:space-between; border-bottom:1px solid var(--line) }
+.dialog-content { padding:21px 24px 25px }
+.dialog-actions { margin-top:22px; justify-content:flex-end; flex-wrap:wrap }
+#notice { position:fixed; bottom:22px; left:50%; transform:translateX(-50%); z-index:30; padding:11px 20px; border-radius:9px;
+  width:max-content; max-width:92%; background:#123c35; color:white; box-shadow:0 8px 24px #1c433422; pointer-events:none }
+.brand { color:#07574e; gap:7px; font-size:21px; font-weight:750; white-space:nowrap }
+.brand .icon { height:30px; width:30px; stroke-width:1.9 }
+.brand span { font-size:16px; letter-spacing:-.3px; font-weight:600 }
+.topbar { background:white; border-bottom:1px solid var(--line) }
+.top-inner { padding:0 clamp(16px,3vw,55px); min-height:65px; justify-content:space-between; max-width:2000px; margin:auto }
+.who { border-left:1px solid var(--line); padding-left:20px; margin-left:4px; font-size:13px }
+.who span { max-width:125px; text-overflow:ellipsis; overflow:hidden; white-space:nowrap }
+.who b { display:grid; place-items:center; border-radius:50%; width:32px; height:32px; color:var(--green); background:var(--mint) }
+#invites { color:var(--error); font-size:12px }
+.library { max-width:1260px; padding:44px 32px; margin:0 auto }
+.library-heading { justify-content:space-between; gap:15px; margin-bottom:24px }
+.library-heading p { color:var(--muted); margin-top:6px }
+.library-heading .btn { min-height:43px; padding:9px 18px }
+.library-panel { border:1px solid var(--line); border-radius:15px; overflow:hidden; background:white; box-shadow:0 6px 22px #18372e05 }
+.toolbar { padding:0 22px; border-bottom:1px solid var(--line); min-height:76px; flex-wrap:wrap }
+.library-tabs { margin-right:auto; gap:23px }
+.library-tabs button { white-space:nowrap; padding:24px 2px 21px; color:var(--muted); font-weight:600; font-size:15px; border-bottom:3px solid transparent }
+.library-tabs button[aria-pressed=true] { color:var(--green); border-color:var(--green) }
+.library-tabs span { display:inline-block; border-radius:6px; padding:0 7px; margin-left:4px; font-size:12px; background:#f0f3f2 }
+.library-tabs [aria-pressed=true] span { background:var(--mint) }
+.library-filters { gap:8px }
+.search { color:var(--muted); position:relative }
+.search .icon { position:absolute; left:12px; pointer-events:none }
+.library-filters select,.library-filters .search input[type=search] { height:38px; padding:6px 10px; font-size:13px }
+.library-filters .search input[type=search] { width:235px; padding-left:36px }
+.column-labels,.contract-link {
+  display:grid; align-items:center; gap:18px; width:100%; grid-template-columns:minmax(0,2.5fr) minmax(120px,1fr) minmax(110px,1fr) 110px 35px;
+  text-align:left; padding:11px 66px 11px 25px;
+}
+.column-labels { background:#f6f9f8; color:var(--muted); font-size:12px; font-weight:600 }
+.contract-row { position:relative; border-bottom:1px solid #eaf0ed }
+.contract-row:last-child { border-bottom:0 }
+.contract-link { min-height:85px }
+.contract-link:hover,.contract-row:focus-within { background:#f6fbf9 }
+.contract-link:focus-visible { outline-offset:-3px }
+.contract-row .remove { position:absolute; right:18px; top:calc(50% - 19px); color:#81918c }
+.contract-row .remove:hover:enabled { color:var(--error); background:#fbeae7 }
+.doc-icon { display:grid; place-items:center; width:39px; height:46px; border-radius:7px; background:#edf6f2; color:var(--green); flex:none }
+.doc-icon .icon { width:23px; height:23px }
+.title-cell { gap:14px }
+.title-cell strong,.detail-cell { overflow-wrap:anywhere }
+.title-cell strong { font-size:15px }
+.title-cell small { display:block; color:var(--muted); margin-top:3px }
+.row-date,.detail-cell,.enter { color:var(--muted); font-size:13px }
+.enter { color:var(--green) }
+.badge,.high-count { display:inline-block; border-radius:6px; background:#f0f4f3; padding:3px 9px; font-size:12px; color:var(--muted); font-weight:600 }
+.badge.review { color:#885415; background:#fff2d9 }
+.badge.confirmed { color:var(--green); background:var(--mint) }
+.badge.processing,.badge.queued { color:#335d82; background:#e5f1fa }
+.badge.failed,.high-count { color:var(--error); background:#fff0eb }
+.high-count { margin-left:9px }
+.pager { justify-content:flex-end; padding:16px 24px; color:var(--muted) }
+.empty-home { text-align:center; padding:65px 20px 85px }
+.empty-home h2 { margin:15px 0 6px }
+.empty-home p { color:var(--muted); margin:0 auto 22px; max-width:390px }
+@media(max-width:900px) {
+  .library { padding:25px 15px }
+  .toolbar { padding:0 14px 12px; gap:5px }
+  .library-tabs button { padding:15px 1px 12px }
+  .library-filters { order:3; width:100%; margin-top:7px }
+  .library-filters .search { min-width:0; flex:1 }
+  .library-filters .search input[type=search] { width:100% }
+  .column-labels,.contract-link { grid-template-columns:minmax(0,2fr) 115px 120px 100px; gap:10px; padding-left:16px; padding-right:56px }
+  .enter { display:none }
+}
+@media(max-width:690px) {
+  .brand span,.who,.library-heading p,.column-labels,.row-date,.detail-cell { display:none }
+  .top-tools,.library-tabs,.library-filters { gap:6px }
+  .library-tabs { gap:16px }
+  .top-tools .btn { padding:6px; font-size:13px }
+  .library-tabs button { font-size:14px }
+  .library-heading h1 { font-size:22px }
+  .contract-link { grid-template-columns:1fr auto; padding:12px 45px 12px 12px }
+  .contract-row .remove { right:5px }
+  .title-cell { gap:6px }
+  .doc-icon { display:none }
+  .library-filters select { max-width:100px }
+  .library-filters .btn { padding-inline:10px }
+  .dialog-content { padding:16px }
+}
+@media(prefers-reduced-motion:reduce) {
+  *,*::before,*::after { transition:none!important; animation:none!important; scroll-behavior:auto!important }
+}

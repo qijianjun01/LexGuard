@@ -3,17 +3,46 @@ import 'package:flutter/services.dart';
 
 import 'api.dart';
 import 'glass.dart';
+import 'knowledge_page.dart';
+
+/// Permissions shown by the client are always checked again by the server.
+class ReviewAccess {
+  static String role(Json? workspace) =>
+      workspace?['my_role']?.toString() ?? '';
+
+  static bool matches(Json? workspace, Json task) =>
+      workspace != null &&
+      task['version'] != null &&
+      task['decision_version'] is int &&
+      workspace['version'] == task['version'] &&
+      workspace['decision_version'] == task['decision_version'];
+
+  static bool canDecide(Json? workspace, String findingId) {
+    final roleName = role(workspace);
+    if (roleName == 'owner') return true;
+    if (roleName != 'reviewer') return false;
+    final id = workspace?['my_id']?.toString() ?? '';
+    final assignments = (workspace?['assignments'] as List? ?? [])
+        .whereType<Json>();
+    return id.isNotEmpty &&
+        assignments.any(
+          (a) => a['finding_id'] == findingId && a['assignee'] == id,
+        );
+  }
+}
 
 class ReviewPage extends StatefulWidget {
   final ReviewApi api;
   final Json task;
   final int index;
+  final Json? workspace;
 
   const ReviewPage({
     super.key,
     required this.api,
     required this.task,
     required this.index,
+    this.workspace,
   });
 
   @override
@@ -27,6 +56,7 @@ class _ReviewPageState extends State<ReviewPage> {
   static const coral = Color(0xffb5483c);
   static const gold = Color(0xff906300);
   late Json task;
+  Json? workspace;
   late int index;
   final editor = TextEditingController();
   final scroll = ScrollController();
@@ -40,7 +70,11 @@ class _ReviewPageState extends State<ReviewPage> {
   Json get finding => findings[index];
   Json get decisions => task['decisions'] as Json? ?? {};
   Json? get decision => decisions[finding['id']] as Json?;
-  bool get writable => task['status'] == 'review';
+  bool get writable =>
+      task['status'] == 'review' &&
+      !needsRefresh &&
+      ReviewAccess.matches(workspace, task) &&
+      ReviewAccess.canDecide(workspace, str(finding['id']));
   bool get verified =>
       finding['verified'] == true && task['mapping_available'] != false;
   String str(dynamic value) => value is String ? value : '';
@@ -49,6 +83,8 @@ class _ReviewPageState extends State<ReviewPage> {
   void initState() {
     super.initState();
     task = Map<String, dynamic>.from(widget.task);
+    workspace = widget.workspace;
+    needsRefresh = !ReviewAccess.matches(workspace, task);
     index = widget.index;
     if (findings.isNotEmpty && index >= 0 && index < findings.length) _reset();
   }
@@ -79,16 +115,18 @@ class _ReviewPageState extends State<ReviewPage> {
       final id = str(task['id']);
       final oldId = findings.isEmpty ? null : finding['id'];
       final latest = await widget.api.task(id);
+      final latestWorkspace = await widget.api.collaboration(id);
       if (!mounted) return;
       setState(() {
         task = latest;
+        workspace = latestWorkspace;
         final pos = findings.indexWhere((f) => f['id'] == oldId);
         index = pos >= 0 ? pos : 0;
-        needsRefresh = false;
+        needsRefresh = !ReviewAccess.matches(latestWorkspace, latest);
         if (findings.isNotEmpty) {
           _reset();
         }
-        notice = '已查询最新状态，请检查当前决定后再操作。';
+        notice = needsRefresh ? '协作状态版本已变化，请重新查询。' : '已查询最新状态，请检查当前决定后再操作。';
       });
     } catch (_) {
       if (mounted) {
@@ -141,6 +179,10 @@ class _ReviewPageState extends State<ReviewPage> {
         final updated = Map<String, dynamic>.from(decisions);
         updated[id] = result['decision'];
         task = {...task, ...result, 'decisions': updated};
+        workspace = {
+          ...?workspace,
+          'decision_version': result['decision_version'],
+        };
         _reset();
         notice = (result['decision'] as Json)['issue'] != null
             ? '决定已保存：${str((result['decision'] as Json)['issue'])}'
@@ -504,6 +546,30 @@ class _ReviewPageState extends State<ReviewPage> {
                 ],
               ),
             ),
+            if ((task['team_standards'] as List? ?? []).whereType<Json>().any(
+              (standard) =>
+                  (standard['finding_ids'] as List? ?? []).contains(f['id']),
+            ))
+              _paper(
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _heading('团队商业标准'),
+                    _text('以下内容为合同导入时启用的团队标准，适用性由人工核对。', color: muted),
+                    for (final standard
+                        in (task['team_standards'] as List).whereType<Json>())
+                      if ((standard['finding_ids'] as List? ?? []).contains(
+                        f['id'],
+                      )) ...[
+                        const SizedBox(height: 10),
+                        _text(
+                          '${str(standard['title'])} · V${standard['version']}',
+                        ),
+                        _text(str(standard['body']), color: muted),
+                      ],
+                  ],
+                ),
+              ),
             Wrap(
               spacing: 8,
               children: [
@@ -559,6 +625,31 @@ class _ReviewPageState extends State<ReviewPage> {
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 child: Text(notice!, style: const TextStyle(color: muted)),
               ),
+            if (widget.api is KnowledgeApi &&
+                task['status'] == 'confirmed' &&
+                (d?['action'] == 'accept' || d?['action'] == 'edit') &&
+                d?['issue'] == null)
+              TextButton.icon(
+                onPressed: busy
+                    ? null
+                    : () => saveDecisionToKnowledge(
+                        context,
+                        widget.api as KnowledgeApi,
+                        str(task['id']),
+                        str(f['id']),
+                      ),
+                icon: const Icon(Icons.bookmark_add_outlined),
+                label: const Text('保存到知识库'),
+              ),
+            if (widget.api is KnowledgeApi &&
+                (d?['action'] == 'accept' || d?['action'] == 'edit') &&
+                (task['status'] != 'confirmed' || d?['issue'] != null))
+              _text(
+                task['status'] != 'confirmed'
+                    ? '请先确认合同，再将已核验的建议保存到知识库。'
+                    : '此建议仍需核验，暂不能保存到知识库。',
+                color: muted,
+              ),
             if (needsRefresh)
               GlassButton(
                 label: '查询最新状态',
@@ -587,7 +678,12 @@ class _ReviewPageState extends State<ReviewPage> {
                 onPressed: busy ? null : () => _decide('skip'),
               ),
             ] else
-              _text('任务已确认，当前仅供查看。', color: muted),
+              _text(
+                task['status'] == 'confirmed'
+                    ? '任务已确认，当前仅供查看。'
+                    : '当前仅供查看。请由合同所有者或被指派的复核人处理。',
+                color: muted,
+              ),
             const SizedBox(height: 14),
             Row(
               children: [

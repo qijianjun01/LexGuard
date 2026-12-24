@@ -70,30 +70,72 @@ Continue the same LexGuard Chinese Android visual language. These screens are ar
 
 **SCREEN 6 — 版本差异:**
 - App bar title “合同 TASK-1” with the “版本” workspace tab selected.
-- Current-version header “当前版本 · 版本 03” and supporting text “与版本 02 比较”.
-- Two liquid-glass action buttons “比较最近两个版本” and “导出版本修订稿”.
-- Summary row with text “新增条款、修改条款、删除条款” and compact colored indicators, without fabricated numerical metrics.
-- Section “修改条款” with a comparison card labeled “正文第 2 段 · 修改”. Show “原版本 付款期限由甲方决定。” and “新版本 验收通过后十日内支付。” in separate stacked quote blocks.
-- Section “新增条款” with “正文第 6 段 · 新增” and “甲方应在 2026 年 3 月 8 日前支付尾款。”
-- Section “删除条款” with “正文第 5 段 · 删除” and “乙方承担无限责任。”
-- Keep old and new text visually distinct through labels, border color, and spacing. Avoid dense spreadsheet styling.
+- Above “当前版本” and “版本历史”, place the “版本对比” card with two dropdowns “原版本” and “目标版本”. Show 版本 1 → 版本 3 for the sample. Stack the controls on narrow screens. Choosing the same version as the other control swaps the pair. Clear the previous result after a selection change.
+- Use liquid-glass buttons “比较所选版本” and “导出版本修订稿”. Both use the same pair and direction.
+- In “版本差异” show the sample “修改 0 · 新增 2 · 删除 1 · 未变 5” and a separate line “移动 1 · 重新编号 4”.
+- In “风险变化” use two rows with columns “高 / 中 / 低 / 合计”. Sample 原版本 2 / 0 / 0 / 2, 目标版本 1 / 1 / 0 / 2. Show “新增 1 · 已消除 1 · 升高 0 · 降低 1 · 未变 0 · 待核实 0”.
+- Stack three changes with titles, levels and locations. “等级降低” for 乙方赔偿责任范围过宽, “已消除（新版未检出）” for 甲方可单方解除合同, and “新增” for 付款时间由甲方决定. State that the user should verify the original clauses.
+- For unavailable reports, show “暂无统计” on the missing side and keep the clause comparison available. Label ambiguous findings “待核实”.
+- Under “条款变化” show “移动 · 重新编号” and stacked quotes “原版本 · 正文第4段 第三条 乙方承担无限责任。” and “目标版本 · 正文第2段 第一条 乙方承担无限责任。” Continue with added, changed or deleted clauses as applicable.
 
-**SCREEN 7 — 协作审批:**
+**SCREEN 7 — 团队协作复核:**
 - App bar title “合同 TASK-1” with the “协作” workspace tab selected.
-- Section “协作审批” with a status row “审批中”, then three compact actions “提交审批”, “批准”, and “退回修改”.
+- Section “团队协作复核” with a status row “复核中 · 合同 3 / 决定 8”. For an owner, show “确认全部决定” when all decisions and assignments are complete. For a reviewer, show assigned clauses and “保存复核决定”. The owner can use “要求重办” when a clause needs another pass.
 - Section “合同成员” with member rows “one · owner” and “two · reviewer”. Show a restrained “添加成员” action and a person-remove icon only on the non-owner member row.
-- Section “条款指派” with a finding row “付款条件完全取决于甲方验收”, assignee “two”, and status “复核中”.
+- Section “条款指派” with a finding row “付款条件完全取决于甲方验收”, assignee “two”, and status “待处理”. Show “开始处理” and “打开复核” for its assignee, and reassignment and “要求重办” for the owner. Saving a decision marks the assignment “已处理”.
 - Section “团队备注” with a parent comment “请确认付款日是否和验收挂钩。” and an indented child marked “线程回复” containing “已补充付款节点说明。” Include a “回复” action.
 - Section “协作审计” with readable rows “添加成员”, “更新条款指派”, “新增团队备注”, and timestamps.
 - Use the liquid-glass treatment only for primary actions. Keep destructive member removal visually restrained.
+- Show “需重办” after the owner requests another pass. A team contract can be confirmed after all decisions and assignments are complete. Personal contracts can be confirmed directly by the owner.
+
+**SCREEN 20 — 我的待办:**
+- Open from the workbench. Show filters “全部”, “待我处理”, “需重办”.
+- Each card shows contract name or short ID, version, item title and status. Tapping opens the relevant review item or collaboration page.
+- Show “暂无待办” when empty. Refresh after a decision, reassignment, or rework request. Use in-app tasks only.
 
 **SCREEN 8 — 履约日历:**
-- App bar title “合同 TASK-1” with the “履约” workspace tab selected.
-- Notice card “履约日期以人工确认结果为准，未确认的事项不会进入提醒。”
-- Obligation card titled “付款期限”, domain “回款”, date “2026-03-08”, and state “已逾期”. Include a secondary button “调整日期”.
-- Additional unconfirmed card titled “验收完成时间”, domain “验收”, state “日期待确认”, and action “确认日期”.
-- Monthly calendar heading “2026 年 12 月”, weekday row, and a clean calendar grid. Mark confirmed dates with teal and overdue dates with coral. Use a legend “已确认事项” and “已逾期事项”.
-- Keep calendar secondary to the obligation list, with enough spacing for one-hand use.
+- Open from the workbench as “履约事项”. Include 新增 and refresh actions.
+- Monthly calendar with previous and next month, 本月, weekday row, date selection and 显示整月.
+- Status filters 全部, 待确认, 日期已确认, 已完成, 已逾期, 已忽略. Cards show contract, domain, planned date, status and historical version marker.
+- Open a detail dialog showing planned and actual dates and amounts, source, change history and 查看合同. Show edit and completion actions according to permissions and version state.
+- The contract 履约 tab shows its own obligations and can add an item. Include ordinary payment and acceptance clauses even without a risk finding. Link a payment deadline to an unambiguous acceptance milestone, calculate from actual completion, and flag working days for manual verification.
+
+**SCREEN 21 — 事项编辑:**
+- Show title, type, planned amount and date, or a date rule based on a preceding obligation. Working day rules require verification.
+- On creation allow recurrence in days, months or years, with interval and count from 1 to 120. Completing an item requires an actual date and optionally an actual amount.
+
+**SCREEN 22 — 知识库:**
+- Open from the workbench. Switch between 条款与模板 and 法律法规.
+- Show personal and team scope, kind filters, contract type, favorites and search. Expand a card to read text and view versions. Show DOCX download for templates and permission-based edit and delete actions.
+
+- At import, select a team or 不引用团队标准. In review, show the matched standard version, source anchors and any acceptance deadline notice under 商业参考. Keep legal citations separate.
+- Only owners can edit team standards. Scope the available review domains to the chosen contract type.
+
+**SCREEN 23 — 法律法规:**
+- Filter by legal domain and include historical versions on request. Expand a result to show quote, version, effective and expiry dates and source link. Include 复制来源链接.
+
+**SCREEN 24 — 保存到知识库:**
+- From an eligible confirmed review decision, show a preview with scope, title and redacted text. Ask the user to check customer names and amounts. Confirm saving explicitly. Title limit 160 characters, body limit 12000.
+
+**SCREEN 25 — 合同管理:**
+- Open from the workbench. Show a searchable contract library with a server-backed result count and paged contract cards.
+- Search by contract display name. Filter by type, review status, risk level, responsible owner/reviewer, personal folder and favorites.
+- Each card shows the editable display name, contract type, version, owner, review status and high/medium/low risk counts.
+- Allow owners to rename. Allow users to create, rename and remove personal folders. Removing a folder returns its contracts to 全部合同.
+- Add a multi-select mode. Show 移入文件夹, 收藏, and 删除 actions. Verify permissions per contract. Confirm delete before sending it. Display per-item successes or failures.
+- Keep actions clear on narrow phones. Show loading, empty result and retry states. Do not imply that team membership grants contract management permission.
+
+**SCREEN 26 — 导出中心:**
+- Show the current contract name, current version, review state and five export options: DOCX 修订对照稿, 独立风险审查报告, 履约待办清单 (DOCX/XLSX), 版本差异对照稿, and Word 原生修订稿.
+- Each export card runs independently and opens the Android system save picker for that file. Do not add multi-select export or a shared export button. The履约待办清单 card asks the user to choose DOCX or XLSX. Show version and permission checks before file generation. Explain that unresolved decisions and unsafe locations are included as pending review records.
+
+**SCREEN 27 — Word 原生修订预览:**
+- Show a Word page with visible paragraph title and anchor. Render original deletions as red strikethrough and inserted proposal text as green underline. Use a Song font for contract text and Microsoft YaHei for app controls.
+- Show counts whose total balances across writable, pending and skipped items. For every item show its review title, complete original text, complete suggested replacement and whether it will be written. Show the unwritten reason only on pending item cards. Clearly state the reason when a suggestion remains unwritten, such as ambiguous location, existing review marks, skipped decision or unverified source.
+- Write only manually confirmed, verified suggestions that have a unique safe location. Keep the source DOCX unchanged. Generate a copy with Word accept/reject changes and an attached pending-item note.
+- Include 返回复核 and 生成修订副本 actions, a progress state, and a success state with the Android system save picker.
+
+Use the standalone offline storyboard in [lexguard-contract-exports.html](lexguard-contract-exports.html) and [lexguard-contract-exports.png](lexguard-contract-exports.png) as the visual reference.
 
 ## 功能组三
 

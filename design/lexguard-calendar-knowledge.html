@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LexGuard · 履约与知识库</title>
+<style>
+:root{--bg:#edf6f1;--ink:#163638;--muted:#526c68;--line:#c5ded4;--teal:#006b61;--gold:#8a5b00}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top right,#c7e8d9,transparent 48%),var(--bg);font:15px/1.5 "Microsoft YaHei",system-ui,sans-serif;color:var(--ink)}
+main{max-width:1000px;margin:auto;padding:24px;display:grid;grid-template-columns:1fr 420px;gap:28px;align-items:start}
+h1,h2,h3,p{margin:0}h1{font-size:32px;margin:8px 0}h2{font-size:21px}h3{font-size:16px}.muted,small{color:var(--muted)}
+.intro{padding:16px 0}.phone{background:#e8f3ed;border:1px solid var(--line);border-radius:28px;padding:18px;box-shadow:0 12px 32px #174c3917;min-height:540px}
+.bar,.row,nav,.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row,.bar{justify-content:space-between}.bar{color:var(--muted);font-size:13px;margin-bottom:12px}
+nav{margin:16px 0}button,input,select,textarea{font:inherit;color:inherit}button,select,input,textarea{border:1px solid var(--line);border-radius:12px;background:#fff;padding:9px 12px}button{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+button.primary,button[aria-selected=true]{background:linear-gradient(155deg,#89c7b6,#08796d 45%,#00594f);color:white;border-color:#429986;box-shadow:inset 0 1px 2px #ffffffaa,0 5px 12px #006a6022}
+button:disabled{opacity:.5;cursor:default}.card{background:#ffffffd9;border:1px solid var(--line);border-radius:17px;padding:14px;margin:12px 0}.pill{font-size:12px;color:var(--teal);background:#d8eee3;padding:3px 9px;border-radius:20px}.warn{background:#fff1d1;color:var(--gold)}
+.calendar{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;margin-top:12px}.calendar button{padding:7px 0;border-radius:10px;position:relative}.calendar .dot:after{content:"";position:absolute;bottom:3px;left:45%;width:5px;height:5px;background:#008574;border-radius:50%}.calendar small{font-size:12px}
+.filters{display:flex;gap:5px;flex-wrap:wrap;margin:10px 0}.filters button{font-size:12px;padding:5px 9px}.field{display:block;margin:10px 0}.field input,.field select,.field textarea{display:block;width:100%;margin-top:5px}.status{color:var(--teal);min-height:22px;font-size:13px}.capture main{display:block;padding:0;max-width:420px}.capture .intro{display:none}.capture .phone{border-radius:0;min-height:100vh;box-shadow:none}
+[hidden]{display:none!important}@media(max-width:700px){main{display:block;padding:12px}.phone{max-width:420px;margin:auto}.intro{padding:8px}}
+
+:root{--teal:#006a60;--ink:#102f32;--muted:#536d69}
+body{font-family:"Microsoft YaHei UI","Microsoft YaHei",system-ui,sans-serif}
+main{grid-template-columns:minmax(0,1fr) minmax(0,420px)}
+.intro{position:sticky;top:16px}.intro p{max-width:32em}.intro nav{gap:10px}
+.phone{background:linear-gradient(152deg,#ddf2e9 0,#eff6f3 240px,#eff6f3);padding:18px 20px;overflow-wrap:anywhere}
+.bar{font-size:12px;letter-spacing:.35px;margin-bottom:18px}
+.brand{display:flex;align-items:center;gap:7px;font-weight:700;color:var(--teal)}
+.brand svg{width:22px;height:25px}h2{font-size:23px;letter-spacing:.5px}h3{font-weight:700}
+button{border-radius:22px;font-weight:600;background:linear-gradient(160deg,#ffffffda,#f8fffb94);box-shadow:inset 0 1px 0 #fff}
+button.primary,button[aria-selected=true]{background:linear-gradient(164deg,#46a899,#047467 45%,#006357);border:1px solid #15887c;box-shadow:inset 0 1px 1px #ffffff85,0 3px 8px #006a6014}
+button:hover{border-color:#4a988c}
+.card{border-color:#d3e4dd;box-shadow:0 3px 10px #16363806;background:#ffffffed;margin:10px 0}
+.calendar{gap:3px}.calendar button{width:34px;height:34px;justify-self:center;padding:0;border:none;background:transparent;font-size:14px;font-weight:500}
+.calendar button.dot{background:#d5eee4;font-weight:700;color:#006559}
+.calendar button.overdue,.danger{background:#ffe1dc;color:#ab3426}
+.calendar button.primary{background:var(--teal);color:white}.calendar .dot:after{display:none}
+.calendar button:hover{outline:1px solid #55a493}.calendar small{margin-bottom:6px}
+.month-bar button{padding:0 12px;font-size:21px;border:0;color:var(--teal)}.month-bar strong{font-size:17px}
+.textbtn{padding:0;border:0;background:none;color:var(--teal);box-shadow:none;font-size:13px}
+.field{font-size:13px;color:var(--muted);font-weight:500}.field :is(input,select,textarea){min-width:0;font-size:15px;color:var(--ink);padding:11px 12px}
+textarea{line-height:1.8;resize:vertical}.compact{display:flex;gap:10px}.compact .field{flex:1;min-width:0;margin:3px 0}
+.filters{gap:5px;margin:12px 0}.filters button{padding:6px 8px;font-size:12px}
+.toggle{display:flex;align-items:center;gap:8px;justify-content:space-between;font-size:14px;margin:12px 0}
+input[type=checkbox]{appearance:none;background:#cfdfd9;border:none;border-radius:20px;width:39px;height:23px;padding:3px;cursor:pointer;margin:0}
+input[type=checkbox]:after{content:"";display:block;background:white;width:17px;height:17px;border-radius:50%}
+input[type=checkbox]:checked{background:var(--teal)}input[type=checkbox]:checked:after{margin-left:auto}
+.tile{display:flex;width:100%;gap:11px;align-items:center;text-align:left;padding:15px 12px;font-size:14px}
+.tile small{display:block;margin-top:4px;font-size:12px;font-weight:400}.tile .pill{white-space:nowrap;margin-left:auto}
+.symbol{background:#def3ec;border-radius:13px;color:var(--teal);width:38px;height:38px;flex:none;display:grid;place-items:center;font-size:19px}
+.symbol.danger{background:#ffe1dc;color:#ab3426}.kcard p{font-size:14px;line-height:1.7;margin-top:7px}
+.kcard .row{flex-wrap:nowrap}.fav{font-size:23px;background:none;border:0;padding:0 3px;color:var(--teal);box-shadow:none}
+.notice{display:flex;gap:11px;font-size:14px;background:#fff4db;color:#745117;padding:13px;border-radius:14px;margin:14px 0 20px;line-height:1.75}
+#save-screen .card{padding:18px;margin-top:18px}#save-screen .field{margin:18px 0}
+#save-screen .actions{justify-content:flex-end;margin-top:24px}.status:empty{display:none}
+.status{margin-top:10px}.small{font-size:13px}#detail:not(:empty){margin-top:12px}
+#save-screen .context{margin-top:18px;line-height:1.8}
+#save-screen .context p{font-size:13px}.source{font-size:12px;padding-top:8px;color:#006a60}
+@media(max-width:750px){main{display:block;padding:10px}.intro{position:static;padding:10px}.intro h1{font-size:24px}.phone{max-width:420px;margin:auto;padding:15px}.calendar button{max-width:100%}.filters button{padding:7px}}
+@media(max-width:360px){.calendar button{width:28px;height:30px}.tile{flex-wrap:wrap}.compact{display:block}.phone{padding:10px}}
+</style>
+</head>
+<body>
+<main>
+<aside class="intro"><small>LexGuard · Android 设计稿</small><h1>履约日历与知识库</h1>
+<p class="muted">选择页面，试着标记一次验收、查找团队标准，或把已采纳的建议存为常用条款。</p>
+<nav aria-label="页面"><button data-screen="calendar">履约日历</button><button data-screen="knowledge">知识库</button><button data-screen="save">保存预览</button></nav>
+<small>合成合同示例。更改仅在本页生效，刷新后重置。</small></aside>
+<section class="phone">
+<div class="bar"><span class="brand"><svg viewBox="0 0 24 26" fill="none" aria-hidden="true"><path d="M12 1 22 5v8q-1 7-10 12Q3 20 2 13V5Z" fill="#006a60"/><path d="m7 12 3 3 7-7" stroke="white" stroke-width="2.3" stroke-linecap="round"/></svg>契盾 · LexGuard</span><span>2026 年 12 月 17 日</span></div>
+<section id="calendar-screen" hidden>
+<div class="row"><h2>履约事项</h2><button class="primary" id="add">＋ 新增</button></div>
+<div class="card"><div class="row month-bar"><button id="prev" aria-label="上月">‹</button><strong id="month"></strong><button id="next" aria-label="下月">›</button></div><div id="days" class="calendar"></div><div class="row" style="margin-top:10px"><small>选择日期查看当日事项</small><button id="all-days" class="textbtn">本月</button></div></div>
+<label class="toggle">显示历史版本事项<input type="checkbox" id="archive"></label>
+<div id="filters" class="filters"></div><h3 id="range-title">本月及日期待确认事项</h3><div id="items"></div><div id="detail"></div>
+</section>
+<section id="knowledge-screen" hidden>
+<div class="row"><h2>知识库</h2><button class="primary" id="new-entry">＋ 新增条目</button></div>
+<div class="filters"><button id="clauses">条款与模板</button><button id="laws">法律法规</button></div>
+<div class="compact" id="scope-wrap">
+<label class="field">知识范围<select id="scope"><option>我的条款库</option><option selected>研发团队</option></select></label>
+<label class="field">合同类型<select id="type"><option>全部类型</option><option>软件开发</option><option>房屋租赁</option></select></label></div>
+<label class="toggle" id="law-filter" hidden>包含历史版本<input type="checkbox" id="history"></label>
+<div class="filters" id="kinds"></div>
+<label class="field"><input id="search" placeholder="搜索标题或正文" aria-label="搜索标题或正文"></label>
+<div id="entries"></div>
+</section>
+<section id="save-screen" hidden>
+<h2>保存到知识库</h2>
+<div class="context"><div class="row"><strong>软件开发合同 · 第 4 条</strong><span class="pill">已采纳</span></div><p class="muted">合同已确认，可保存本条建议。</p></div>
+<div class="card">
+<h3>核对条款内容</h3>
+<div class="notice"><strong>ⓘ</strong><span>请核对脱敏内容，删除客户名称、金额等敏感信息后确认保存。</span></div>
+<label class="field">保存范围<select id="save-scope"><option>我的条款库</option><option>研发团队</option></select></label>
+<label class="field">标题<input id="save-title" maxlength="160" value="验收期限与书面反馈"></label>
+<label class="field">脱敏正文<textarea id="save-body" maxlength="12000" rows="5">甲方应在收到交付成果后十个工作日内完成验收。如需修改，应一次性书面列明与验收标准不符的事项，并发送至【待填写】。</textarea></label>
+<div class="actions"><button data-screen="knowledge">取消</button><button class="primary" id="save">确认保存</button></div>
+</div>
+</section>
+<div id="notice" class="status" role="status" aria-live="polite"></div>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const params=new URLSearchParams(location.search);
+if(params.get('capture')==='1')document.body.classList.add('capture');
+let screen='calendar',year=2026,month=12,day=null,filter='全部',selected=null,law=false,kind='全部';
+let items=[
+ {title:'完成阶段验收',contract:'软件开发合同',domain:'验收',date:'2026-12-15',status:'已逾期'},
+ {title:'收取第二期开发款',contract:'验收通过后 10 个自然日',domain:'回款',date:'',status:'待确认'},
+ {title:'支付第 6 期租金',contract:'房屋租赁合同',domain:'租金',date:'2026-12-28',status:'日期已确认'},
+ {title:'交付测试版本',contract:'软件开发合同 · 历史版本',domain:'交付',date:'2026-12-08',status:'已完成',archived:true}];
+let entries=[
+ {title:'验收期限',kind:'团队标准',type:'软件开发',team:true,ver:3,body:'验收不得超过 10 个工作日。超出期限时，需由项目负责人复核。',favorite:true},
+ {title:'软件开发合同模板',kind:'合同模板',type:'软件开发',team:true,ver:2,body:'包含开发范围、分期付款、验收标准与成果归属。',favorite:false},
+ {title:'押金返还期限',kind:'条款',type:'房屋租赁',team:true,ver:1,body:'双方完成房屋交接后，出租人应在 7 日内返还剩余押金。',favorite:false},
+ {title:'无争议款项支付',kind:'条款',type:'软件开发',team:false,ver:1,body:'部分交付存在争议时，无争议部分仍应按期付款。',favorite:true}];
+const statuses=['全部','待确认','日期已确认','已完成','已逾期','已忽略'];
+function tell(s){$('notice').textContent=s}
+function show(s){if(!['calendar','knowledge','save'].includes(s))s='calendar';screen=s;for(const x of ['calendar','knowledge','save'])$(x+'-screen').hidden=x!==s;document.querySelectorAll('[data-screen]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.screen===s)));tell('');if(s==='calendar')calendar();if(s==='knowledge')knowledge()}
+function dateKey(d){return year+'-'+String(month).padStart(2,'0')+'-'+String(d).padStart(2,'0')}
+function calendar(){
+ $('month').textContent=year+' 年 '+month+' 月';
+ const first=(new Date(year,month-1,1).getDay()+6)%7,count=new Date(year,month,0).getDate();
+ let html=['一','二','三','四','五','六','日'].map(d=>'<small>'+d+'</small>').join('')+'<span></span>'.repeat(first);
+ const rows=items.map((i,n)=>({i,n})).filter(({i})=>!i.archived||$('archive').checked);
+ for(let d=1;d<=count;d++){
+   const events=rows.filter(({i})=>i.date===dateKey(d));
+   const cls=day===d?'primary':events.some(({i})=>i.status==='已逾期')?'overdue':events.length?'dot':'';
+   html+='<button data-day="'+d+'" class="'+cls+'">'+d+'</button>';
+ }
+ $('days').innerHTML=html;
+ $('all-days').textContent=day?'显示整月':'本月';
+ $('range-title').textContent=day?dateKey(day)+' 的事项':'本月及日期待确认事项';
+ $('filters').innerHTML=statuses.map(s=>'<button data-filter="'+s+'" aria-selected="'+(s===filter)+'">'+s+'</button>').join('');
+ const visible=rows.filter(({i})=>(!i.date||i.date.startsWith(dateKey(1).slice(0,7)))&&(day===null||i.date===dateKey(day))&&(filter==='全部'||i.status===filter));
+ $('items').innerHTML=visible.map(({i,n})=>{
+   const badge=i.status==='已逾期'?' danger':i.status==='待确认'?' warn':'';
+   return '<button class="card tile" data-item="'+n+'"><span class="symbol'+badge+'">'+({验收:'验',租金:'租',回款:'款'}[i.domain]||'约')+'</span><span>'+esc(i.title)+'<small>'+esc(i.contract)+' · '+esc(i.date||'日期待确认')+'</small></span><span class="pill'+badge+'">'+esc(i.status)+'</span></button>'
+ }).join('')||'<p class="muted">暂无匹配事项</p>';
+ $('detail').innerHTML='';
+}
+function reveal(){$('detail').scrollIntoView({block:'nearest'})}
+function detail(n){
+ selected=n;const i=items[n];if(!i)return;
+ $('detail').innerHTML='<div class="card"><h3>'+esc(i.title)+'</h3><p>'+esc(i.status)+' · '+esc(i.date||'日期待确认')+'</p>'+
+ (i.archived?'<small>历史版本只读</small>':i.status==='已完成'?'<p>实际完成日期 · '+esc(i.actual)+'</p>':'<label class="field">实际完成日期<input type="date" id="done-date" value="2026-12-17"></label>')+
+ '<div class="actions"><button data-action="history">变更记录</button>'+(i.archived?'':'<button data-action="toggle" class="primary">'+(i.status==='已完成'?'撤销完成':'标记完成')+'</button>')+'</div></div>';
+ reveal()
+}
+function move(delta){const d=new Date(year,month-1+delta,1);year=d.getFullYear();month=d.getMonth()+1;day=null;calendar()}
+function knowledge(){
+ const team=$('scope').selectedIndex===1;
+ $('scope-wrap').hidden=law;$('law-filter').hidden=!law;$('kinds').hidden=law;$('new-entry').hidden=law;
+ $('clauses').setAttribute('aria-selected',String(!law));$('laws').setAttribute('aria-selected',String(law));
+ $('kinds').innerHTML=['全部','条款',...(team?['团队标准']:[]),'合同模板','收藏'].map(k=>'<button data-kind="'+k+'" aria-selected="'+(kind===k)+'">'+k+'</button>').join('');
+ const q=$('search').value.trim().toLowerCase();
+ if(law){
+  const article='中华人民共和国民法典 · 第五百七十九条';
+  const quote='当事人一方未支付价款、报酬、租金、利息，或者不履行其他金钱债务的，对方可以请求其支付。';
+  $('entries').innerHTML=((article+quote+'回款').includes(q)?'<div class="card kcard"><h3>'+article+'</h3><small>2020 年 5 月 28 日通过 · 有效</small><p>'+quote+'</p><p class="muted">生效 2021-01-01 · 失效 未注明</p><div class="source">https://www.court.gov.cn/zixun/xiangqing/233181.html</div></div>':'<p>暂无匹配法源</p>')+($('history').checked?'<small>示例法条没有其他历史版本。</small>':'');
+  return;
+ }
+ const type=$('type').value;
+ $('entries').innerHTML=entries.map((e,n)=>({e,n})).filter(({e})=>e.team===team&&(type==='全部类型'||type===e.type)&&(e.title+e.body).toLowerCase().includes(q)&&(kind==='全部'||kind===e.kind||kind==='收藏'&&e.favorite)).map(({e,n})=>'<div class="card kcard"><div class="row"><h3>'+esc(e.title)+'</h3><button class="fav" aria-label="'+(e.favorite?'取消收藏':'收藏')+'" data-fav="'+n+'">'+(e.favorite?'★':'☆')+'</button></div><small>'+esc(e.kind)+' · '+esc(e.type)+' · V'+e.ver+(e.kind==='团队标准'?' · 已启用':'')+'</small><p>'+esc(e.body)+'</p></div>').join('')||'<p class="muted">暂无匹配条目</p>';
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.screen)show(d.screen);
+ if(d.day){day=day===Number(d.day)?null:Number(d.day);calendar()}
+ if(d.filter){filter=d.filter;calendar()}
+ if(d.item!==undefined)detail(Number(d.item));
+ if(d.action==='toggle'&&items[selected]){
+   const i=items[selected],undo=i.status==='已完成';
+   if(!undo&&!$('done-date').value)return;
+   if(!undo)i.before=i.status;
+   i.status=undo?i.before:'已完成';i.actual=undo?'':$('done-date').value;
+   if(selected===0){
+     const date=undo?null:new Date(i.actual+'T00:00:00Z');
+     if(date)date.setUTCDate(date.getUTCDate()+10);
+     items[1].date=date?date.toISOString().slice(0,10):'';
+   }
+   i.history=[...(i.history||[]),undo?'已撤销完成':'完成于 '+i.actual];
+   calendar();detail(selected);tell('事项状态已更新')
+ }
+ if(d.action==='history')tell((items[selected].history||['示例事项已创建']).join(' · '));
+ if(d.kind){kind=d.kind;knowledge()}
+ if(d.fav!==undefined){const i=entries[Number(d.fav)];i.favorite=!i.favorite;knowledge()}
+});
+$('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);
+$('archive').onchange=calendar;
+$('all-days').onclick=()=>{if(!day){year=2026;month=12}day=null;calendar()};
+$('add').onclick=()=>{
+ $('detail').innerHTML='<form class="card" id="new-item"><label class="field">事项名称<input id="new-title" required maxlength="160"></label><label class="field">计划日期<input id="new-date" type="date"></label><button class="primary">保存事项</button></form>';reveal();
+ $('new-item').onsubmit=e=>{
+  e.preventDefault();const title=$('new-title').value.trim(),date=$('new-date').value;if(!title)return;
+  items.push({title,date,contract:'独立事项',domain:'其他',status:'待确认'});
+  if(date){year=Number(date.slice(0,4));month=Number(date.slice(5,7))}
+  day=null;filter='全部';calendar();tell('事项已保存')
+ }
+};
+$('scope').onchange=()=>{kind='全部';knowledge()};$('type').onchange=knowledge;$('history').onchange=knowledge;
+$('clauses').onclick=()=>{law=false;kind='全部';$('search').value='';knowledge()};
+$('laws').onclick=()=>{law=true;$('search').value='';knowledge()};$('search').oninput=knowledge;
+$('new-entry').onclick=()=>{
+ const team=$('scope').selectedIndex===1;
+ $('entries').innerHTML='<form class="card" id="editor"><label class="field">类型<select id="entry-kind"><option>条款</option><option>合同模板</option>'+(team?'<option>团队标准</option>':'')+'</select></label><label class="field">合同类型<select id="entry-type"><option>软件开发</option><option>房屋租赁</option></select></label><label class="field">标题<input id="entry-title" maxlength="160" required></label><label class="field">正文<textarea id="entry-body" rows="4" required></textarea></label><div class="actions"><button type="button" data-screen="knowledge">取消</button><button class="primary">保存</button></div></form>';
+ $('editor').onsubmit=e=>{e.preventDefault();const title=$('entry-title').value.trim(),body=$('entry-body').value.trim();if(!title||!body)return;
+ entries.unshift({title,body,kind:$('entry-kind').value,type:$('entry-type').value,team,ver:1,favorite:false});afterSave(team)}
+};
+function afterSave(team){
+ $('scope').selectedIndex=team?1:0;$('type').selectedIndex=0;$('search').value='';law=false;kind='全部';show('knowledge');tell('已保存到知识库')
+}
+$('save').onclick=()=>{
+ const title=$('save-title').value.trim(),body=$('save-body').value.trim(),team=$('save-scope').selectedIndex===1;
+ if(!title||!body){tell('请填写标题和正文');return}
+ entries.unshift({title,body,kind:'条款',type:'软件开发',team,ver:1,favorite:false});afterSave(team)
+};
+show(params.get('screen')||'calendar');
+</script>
+</body>
+</html>

@@ -1332,11 +1332,9 @@ class _TeamCardState extends State<_TeamCard> {
   Future<void> _invite() async {
     if (_busy) return;
     final email = TextEditingController();
-    String role = 'reviewer';
     final ok = await showDialog<bool>(
       context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, update) => AlertDialog(
+      builder: (context) => AlertDialog(
           scrollable: true,
           title: const Text('邀请团队成员'),
           content: Column(
@@ -1346,16 +1344,6 @@ class _TeamCardState extends State<_TeamCard> {
                 controller: email,
                 keyboardType: TextInputType.emailAddress,
                 decoration: const InputDecoration(labelText: '成员邮箱'),
-              ),
-              const SizedBox(height: 12),
-              DropdownButtonFormField<String>(
-                initialValue: role,
-                decoration: const InputDecoration(labelText: '团队角色'),
-                items: const [
-                  DropdownMenuItem(value: 'reviewer', child: Text('复核人')),
-                  DropdownMenuItem(value: 'approver', child: Text('审批人')),
-                ],
-                onChanged: (value) => update(() => role = value ?? 'reviewer'),
               ),
             ],
           ),
@@ -1380,7 +1368,7 @@ class _TeamCardState extends State<_TeamCard> {
       setState(() => _busy = true);
       await widget.client.post(
         '/teams/${Uri.encodeComponent(widget.team['id'].toString())}/members',
-        {'email': email.text.trim(), 'role': role},
+        {'email': email.text.trim(), 'role': 'reviewer'},
       );
       widget.onChanged();
     } catch (error) {
@@ -1494,11 +1482,7 @@ class _TeamCardState extends State<_TeamCard> {
                 style: const TextStyle(fontSize: 13, color: _ink),
               ),
               subtitle: Text(
-                member['role'] == 'owner'
-                    ? '所有者'
-                    : member['role'] == 'approver'
-                    ? '审批人'
-                    : '复核人',
+                member['role'] == 'owner' ? '所有者' : '复核人',
                 style: const TextStyle(fontSize: 11, color: _muted),
               ),
               trailing: !_isOwner || member['role'] == 'owner'
@@ -1543,7 +1527,7 @@ class _TeamCardState extends State<_TeamCard> {
                   style: const TextStyle(fontSize: 13, color: _ink),
                 ),
                 subtitle: Text(
-                  invitation['role'] == 'approver' ? '审批人' : '复核人',
+                  '复核人',
                   style: const TextStyle(fontSize: 11, color: _muted),
                 ),
                 trailing: IconButton(
@@ -1648,7 +1632,7 @@ class _InvitationsPageState extends State<_InvitationsPage> {
                 ),
                 const SizedBox(height: 5),
                 Text(
-                  '邀请人 ${row['inviter_nickname'] ?? row['inviter_id'] ?? '团队所有者'} · ${row['role'] == 'approver' ? '审批人' : '复核人'}',
+                  '邀请人 ${row['inviter_nickname'] ?? row['inviter_id'] ?? '团队所有者'} · 复核人',
                   style: const TextStyle(color: _muted, fontSize: 12),
                 ),
                 const SizedBox(height: 4),

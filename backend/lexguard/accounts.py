@@ -15,7 +15,7 @@ from cryptography.exceptions import InvalidKey
 from cryptography.hazmat.primitives.kdf.argon2 import Argon2id
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.security import HTTPBearer
-from psycopg.errors import UniqueViolation
+from psycopg.errors import LockNotAvailable, UniqueViolation
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from .db import lock_task, remove
@@ -474,15 +474,37 @@ def delete_account(body: DeleteAccount, request: Request, user=Depends(current_u
     _throttle(request, "security", user)
     with db.connect() as conn, conn.transaction():
         row = _reauth(conn, user, body.password)
-        owned = conn.execute(
-            "SELECT id FROM tasks WHERE owner=%s ORDER BY id FOR UPDATE", (user,)
-        ).fetchall()
-        for task in owned:
+        try:
+            affected = conn.execute(
+                """SELECT id,owner FROM tasks WHERE owner=%s
+                OR EXISTS (SELECT 1 FROM task_members m WHERE m.task_id=tasks.id AND m.member=%s)
+                OR EXISTS (SELECT 1 FROM task_assignments a WHERE a.task_id=tasks.id AND a.assignee=%s)
+                ORDER BY id FOR UPDATE NOWAIT""",
+                (user, user, user),
+            ).fetchall()
+        except LockNotAvailable:
+            raise HTTPException(409, "合同正在处理，请稍后重试") from None
+        for task in affected:
+            if task["owner"] != user:
+                continue
             if not lock_task(conn, task["id"]):
                 raise HTTPException(409, "合同正在审查，请稍后重试")
             remove(conn, task["id"])
+        from . import contract_library
+
+        contract_library.cleanup_user(conn, user)
         teams.delete_account(conn, user, row["email"])
-        conn.execute("DELETE FROM task_assignments WHERE assignee=%s", (user,))
+        conn.execute("DELETE FROM knowledge_favorites WHERE user_id=%s", (user,))
+        conn.execute("DELETE FROM knowledge_items WHERE owner_id=%s AND team_id IS NULL", (user,))
+        conn.execute("DELETE FROM calendar_entries WHERE owner=%s AND task_id IS NULL", (user,))
+        conn.execute("DELETE FROM calendar_requests WHERE owner=%s", (user,))
+        conn.execute(
+            """UPDATE task_assignments a SET assignee=t.owner,status='open',
+            updated_by=t.owner,updated_at=now()
+            FROM tasks t WHERE t.id=a.task_id AND a.assignee=%s
+            AND a.status<>'approved' AND t.status<>'confirmed'""",
+            (user,),
+        )
         conn.execute("DELETE FROM task_members WHERE member=%s", (user,))
         conn.execute("DELETE FROM user_sessions WHERE user_id=%s", (user,))
         conn.execute("DELETE FROM verification_codes WHERE email=%s", (row["email"],))

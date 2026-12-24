@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>契盾 LexGuard · 功能完整度与上线评估 · 2026-12-23</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#193531;--green:#00685c;--muted:#516c67;--line:#d6e3df;--paper:white;--red:#a53727;--gold:#855000;--mint:#e5f3ee}
+body{margin:0;background:#f4f7f6;color:var(--ink);font:15px/1.72 "Microsoft YaHei","PingFang SC","Noto Sans CJK SC",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1080px;margin:0 auto;padding:23px 30px 44px}
+header,.row,.brand,nav,footer{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{font-weight:700;gap:8px;letter-spacing:.3px;color:var(--green)}
+.brand svg{height:24px;width:23px}
+.meta,footer,small,.note{font-size:13px;color:var(--muted)}
+h1{margin:23px 0 5px;font-size:clamp(24px,4vw,32px);letter-spacing:.03em;line-height:1.4}
+h2{font-size:21px;margin:0 0 10px;line-height:1.5}h3{font-size:17px;margin:21px 0 8px}
+p{margin:5px 0 10px}
+button{cursor:pointer;color:inherit;font:inherit;background:transparent;border:0;padding:0}
+button:focus-visible,[tabindex]:focus-visible{outline:3px solid #258b83;outline-offset:2px}
+#print{padding:6px 14px;border:1px solid #aec9c2;border-radius:6px;background:white;color:var(--green);font-size:13px}
+#print:hover{background:var(--mint)}
+nav{justify-content:flex-start;gap:26px;margin:17px 0 19px;border-bottom:1px solid #c7dad4}
+nav button{padding:10px 2px 11px;border-bottom:3px solid transparent;color:var(--muted);font-weight:600}
+nav button[aria-selected=true],nav button:hover{border-bottom-color:var(--green);color:var(--green)}
+article,.box{padding:22px 24px;background:var(--paper);border:1px solid var(--line);border-radius:10px}
+.box+.box,article+article{margin-top:16px}
+.lead{padding:21px 24px;background:#e4f2ec;border-left:4px solid var(--green);border-radius:4px}
+.lead p{margin:4px 0}.lead h2{color:#004d43;margin:0 0 5px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;background:white;border:1px solid var(--line);border-radius:9px;margin:16px 0}
+.stat{padding:17px 22px}.stat+.stat{border-left:1px solid var(--line)}
+.stat strong{display:block;font-size:29px;line-height:1.55;letter-spacing:.02em}
+.stat span,.note{display:block}.stat span{font-size:14px;font-weight:600}
+.ok{color:var(--green)}.bad{color:var(--red)}.caution{color:var(--gold)}
+.label{display:inline-block;border-radius:5px;font-weight:600;font-size:13px;line-height:1.6;padding:2px 8px;white-space:nowrap}
+.label.ok{background:#e2f3eb}.label.bad{background:#ffebe6}.label.caution{background:#fff1d8}.label.gray{background:#eef1f3;color:#4c5a67}
+table{width:100%;border-collapse:collapse;text-align:left;font-size:14px}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:#f1f6f4;color:#36574e}tr:last-child td{border-bottom:0}
+td:first-child{font-weight:600}
+.data th:not(:first-child),.data td:not(:first-child){text-align:right;white-space:nowrap}
+.data small{display:block;font-weight:400;font-size:12px}
+.scroll{overflow:auto;max-width:100%;margin:10px 0}
+.scope{min-width:670px}.scope td:first-child{width:19%}.scope td:nth-child(2){width:15%}.scope td:nth-child(3){width:10%;text-align:center}
+.data{min-width:610px}.short td:first-child{width:24%}
+.box>*:last-child,article>*:last-child{margin-bottom:0}
+ol,ul{margin:7px 0 12px;padding-left:1.35em}li{margin:5px 0}
+li::marker{color:var(--green);font-weight:bold}
+blockquote,.callout{margin:10px 0;padding:12px 16px;border-left:3px solid #d1a050;background:#fff7e8}
+blockquote{border-color:#87b5a9;background:#f1f6f4}
+code,pre{font:13px/1.7 Consolas,monospace;overflow-wrap:anywhere}
+code{background:#eef3f2;padding:1px 4px;border-radius:3px}
+pre{white-space:pre-wrap;background:#f2f6f5;padding:12px;border-radius:5px}
+footer{margin-top:20px;padding-top:14px;border-top:1px solid var(--line);flex-wrap:wrap}
+[hidden]{display:none}
+@media screen and (max-width:700px){
+ main{padding:14px 13px 30px}body{font-size:14px}h1{font-size:24px;margin-top:16px}h2{font-size:18px}
+ article,.box,.lead{padding:16px 14px}nav{gap:0;justify-content:space-between;margin-top:11px}nav button{font-size:14px}
+ .grid{grid-template-columns:1fr}.stat{padding:12px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:8px}
+ .stat strong{font-size:23px;grid-column:2;grid-row:1 / span 2}
+ .stat+.stat{border-left:0;border-top:1px solid var(--line)}.stat span{font-size:13px}
+ .short thead{display:none}.short tr{display:block;border-bottom:1px solid var(--line);padding:8px 0}
+ .short tr:last-child{border:0}.short td,.short td:first-child{display:block;width:100%;padding:2px 0;border:0}
+ .scope{min-width:0}.scope thead{display:none}.scope tr{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+ .scope td,.scope td:first-child,.scope td:nth-child(2),.scope td:nth-child(3){width:auto;border:0;padding:0}
+ .scope td:last-child{grid-column:1/-1;color:var(--muted)}.meta{font-size:12px}
+}
+@page{size:A4;margin:14mm}
+@media print{
+ body{background:white;font-size:10pt;color:#152c28;line-height:1.5}main{padding:0;max-width:none}
+ nav,#print,footer{display:none}section[hidden]{display:block!important}
+ section+section,#quality article+article,#next article+article{break-before:page}
+ article,.box{padding:0;border:0}article+article{margin-top:15px}
+ #quality article+article,#next article+article{margin-top:0}
+ .scroll{overflow:visible}table{font-size:9pt}.scope,.data{min-width:0}
+ tr,blockquote,pre,.stat,.callout,li{break-inside:avoid}h2,h3{break-after:avoid}
+ .stat{padding:12px}h1{font-size:21pt}h2{font-size:15pt}h3{font-size:12pt;margin-top:14px}
+ th,td{padding:5px 7px}.note,small,.label{font-size:9pt}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="brand"><svg viewBox="0 0 26 28" aria-hidden="true"><path fill="#00685c" d="M13 1 24 5v8c0 6-6 11-11 14C8 24 2 19 2 13V5Z"/><path d="m7.5 13 4 4 7-8" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>契盾 LexGuard</div>
+<button id="print">打印全部 / 保存 PDF</button>
+</header>
+<h1>功能完整度与上线评估</h1>
+<div class="meta"><time datetime="2026-12-23">2026 年 12 月 23 日</time>　·　Flutter Android 与 FastAPI 后端　·　本地工作区快照</div>
+<nav role="tablist" aria-label="评估内容">
+<button id="t-overview" role="tab" aria-selected="true" aria-controls="overview">评估结论</button>
+<button id="t-features" role="tab" aria-selected="false" aria-controls="features">功能清单</button>
+<button id="t-quality" role="tab" aria-selected="false" aria-controls="quality">评测证据</button>
+<button id="t-next" role="tab" aria-selected="false" aria-controls="next">后续计划</button>
+</nav>
+<section role="tabpanel" id="overview" aria-labelledby="t-overview">
+<div class="lead">
+<h2>建议进入受控内测，暂缓对外正式发布</h2>
+<p>从导入 DOCX、定位风险、人工复核到导出修订稿，主流程已经具备。合同管理、版本比较、协作审批、履约日历和知识库也已接入。当前最影响使用的是漏报，特别是软件合同的纯规则模式。</p>
+</div>
+<div class="grid">
+<div class="stat"><span>双路审查 · 高风险精确率</span><strong class="ok">80.8%</strong><small>历史记录 21 / 26，目标 ≥ 80%</small></div>
+<div class="stat"><span>双路审查 · 高风险召回率</span><strong class="bad">84.0%</strong><small>历史记录 21 / 25，目标 ≥ 90%</small></div>
+<div class="stat"><span>纯规则 · 软件合同高风险命中</span><strong class="bad">0 / 25</strong><small>本次复测，22 份合成软件合同</small></div>
+</div>
+<article>
+<h2>当前影响使用的三件事</h2>
+<table class="short"><thead><tr><th>问题</th><th>影响与处理建议</th></tr></thead><tbody>
+<tr><td><span class="label bad">优先</span> 漏报与误解</td><td>有 3 份含高风险标注的软件合同在纯规则模式下没有返回任何提示。建议明确标注“仅规则预检”，引导用户核对未命中条款，避免把空结果理解为安全结论。</td></tr>
+<tr><td><span class="label caution">待验证</span> 审查依据</td><td>双路评测只在合成样本上达到精确率目标。风险标注、法律适用性和新合同上的召回率均需复核。内测继续保留逐条人工确认。</td></tr>
+<tr><td><span class="label caution">待验证</span> 独立运行</td><td>当前版本尚未完成正式签名、生产环境和 Android 真机全流程验收。应验证手机脱离开发电脑后能否登录、上传、恢复任务并保存文件。</td></tr>
+</tbody></table>
+<h3>推荐下一步</h3>
+<p>先修正审查结果提示与漏报，统一租赁双重扣款的计分口径，再用未参与调优的新合同盲测。部署和真机验收准备可并行推进。</p>
+</article>
+<article>
+<h2>已具备的验证证据</h2>
+<p>上一轮开发记录中，后端分批累计通过 <b>408 项</b>测试，Flutter 通过 <b>103 项</b>测试。Flutter 静态分析与 Android Kotlin 编译通过。</p>
+<p>Microsoft Word 实测可接受或拒绝正文与表格修订，Excel 正确打开 66 条履约事项，等号开头的文本没有被执行为公式。测试均采用合成数据。</p>
+<p class="note">本次记录沿用上一轮的工程验证结果。本轮复测聚焦 114 份本地规则样本，未调用付费模型、打包 APK 或操作生产数据库。</p>
+</article>
+</section>
+<section role="tabpanel" id="features" aria-labelledby="t-features">
+<article>
+<h2>14 个模块的当前状态</h2>
+<p>本阶段估计产品功能完整度约为 <b>80%</b>，正式上线准备度约为 <b>60%</b>。这些数字仅供规划参考，未采用统一权重。是否上线以实际验收证据为准。</p>
+<div class="scroll"><table class="scope">
+<thead><tr><th>模块</th><th>当前状态</th><th>估计值</th><th>已有能力和主要缺口</th></tr></thead><tbody>
+<tr><td>账号与登录</td><td><span class="label ok">已接入</span></td><td>90%</td><td>邮箱注册、登录、忘记密码、设备会话和团队邀请已接入。生产邮箱收发与密码找回待实测。</td></tr>
+<tr><td>合同导入与解析</td><td><span class="label caution">范围有限</span></td><td>75%</td><td>支持 DOCX 正文和基础表格，复杂排版可能提示解析缺口。尚缺 PDF、扫描件、拍照识别和多附件联合审查。</td></tr>
+<tr><td>合同类型识别</td><td><span class="label bad">专项有限</span></td><td>40%</td><td>已支持软件开发乙方、住宅租赁承租人和出租人。未知类型需人工判断，其他类型缺少专项规则。</td></tr>
+<tr><td>AI 风险审查</td><td><span class="label bad">未达双指标</span></td><td>75%</td><td>区分高中低风险、法律风险、商业风险和一般优化建议。双路模式的召回率和纯规则模式的漏报需优先处理。</td></tr>
+<tr><td>法律与法源检索</td><td><span class="label caution">待扩充</span></td><td>60%</td><td>可查询引文、来源、版本和生效日期。内置法源覆盖面有限，适用性仍需人工确认。</td></tr>
+<tr><td>风险复核与修改</td><td><span class="label ok">已接入</span></td><td>95%</td><td>支持定位原文、采纳、编辑、跳过及重新核验。用户修改建议后仍需检查语义与依据是否一致。</td></tr>
+<tr><td>合同版本对比</td><td><span class="label ok">已接入</span></td><td>90%</td><td>可任选两个版本，比较条款移动、重新编号、风险变化和统计。新版未检出的风险仍需核对原文。</td></tr>
+<tr><td>团队协作与审批</td><td><span class="label ok">已接入</span></td><td>90%</td><td>支持角色、指派、认领、回复、退回与审批。个人合同免审批，指定审批人后必须获批。</td></tr>
+<tr><td>履约日历</td><td><span class="label ok">应用内可用</span></td><td>85%</td><td>支持周期事项、依赖日期、实际金额和历史记录。工作日需人工核对，Android 系统通知按已确认范围暂缓。</td></tr>
+<tr><td>合同知识库</td><td><span class="label ok">已接入</span></td><td>80%</td><td>可维护个人与团队条款、模板、收藏、版本和团队标准。跨合同正文检索尚待扩展。</td></tr>
+<tr><td>合同管理与导出</td><td><span class="label ok">已接入</span></td><td>95%</td><td>名称搜索、筛选、重命名、文件夹、收藏及批量管理已开发。提供对照稿、原生修订稿、独立风险报告、履约清单和版本差异稿。</td></tr>
+<tr><td>数据安全与隐私</td><td><span class="label caution">待验收</span></td><td>75%</td><td>已有 HTTPS、加密存放、脱敏、权限隔离与到期清理。密钥管理、脱敏效果和离线备份恢复仍需验证。</td></tr>
+<tr><td>Android 体验</td><td><span class="label caution">待真机验证</span></td><td>80%</td><td>页面与自动化交互已覆盖。需在目标手机验证文件选择与保存、键盘、字体缩放、断线恢复和正式证书。</td></tr>
+<tr><td>部署与发布</td><td><span class="label bad">未完成验收</span></td><td>40%</td><td>已有 Windows 开发和 Docker Compose 方案。发布签名、独立访问、正式域名、证书、邮件和生产备份仍需验收。</td></tr>
+</tbody></table></div>
+<h3>范围说明</h3>
+<ul>
+<li>劳动、买卖、借款、保密、合伙、装修、服务和商铺租赁等文本已有部分类型识别规则，尚未开放相应的专项审查。软件开发合同的甲方视角仍待开发。</li>
+<li>合同所有者可重命名或删除合同。成员的文件夹与收藏相互独立。工作台显示最近 100 个任务，完整合同列表支持分页。</li>
+<li>Word 原生修订已在当前工作区实现。导出前需核对预览，只有已确认且可安全定位的修改会写入副本。结构复杂、位置歧义或建议冲突时保留原文。</li>
+</ul>
+</article>
+</section>
+<section role="tabpanel" id="quality" aria-labelledby="t-quality">
+<article>
+<h2>审查质量与评测口径</h2>
+<p>项目要求高风险精确率 ≥ 80%，召回率 ≥ 90%。精确率衡量报出的高风险中有多少命中标注，召回率衡量标注的高风险中有多少被找出。两者需要同时达标。</p>
+<h3>历史双路 AI 评测 · 软件开发合同</h3>
+<p>22 份合成样本中，命中 21 项，误报 5 项，漏报 4 项。精确率为 <b class="ok">21 / 26 = 80.8%</b>，召回率为 <b class="bad">21 / 25 = 84.0%</b>，距召回目标还差 6 个百分点。</p>
+<p>4 项漏报中有 3 项定位到同段但风险领域与标注不同，另 1 项只被判为中风险。89 条带引文的发现中，83 条通过完整程序核验。全部 112 条发现中有 29 条待核实。该批记录含 1 次模型证据无效错误。</p>
+<p class="note">取自已保存的 validation-dual 结果。模型快照、评测时间及成本资料不足，本轮未重新调用模型。引文校验与法律适用性复核分开记录。</p>
+<h3>本次本地规则复测 · 114 份合成合同</h3>
+<p>软件合同 22 份，住宅租赁合同 92 份，均运行完成。下表按批次统计高风险项。租赁样本采用承租人视角，相关样本已用于诊断或修正，仅供回归比较。</p>
+<div class="scroll" role="region" aria-label="五批本地规则复测结果，可横向滚动" tabindex="0"><table class="data">
+<thead><tr><th>样本批次</th><th>份数</th><th>命中</th><th>误报</th><th>漏报</th><th>精确率</th><th>召回率</th></tr></thead>
+<tbody>
+<tr><td>软件开发<small>validation</small></td><td>22</td><td>0</td><td>0</td><td>25</td><td>无法计算</td><td class="bad"><b>0 / 25 · 0%</b></td></tr>
+<tr><td>住宅租赁 1<small>lease_holdout</small></td><td>16</td><td>11</td><td>0</td><td>2</td><td>11 / 11 · 100%</td><td class="bad">11 / 13 · 84.6%</td></tr>
+<tr><td>住宅租赁 2<small>lease_validation</small></td><td>20</td><td>14</td><td>0</td><td>0</td><td>14 / 14 · 100%</td><td class="ok">14 / 14 · 100%</td></tr>
+<tr><td>住宅租赁 3<small>lease_acceptance</small></td><td>24</td><td>15</td><td>1</td><td>1</td><td>15 / 16 · 93.8%</td><td class="ok">15 / 16 · 93.8%</td></tr>
+<tr><td>住宅租赁 4<small>lease_unseen</small></td><td>32</td><td>22</td><td>0</td><td>3</td><td>22 / 22 · 100%</td><td class="bad">22 / 25 · 88.0%</td></tr>
+</tbody></table></div>
+<p class="note">软件合同没有报出任何高风险，精确率分母为零。规则扫描共返回 23 条中风险提示。历史双路 AI 与本次纯规则使用同一批 22 份软件合同，样本数只计一次。</p>
+<p class="note">每份合同按风险领域与段落位置匹配，同领域同位置去重。预标注尚待专业人工复核。样本以短合同为主，这些数字不能代表生产环境准确率。</p>
+</article>
+<article>
+<h2>漏报案例 · 门店排班接口合同</h2>
+<p>合成样本 <code>validation-04</code> 自动识别为软件开发合同。DOCX 正文解析成功，规则扫描及报告生成没有报错，但最终没有返回审查项。</p>
+<h3>第 2 段 · 验收</h3>
+<blockquote>提交接口文档后甲方可无限次验收，每次是否达标由业务负责人自行认定，未书面认可不视为通过。</blockquote>
+<p>甲方可以反复验收，判断标准由个人决定。该合同将尾款支付与验收通过挂钩，付款起算时间也可能被推迟。</p>
+<h3>第 4 段 · 知识产权</h3>
+<blockquote>乙方既有排班算法、工具及源代码随首次交付无偿转归甲方，提前终止也不返还。</blockquote>
+<p>约定覆盖乙方原有的算法和工具，可能影响其后续项目复用。建议核对既有成果清单、授权范围和转让条件。</p>
+<div class="callout"><b>对界面的影响</b>　目前条款页在未匹配审查项时显示“未发现风险”。建议改为“当前模式未检出，请人工核对”，同时展示审查模式、未完成项及可重试入口。</div>
+<h3>租赁合同的计分争议</h3>
+<p>第四批第 13、19、25 份样本同时涉及提前退租违约金和没收押金。系统将两项合成一条提示，现有标注要求分别命中两个领域，因此按原口径计为 3 项押金漏报。应先由人工判断提示是否完整覆盖实际损失，再固定下一轮评分规则。</p>
+<h3>法源覆盖</h3>
+<p>当前内置法源共 36 条记录，包括《中华人民共和国民法典》32 条、《住房租赁条例》2 条、《计算机软件保护条例》1 条及著作权民事纠纷相关司法解释 1 条。建议按风险领域补足依据，复核适用范围、生效时间和官方出处。</p>
+</article>
+</section>
+<section role="tabpanel" id="next" aria-labelledby="t-next">
+<article>
+<h2>下一阶段工作顺序</h2>
+<p>建议先集中处理漏报与用户误解的风险。以下为拟议工作，新增功能、打包和部署均待后续安排。</p>
+<table class="short"><thead><tr><th>优先级</th><th>建议工作</th></tr></thead><tbody>
+<tr><td><span class="label bad">P0</span> 审查质量</td><td>明确纯规则预检的能力边界，修正无限验收、既有知识产权转让等漏报。区分未检出、审查失败、法源缺失和待人工核实，避免空结果被误读。</td></tr>
+<tr><td><span class="label bad">P0</span> 专业验收</td><td>复核法源、人工标注和租赁双扣计分规则。使用一批未参与开发的新合同，分别评测规则、全文单次、单路检索和双路审查。保留分子、分母、误报与漏报原文。</td></tr>
+<tr><td><span class="label bad">P0</span> 发布准备</td><td>并行准备正式 HTTPS、邮件服务、签名、密钥管理与备份恢复。真机验证脱离 USB 后的注册、登录、上传、审批、导出和断线恢复。</td></tr>
+<tr><td><span class="label caution">P1</span> 文件与类型</td><td>增加文字 PDF、扫描件与拍照 OCR、微信和钉钉分享导入、多附件联合审查。优先评估劳动、买卖、借款合同以及软件甲方视角。</td></tr>
+<tr><td><span class="label caution">P1</span> 阅读辅助</td><td>合同摘要、双方信息、金额与关键日期提取，以及能回到原文的合同问答。Android 系统通知沿用暂缓决定。</td></tr>
+<tr><td><span class="label gray">P2</span> 业务扩展</td><td>辅助起草、谈判建议、跨合同全文检索、统计分析和企业管理后台。</td></tr>
+<tr><td><span class="label gray">P3</span> 长期考虑</td><td>根据真实内测反馈再决定电子签署平台对接、订阅和会员体系。</td></tr>
+</tbody></table>
+<h3>建议的上线验收条件</h3>
+<ol>
+<li>在新的人工复核样本上同时验证高风险精确率 ≥ 80%、召回率 ≥ 90%。按合同类型和审查身份单独公布结果，记录失败和超时。</li>
+<li>逐条核对展示引文的出处与原文，另行评估法律适用性。对模型故障、解析缺口、缺附件和证据不足给出清楚提示。</li>
+<li>保留可复现的版本信息，记录上传至待复核的 P50、P95 耗时、每份模型费用与证据不足占比。</li>
+<li>在目标手机及正式服务环境走通完整流程，通过权限隔离、重复操作、断线重启、删除清理和隔离环境备份恢复验证。</li>
+</ol>
+</article>
+<article>
+<h2>记录依据与复查方法</h2>
+<p>基于 2026 年 12 月 23 日的本地工作区，基础提交为 <code>089e748</code>。本次评估含尚未提交的功能，单独检出该提交无法还原这份快照。此前的开发历史保留当时状态。</p>
+<ul>
+<li>验收标准见 <code>AGENTS.md</code>。部署和客户端验证范围见 <code>deploy/README.md</code>、<code>mobile/README.md</code>。</li>
+<li>历史评测见 <code>docs/risk-validation.json</code>、<code>docs/risk-validation.html</code>、<code>docs/lease-review.html</code> 和 <code>docs/lease-unseen-regression.json</code>。历史租赁报告保留各批首次成绩。</li>
+<li>样本、评分方法与复测入口见 <code>backend/eval/</code>。漏报原文见 <code>backend/eval/validation.json</code> 的第 4 份样本。条款提示见 <code>mobile/lib/task_page.dart</code>，法源清单见 <code>backend/lexguard/law_data.json</code>。</li>
+</ul>
+<p>在已安装项目依赖的 Windows 开发环境中，从项目根目录使用 PowerShell 复跑本地规则。命令只读合成样本，不调用外部模型。</p>
+<pre>Push-Location backend
+try {
+    foreach ($split in 'validation', 'lease_holdout', 'lease_validation', 'lease_acceptance', 'lease_unseen') {
+        &amp; ..\.venv\Scripts\python.exe -m eval.run --mode rules --split $split
+    }
+} finally {
+    Pop-Location
+}</pre>
+</article>
+</section>
+<footer><span>契盾 LexGuard　·　项目评估记录</span><span>本地快照　/　2026-12-23</span></footer>
+</main>
+<script>
+const tabs = [...document.querySelectorAll('[role=tab]')];
+function selectTab(tab) {
+  for (const item of tabs) {
+    const active = item === tab;
+    item.tabIndex = active ? 0 : -1;
+    item.setAttribute('aria-selected', String(active));
+    document.getElementById(item.getAttribute('aria-controls')).hidden = !active;
+  }
+}
+for (const [i, tab] of tabs.entries()) {
+  tab.addEventListener('click', () => selectTab(tab));
+  tab.addEventListener('keydown', e => {
+    const idx = {ArrowRight:(i+1)%tabs.length,ArrowLeft:(i+tabs.length-1)%tabs.length,Home:0,End:tabs.length-1}[e.key];
+    if (!Number.isInteger(idx)) return;
+    e.preventDefault();
+    selectTab(tabs[idx]);
+    tabs[idx].focus();
+  });
+}
+selectTab(tabs[0]);
+document.getElementById('print').addEventListener('click', () => window.print());
+</script>
+</body>
+</html>

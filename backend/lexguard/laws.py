@@ -117,8 +117,11 @@ _APPLICABLE = {
     "housing-rental-2": "deposit",
     "housing-rental-10": "deposit",
 }
-_RECORDS = json.loads(Path(__file__).with_name("law_data.json").read_text(encoding="utf-8"))
-_BY_ID = {r["id"]: r for r in _RECORDS}
+_BASE = json.loads(Path(__file__).with_name("law_data.json").read_text(encoding="utf-8"))
+UPDATES = Path(__file__).with_name("law_updates.json")
+_RECORDS = list(_BASE)
+if UPDATES.is_file():
+    _RECORDS.extend(entry["record"] for entry in json.loads(UPDATES.read_text(encoding="utf8")))
 _mcp = FastMCP("lexguard-local-laws")
 _MCP_TIMEOUT_SECONDS = 5.0
 
@@ -131,13 +134,44 @@ def _current(record: dict) -> bool:
     try:
         start = date.fromisoformat(record["effective"])
         end = date.fromisoformat(record["expires"]) if record["expires"] is not None else None
-        return start <= _today() and (end is None or _today() < end)
+        today = _today()
+        return (
+            start <= today
+            and (end is None or today < end)
+            and not any(
+                r["id"] == record["id"] and start < date.fromisoformat(r["effective"]) <= today
+                for r in _RECORDS
+            )
+        )
     except (TypeError, ValueError, KeyError):
         return False
 
 
 def _citation(record: dict) -> dict:
     return {key: record[key] for key in _FIELDS}
+
+
+def catalog(q, domain, contract_type, history, offset):
+    needle = q.strip().casefold()
+    software = {"acceptance", "payment", "liability", "ip"}
+    matches = []
+    for record in reversed(_RECORDS):
+        area = record["domain"]
+        if _APPLICABLE.get(record["id"]) != area or (domain and area != domain):
+            continue
+        if contract_type and (contract_type == "software") != (area in software):
+            continue
+        current = _current(record)
+        if not current and not history:
+            continue
+        terms = [record[k] for k in ("law", "article", "quote", "version", "applicability")]
+        if needle and needle not in " ".join(terms + record["keywords"]).casefold():
+            continue
+        matches.append(_citation(record) | {"current": current})
+    return {
+        "items": matches[offset : offset + 40],
+        "next_offset": offset + 40 if len(matches) > offset + 40 else None,
+    }
 
 
 @_mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False))
@@ -196,7 +230,7 @@ def verify(domain: str, citation: dict) -> bool:
         return False
     if set(citation) != _FIELDS or not isinstance(citation.get("id"), str):
         return False
-    record = _BY_ID.get(citation["id"])
+    record = next((r for r in _RECORDS if r["id"] == citation["id"] and _current(r)), None)
     if record is None or _APPLICABLE.get(citation["id"]) != domain:
         return False
     return (

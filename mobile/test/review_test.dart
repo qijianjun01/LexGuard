@@ -62,6 +62,18 @@ class FakeReviewApi implements ReviewApi {
   int calls = 0, reads = 0;
   Object? failure;
   String? action;
+  Json workspace = {
+    'my_role': 'owner',
+    'my_id': 'owner',
+    'version': 'v1',
+    'decision_version': 0,
+  };
+
+  @override
+  Future<Json> collaboration(String id) async => workspace;
+
+  @override
+  Future<List<Json>> todos({int offset = 0}) async => [];
 
   @override
   Future<Json> task(String id) async {
@@ -87,8 +99,7 @@ class FakeReviewApi implements ReviewApi {
     String text, {
     String? findingId,
     String? parentId,
-  }) async =>
-      {'text': text};
+  }) async => {'text': text};
 
   @override
   Future<Json> decide(
@@ -139,13 +150,59 @@ Future<void> tapVisible(WidgetTester tester, Finder finder) async {
 }
 
 void main() {
+  test('缺失角色时禁止从成员列表推断 owner', () {
+    expect(ReviewAccess.canDecide({'members': []}, 'f1'), isFalse);
+  });
+
+  testWidgets('协作状态版本不一致时禁止复核写入', (tester) async {
+    final api = FakeReviewApi()..workspace['decision_version'] = 9;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ReviewPage(
+          api: api,
+          task: api.current,
+          index: 0,
+          workspace: api.workspace,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('跳过此条'), findsNothing);
+    await tester.scrollUntilVisible(
+      find.bySemanticsLabel('查询最新状态'),
+      400,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.bySemanticsLabel('查询最新状态'), findsOneWidget);
+    expect(api.calls, 0);
+  });
+  test('复核人只能保存本人被指派的审查项', () {
+    final workspace = <String, dynamic>{
+      'my_role': 'reviewer',
+      'my_id': 'me',
+      'assignments': [
+        {'finding_id': 'f1', 'assignee': 'me', 'status': 'open'},
+        {'finding_id': 'f2', 'assignee': 'other', 'status': 'in_review'},
+      ],
+    };
+    expect(ReviewAccess.canDecide(workspace, 'f1'), isTrue);
+    expect(ReviewAccess.canDecide(workspace, 'f2'), isFalse);
+    expect(ReviewAccess.canDecide(workspace, 'f3'), isFalse);
+    expect(ReviewAccess.canDecide(null, 'f1'), isFalse);
+    expect(ReviewAccess.canDecide(<String, dynamic>{}, 'f1'), isFalse);
+  });
   testWidgets(
     'requires applicability before submitting and shows saved decision',
     (tester) async {
       final api = FakeReviewApi();
       await tester.pumpWidget(
         MaterialApp(
-          home: ReviewPage(api: api, task: api.current, index: 0),
+          home: ReviewPage(
+            api: api,
+            task: api.current,
+            index: 0,
+            workspace: api.workspace,
+          ),
         ),
       );
       expect(find.textContaining('关联原文'), findsOneWidget);
@@ -166,7 +223,12 @@ void main() {
     final api = FakeReviewApi()..failure = const ApiError(409, '版本变化');
     await tester.pumpWidget(
       MaterialApp(
-        home: ReviewPage(api: api, task: api.current, index: 0),
+        home: ReviewPage(
+          api: api,
+          task: api.current,
+          index: 0,
+          workspace: api.workspace,
+        ),
       ),
     );
     await tapVisible(tester, find.text('我已核对引文、版本及法律适用性'));
@@ -182,7 +244,12 @@ void main() {
     final api = FakeReviewApi()..failure = const ApiError(0, '超时');
     await tester.pumpWidget(
       MaterialApp(
-        home: ReviewPage(api: api, task: api.current, index: 0),
+        home: ReviewPage(
+          api: api,
+          task: api.current,
+          index: 0,
+          workspace: api.workspace,
+        ),
       ),
     );
     await tapVisible(tester, find.bySemanticsLabel('跳过此条'));
@@ -206,7 +273,12 @@ void main() {
       };
     await tester.pumpWidget(
       MaterialApp(
-        home: ReviewPage(api: api, task: confirmedTask, index: 0),
+        home: ReviewPage(
+          api: api,
+          task: confirmedTask,
+          index: 0,
+          workspace: api.workspace,
+        ),
       ),
     );
     expect(find.text('采纳建议'), findsNothing);
@@ -223,7 +295,12 @@ void main() {
     final api = FakeReviewApi();
     await tester.pumpWidget(
       MaterialApp(
-        home: ReviewPage(api: api, task: api.current, index: 0),
+        home: ReviewPage(
+          api: api,
+          task: api.current,
+          index: 0,
+          workspace: api.workspace,
+        ),
       ),
     );
     await tapVisible(tester, find.text('修订建议'));

@@ -1,0 +1,115 @@
+.review-page { min-height:calc(100dvh - 66px); max-width:2000px; margin:auto; display:flex; flex-direction:column }
+.task-heading { display:flex; align-items:center; gap:14px; padding:17px 2.2vw; background:white; border-bottom:1px solid var(--line) }
+.task-title { flex:1; min-width:140px }
+.task-title h1 { font-size:19px; overflow-wrap:anywhere; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden }
+.task-title p { color:var(--muted); font-size:12px; margin-top:3px }
+.task-actions { max-width:58% }
+.task-actions .collaboration-toolbar { display:flex; align-items:center; gap:12px; flex-wrap:wrap }
+.task-actions .collaboration-actions { display:flex; flex-wrap:wrap; align-items:center; gap:7px }
+.task-state { margin:auto; text-align:center; width:min(460px,95%); padding:50px 16px }
+#view>.task-state { margin:10vh auto }
+.task-state p { margin:12px 0 22px; color:var(--muted) }
+.task-state .btn { margin:5px }
+.spinner { display:block; width:42px; height:42px; margin:0 auto 16px; border-radius:50%; border:4px solid #cae8de; border-top-color:var(--green); animation:spin 1.2s linear infinite }
+@keyframes spin { to { transform:rotate(360deg) } }
+.review-page>.warning { padding:9px 2.5vw; border-bottom:1px solid #f2ddb7; max-height:130px; overflow:auto; flex:none }
+.warning { color:#865014; background:#fff5df; font-size:13px; overflow-wrap:anywhere }
+.warning .btn { margin:5px 10px; font-size:13px; min-height:32px }
+.review-page summary { cursor:pointer; font-weight:600 }
+.review-grid {
+  display:grid; grid-template-columns:minmax(240px,21fr) minmax(330px,48fr) minmax(338px,31fr);
+  flex:1 1 0; gap:0; min-height:520px;
+}
+.review-grid>section { min-width:0; display:flex; flex-direction:column; background:white; min-height:0 }
+.panel-label { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:19px 18px 15px; color:var(--muted); font-size:12px }
+.panel-label h2 { color:var(--ink); display:flex; align-items:center; gap:6px; font-size:16px }
+.panel-label b { color:var(--green); font-size:13px }
+.risk-column progress { appearance:none; border:0; height:4px; width:calc(100% - 36px); margin:0 18px; flex:none; background:var(--bg); accent-color:var(--green) }
+.risk-column progress::-webkit-progress-bar { background:#e7efeb; border-radius:3px }
+.risk-column progress::-webkit-progress-value { background:var(--green); border-radius:3px }
+.risk-filters { display:flex; align-items:center; justify-content:space-between; gap:7px; padding:16px 16px 12px }
+.risk-filters select { padding:6px 8px; font-size:13px; border-color:var(--line); min-width:0 }
+.pending-filter { font-size:12px; color:var(--amber); font-weight:600; white-space:nowrap }
+.risk-list,.paper,.decision-body { overflow:auto; min-height:0; scrollbar-width:thin; scrollbar-color:#bbcdc7 transparent }
+.risk-list { padding:0 12px 20px; flex:1 }
+.risk-list button { display:block; text-align:left; width:100%; padding:13px 12px; border:1px solid transparent; border-radius:10px; margin-bottom:4px; overflow-wrap:anywhere }
+.risk-list button:hover { background:var(--bg) }
+.risk-list [aria-pressed=true] { background:#eaf7f2; border-color:#7ab5a6; box-shadow:inset 3px 0 var(--green) }
+.risk-top { display:flex; align-items:center; gap:9px; color:var(--muted); font-size:12px }
+.risk-list strong { display:block; margin:7px 0 3px; font-size:14px; line-height:1.5 }
+.risk-list small { color:var(--muted); font-size:12px }
+.risk-label { border-radius:5px; display:inline-block; padding:2px 7px; background:#eaf1fc; color:#395e8e; font-size:12px; font-weight:600 }
+.risk-label.high { background:#ffebe6; color:var(--error) }
+.risk-label.medium { background:#fff1d5; color:var(--amber) }
+.review-grid .source-column { padding:0 clamp(14px,2vw,34px) 23px; background:#edf2ef; border-inline:1px solid var(--line) }
+.source-column .panel-label { padding-inline:1px }
+.source-column h2 .icon { color:var(--green) }
+.paper {
+  flex:1; background:white; box-shadow:0 4px 16px #2649410a; border:1px solid #dde7e1; border-radius:4px;
+  padding:clamp(20px,2.5vw,45px) clamp(15px,2.3vw,44px); color:#202c28; overflow-wrap:anywhere; line-height:1.9;
+}
+.clause { padding:7px 13px 9px; margin-bottom:8px; border-radius:2px; border-left:3px solid transparent }
+.clause p,.clause button { white-space:pre-wrap; font:16px/1.9 "Songti SC","SimSun",serif; text-align:left; user-select:text; overflow-wrap:anywhere }
+.clause button { width:100% }
+.clause:has(button):hover { background:#f5f9f7 }
+.clause .anchor { font:12px/1.5 "Microsoft YaHei",sans-serif; color:#687b73; margin-bottom:4px }
+.clause.focus-clause { border-left-color:var(--green); background:#f3faf6 }
+.clause.focus-clause .anchor { color:var(--green); font-weight:600 }
+.clause.related { border-left-color:#b6d6cb }
+.clause mark { color:#423411; background:#ffe59a; box-shadow:0 2px #ffe59a }
+.decision-panel { display:flex; flex:1; min-height:0; flex-direction:column; overflow-wrap:anywhere }
+.decision-body { padding:23px clamp(16px,1.6vw,27px); flex:1 }
+.decision-kicker { color:var(--muted); font-size:12px; display:flex; gap:9px; align-items:center }
+.decision-body h2 { margin:12px 0 7px; font-size:19px }
+.reason { color:#475e57; line-height:1.8; white-space:pre-wrap }
+.related-links { margin-top:12px; color:var(--muted); font-size:12px }
+.related-links button { margin-right:8px; color:var(--green); text-decoration:underline }
+.decision-body details { font-size:13px; margin:18px 0; line-height:1.75; color:var(--muted) }
+.law summary,.message summary { color:var(--green) }
+.law blockquote { margin:10px 0; padding-left:12px; border-left:3px solid #c0dcd0; color:var(--ink) }
+.law p,.message p { margin-top:8px }
+.decision-body .warning { margin:12px 0; padding:10px 13px; border-radius:7px }
+.suggestion { padding:15px; border-radius:10px; background:#eaf6f1; border:1px solid #cce6da }
+.suggestion-head { display:flex; justify-content:space-between; align-items:center; color:var(--green); margin-bottom:9px; gap:6px }
+.suggestion h3 { font-size:14px }
+.suggestion-head button { display:inline-flex; align-items:center; gap:5px; font-size:13px; color:var(--green) }
+.suggestion-head svg { width:15px }
+.suggestion p { font-size:15px; line-height:1.85; white-space:pre-wrap }
+.suggestion small { color:var(--muted) }
+.decision-controls { border-top:1px solid var(--line); padding:17px clamp(16px,1.6vw,27px) 22px; font-size:13px }
+.verify { display:flex; gap:8px; align-items:center; cursor:pointer; margin-bottom:14px }
+.decision-buttons { display:flex; gap:10px }
+.decision-buttons button { flex:1 }
+.decision-buttons .primary { flex:1.5 }
+.no-findings { color:var(--muted); padding:22px 18px }
+@media(min-width:961px) {
+  .review-page { height:calc(100dvh - 66px); min-height:740px }
+}
+@media(max-width:960px) {
+  .task-heading { flex-wrap:wrap; gap:8px }
+  .task-actions { max-width:100%; width:100%; padding-left:4px }
+  .review-grid { grid-template-columns:minmax(0,1fr) minmax(328px,42%); flex:none }
+  .risk-column { grid-column:1/-1; display:grid!important; grid-template-columns:1fr auto; padding-bottom:10px }
+  .risk-column progress { display:none }
+  .risk-list { grid-column:1/-1; display:flex; gap:7px; padding-bottom:2px }
+  .risk-list button { flex:0 0 205px; padding:9px 10px }
+  .risk-list small { display:none }
+  .risk-filters { padding:11px }
+  .risk-column .panel-label { padding:10px 14px }
+  .decision-column,.source-column { max-height:80dvh; min-height:500px!important }
+}
+@media(max-width:680px) {
+  .review-grid { display:block }
+  .task-heading { padding:13px 12px }
+  .task-title h1 { font-size:17px }
+  .task-actions .collaboration-toolbar { justify-content:flex-start }
+  .risk-column .panel-label { flex-wrap:wrap; gap:3px }
+  .risk-column .panel-label h2 { font-size:14px }
+  .risk-list button { flex-basis:180px }
+  .review-grid .source-column { min-height:0!important; height:265px; max-height:none; padding:0 12px 13px }
+  .source-column .panel-label { padding:10px 5px }
+  .review-grid .decision-column { max-height:none; min-height:0!important }
+  .paper { padding:12px 8px }
+  .clause p,.clause button { font-size:15px }
+  .decision-body { padding-block:17px 6px }
+}

@@ -8,8 +8,53 @@ import 'package:http/io_client.dart';
 
 typedef Json = Map<String, dynamic>;
 
+abstract interface class ContractLibraryApi {
+  Future<Json> getContracts(Json filters);
+  Future<List<Json>> contractFolders();
+  Future<List<Json>> contractAssignees();
+  Future<void> createContractFolder(String name);
+  Future<void> renameContractFolder(String id, String name);
+  Future<void> deleteContractFolder(String id);
+  Future<void> renameContract(String id, String version, String title);
+  Future<Json> batchContracts(
+    List<Json> items,
+    String action, {
+    String? folderId,
+  });
+}
+
+abstract interface class ExportApi {
+  Future<Uint8List> riskReport(Json task);
+  Future<Json> revisionPreview(Json task);
+  Future<Uint8List> trackedDocx(Json task, String previewId);
+  Future<Uint8List> calendarExport(Json filters, String format);
+}
+
+abstract interface class CalendarApi {
+  Future<Json> calendarList(Json filters);
+  Future<Json> calendarCreate(Json data);
+  Future<Json> calendarUpdate(String id, Json data);
+  Future<void> calendarDelete(String id, int revision);
+  Future<Json> calendarHistory(String id);
+  Future<Json> calendarMigrate(String id, int revision);
+}
+
+abstract interface class KnowledgeApi {
+  Future<Json> knowledgeList(Json filters);
+  Future<Json> knowledgeSave(Json data, {String? id});
+  Future<void> knowledgeDelete(String id, int version);
+  Future<void> knowledgeFavorite(String id, bool favorite);
+  Future<Json> knowledgeFromDecision(Json data);
+  Future<Json> knowledgePreview(Json data);
+  Future<List<Json>> knowledgeVersions(String id);
+  Future<Uint8List> knowledgeDocx(String id);
+  Future<List<Json>> knowledgeTeams();
+  Future<Json> lawList(Json filters);
+}
+
 abstract interface class ReviewApi {
   Future<List<Json>> tasks();
+  Future<List<Json>> todos({int offset = 0});
   Future<Json> detectContract(Uint8List bytes, {String? mode});
   Future<Json> upload(
     Uint8List bytes, {
@@ -43,7 +88,6 @@ abstract interface class ReviewApi {
     String assignee,
     String status,
   );
-  Future<Json> updateApproval(Json task, String status, {String note = ''});
   Future<List<Json>> obligations(String id);
   Future<Json> updateObligation(
     Json task,
@@ -75,10 +119,18 @@ class ApiError implements Exception {
   String toString() => message;
 }
 
-class LexApi implements ReviewApi {
+class LexApi
+    implements
+        ReviewApi,
+        CalendarApi,
+        KnowledgeApi,
+        ContractLibraryApi,
+        ExportApi {
   static const maxUpload = 20 * 1024 * 1024;
   static const _docx =
       'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+  static const _xlsx =
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
   static const _timeout = Duration(seconds: 45);
   final Uri _base;
   final String _token;
@@ -107,9 +159,10 @@ class LexApi implements ReviewApi {
         (token.isEmpty || !RegExp(r'^[\x21-\x7e]+$').hasMatch(token))) {
       throw const ApiError(0, '请输入有效的访问令牌');
     }
-    if (localCertificate != null &&
-        (uri.port != 8443 ||
-            (uri.host != '127.0.0.1' && uri.host != 'localhost'))) {
+    final localServer =
+        uri.port == 8443 &&
+        (uri.host == '127.0.0.1' || uri.host == 'localhost');
+    if (localCertificate != null && !localServer) {
       throw const ApiError(0, '开发证书仅可用于本机 8443 地址');
     }
     if (client != null && localCertificate != null) {
@@ -123,6 +176,10 @@ class LexApi implements ReviewApi {
                 ..setTrustedCertificatesBytes(localCertificate));
         final httpClient = HttpClient(context: context)
           ..connectionTimeout = _timeout;
+        // Release idle ADB tunnels before the local Uvicorn server closes them at 5s.
+        if (localServer) {
+          httpClient.idleTimeout = const Duration(seconds: 3);
+        }
         client = IOClient(httpClient);
       } on Exception {
         throw const ApiError(0, '开发证书无效');
@@ -174,6 +231,7 @@ class LexApi implements ReviewApi {
   Future<Uint8List> _send(
     http.BaseRequest request, {
     bool binary = false,
+    String expectedMime = _docx,
     bool authenticated = true,
     String? accountPath,
   }) async {
@@ -230,8 +288,24 @@ class LexApi implements ReviewApi {
             422 when request.url.path.endsWith('/members') =>
               '请先邀请对方加入同一团队，再按邮箱添加',
             404 => '任务或审查项不存在，或已到期',
-            409 => '任务状态或版本已变化，请重新查询',
+            409 when request.url.path.contains('/tracked') =>
+              '修订内容或复核状态已变化，请刷新并重新预览',
+            409
+                when request.url.path.endsWith('/contract-folders') ||
+                    request.url.path.contains('/contract-folders/') =>
+              '文件夹已存在或已更新，请刷新后重试',
+            422 when request.url.path.contains('/tracked') =>
+              '原合同包含不支持的结构，请使用修订对照稿',
+            422
+                when request.url.pathSegments.contains('contracts') ||
+                    request.url.pathSegments.contains('contract-folders') =>
+              '请检查名称、筛选条件和所选合同',
+            409 => '记录已变化，请刷新后重试',
             413 => '文件超过大小限制',
+            422 when request.url.pathSegments.contains('calendar') =>
+              '请核对日期、金额和分期设置',
+            422 when request.url.pathSegments.contains('knowledge') =>
+              '请核对条款内容、类型和保存范围',
             422 => '请求参数或 DOCX 文件无效',
             >= 300 && < 400 => '服务地址发生重定向，请检查地址',
             _ => '服务请求失败（$status）',
@@ -244,7 +318,7 @@ class LexApi implements ReviewApi {
                     .first
                     .trim()
                     .toLowerCase() !=
-                _docx) {
+                expectedMime) {
           throw const ApiError(0, '服务返回的文件类型无效');
         }
         final bytes = BytesBuilder(copy: false);
@@ -304,6 +378,24 @@ class LexApi implements ReviewApi {
   }
 
   @override
+  Future<List<Json>> todos({int offset = 0}) async {
+    final url = _uri(['todos'], {'offset': offset.toString()});
+    final data = _decode(await _send(_request('GET', url)));
+    if (data is! List ||
+        data.any(
+          (item) =>
+              item is! Json ||
+              item['id'] is! String ||
+              (item['id'] as String).isEmpty ||
+              item['kind'] is! String ||
+              (item['kind'] == 'assignment' && item['finding_id'] is! String),
+        )) {
+      throw const ApiError(0, '服务返回的待办列表无效');
+    }
+    return data.cast<Json>();
+  }
+
+  @override
   Future<Json> detectContract(Uint8List bytes, {String? mode}) async {
     if (bytes.isEmpty || bytes.length > maxUpload) {
       throw const ApiError(413, '请选择不超过 20 MB 的 DOCX 文件');
@@ -334,6 +426,8 @@ class LexApi implements ReviewApi {
     String? mode,
     String? contractType,
     String? perspective,
+    String? teamId,
+    String? filename,
   }) async {
     if (bytes.isEmpty || bytes.length > maxUpload) {
       throw const ApiError(413, '请选择不超过 20 MB 的 DOCX 文件');
@@ -347,13 +441,261 @@ class LexApi implements ReviewApi {
         ...?(mode == null ? null : {'mode': mode}),
         ...?(contractType == null ? null : {'contract_type': contractType}),
         ...?(perspective == null ? null : {'perspective': perspective}),
+        'team_id': ?teamId,
       }),
     );
     req.files.add(
-      http.MultipartFile.fromBytes('file', bytes, filename: 'contract.docx'),
+      http.MultipartFile.fromBytes(
+        'file',
+        bytes,
+        filename: filename ?? 'contract.docx',
+      ),
     );
     return _object(await _send(req));
   }
+
+  Uri _resource(List<String> path, [Json query = const {}]) => _base.replace(
+    pathSegments: [..._base.pathSegments.where((s) => s.isNotEmpty), ...path],
+    queryParameters: {
+      for (final e in query.entries)
+        if (e.value != null && e.value != '') e.key: e.value.toString(),
+    },
+  );
+
+  Future<Json> _page(List<String> path, Json filters) async {
+    final result = _object(
+      await _send(_request('GET', _resource(path, filters))),
+    );
+    final items = result['items'];
+    final next = result['next_offset'];
+    if (items is! List ||
+        items.any((entry) => entry is! Json) ||
+        (next != null && (next is! int || next <= (filters['offset'] ?? 0)))) {
+      throw const ApiError(0, '列表数据无效，请刷新重试');
+    }
+    return result;
+  }
+
+  @override
+  Future<Json> getContracts(Json filters) => _page(['contracts'], filters);
+
+  @override
+  Future<List<Json>> contractFolders() async =>
+      (await _page(['contract-folders'], {}))['items'].cast<Json>();
+
+  @override
+  Future<List<Json>> contractAssignees() async =>
+      (await _page(['contract-assignees'], {}))['items'].cast<Json>();
+
+  @override
+  Future<void> createContractFolder(String name) async {
+    await _send(
+      _request('POST', _resource(['contract-folders']), {'name': name}),
+    );
+  }
+
+  @override
+  Future<void> renameContractFolder(String id, String name) async {
+    await _send(
+      _request('PATCH', _resource(['contract-folders', id]), {'name': name}),
+    );
+  }
+
+  @override
+  Future<void> deleteContractFolder(String id) async {
+    await _send(_request('DELETE', _resource(['contract-folders', id])));
+  }
+
+  @override
+  Future<void> renameContract(String id, String version, String title) async {
+    await _send(
+      _request('PATCH', _resource(['contracts', id]), {
+        'version': version,
+        'title': title,
+      }),
+    );
+  }
+
+  @override
+  Future<Json> batchContracts(
+    List<Json> items,
+    String action, {
+    String? folderId,
+  }) async => _object(
+    await _send(
+      _request('POST', _resource(['contracts', 'batch']), {
+        'items': items,
+        'action': action,
+        'folder_id': ?folderId,
+      }),
+    ),
+  );
+
+  @override
+  Future<Uint8List> riskReport(Json task) => _send(
+    _request(
+      'POST',
+      _uri([task['id'] as String, 'report', 'export']),
+      _version(task),
+    ),
+    binary: true,
+  );
+
+  @override
+  Future<Json> revisionPreview(Json task) async => _object(
+    await _send(
+      _request(
+        'POST',
+        _uri([task['id'] as String, 'tracked', 'preview']),
+        _version(task),
+      ),
+    ),
+  );
+
+  @override
+  Future<Uint8List> trackedDocx(Json task, String previewId) => _send(
+    _request('POST', _uri([task['id'] as String, 'tracked', 'export']), {
+      ..._version(task),
+      'preview_id': previewId,
+    }),
+    binary: true,
+  );
+
+  @override
+  Future<Uint8List> calendarExport(Json filters, String format) => _send(
+    _request('POST', _resource(['calendar', 'export']), {
+      ...filters,
+      'format': format,
+    }),
+    binary: true,
+    expectedMime: format == 'xlsx' ? _xlsx : _docx,
+  );
+
+  @override
+  Future<Json> calendarList(Json filters) =>
+      _page(['calendar', 'obligations'], filters);
+
+  @override
+  Future<Json> calendarCreate(Json data) async {
+    final body = Json.of(data);
+    final key = body.remove('request_key') as String?;
+    final request = _request(
+      'POST',
+      _resource(['calendar', 'obligations']),
+      body,
+    );
+    if (key != null) request.headers['Idempotency-Key'] = key;
+    return _object(await _send(request));
+  }
+
+  @override
+  Future<Json> calendarUpdate(String id, Json data) async => _object(
+    await _send(
+      _request('PATCH', _resource(['calendar', 'obligations', id]), data),
+    ),
+  );
+
+  @override
+  Future<void> calendarDelete(String id, int revision) async {
+    await _send(
+      _request(
+        'DELETE',
+        _resource(['calendar', 'obligations', id], {'revision': revision}),
+      ),
+    );
+  }
+
+  @override
+  Future<Json> calendarHistory(String id) =>
+      _page(['calendar', 'obligations', id, 'history'], {});
+
+  @override
+  Future<Json> calendarMigrate(String id, int revision) async => _object(
+    await _send(
+      _request('POST', _resource(['calendar', 'obligations', id, 'migrate']), {
+        'revision': revision,
+      }),
+    ),
+  );
+
+  @override
+  Future<Json> knowledgeList(Json filters) => _page(['knowledge'], filters);
+
+  @override
+  Future<Json> knowledgeSave(Json data, {String? id}) async => _object(
+    await _send(
+      _request(
+        id == null ? 'POST' : 'PUT',
+        _resource(['knowledge', ?id]),
+        data,
+      ),
+    ),
+  );
+
+  @override
+  Future<void> knowledgeDelete(String id, int version) async {
+    await _send(
+      _request('DELETE', _resource(['knowledge', id], {'version': version})),
+    );
+  }
+
+  @override
+  Future<void> knowledgeFavorite(String id, bool favorite) async {
+    await _send(
+      _request('PUT', _resource(['knowledge', id, 'favorite']), {
+        'favorite': favorite,
+      }),
+    );
+  }
+
+  @override
+  Future<Json> knowledgeFromDecision(Json data) async => _object(
+    await _send(
+      _request('POST', _resource(['knowledge', 'from-decision']), data),
+    ),
+  );
+
+  @override
+  Future<Json> knowledgePreview(Json data) async => _object(
+    await _send(
+      _request(
+        'POST',
+        _resource(['knowledge', 'from-decision', 'preview']),
+        data,
+      ),
+    ),
+  );
+
+  @override
+  Future<List<Json>> knowledgeVersions(String id) async {
+    final result = _decode(
+      await _send(_request('GET', _resource(['knowledge', id, 'versions']))),
+    );
+    final list = result is Json ? result['items'] : result;
+    if (list is! List || list.any((row) => row is! Json)) {
+      throw const ApiError(0, '版本列表无效');
+    }
+    return list.cast<Json>();
+  }
+
+  @override
+  Future<Uint8List> knowledgeDocx(String id) => _send(
+    _request('GET', _resource(['knowledge', id, 'docx'])),
+    binary: true,
+  );
+
+  @override
+  Future<List<Json>> knowledgeTeams() async {
+    if (_session == null) return [];
+    final list = (await accountRequest('GET', '/teams'))['teams'];
+    if (list is! List || list.any((row) => row is! Json)) {
+      throw const ApiError(0, '团队列表无效');
+    }
+    return list.cast<Json>();
+  }
+
+  @override
+  Future<Json> lawList(Json filters) => _page(['laws'], filters);
 
   @override
   Future<Json> task(String id) async =>
@@ -489,21 +831,6 @@ class LexApi implements ReviewApi {
         ..._version(task),
         'assignee': assignee,
         'status': status,
-      }),
-    ),
-  );
-
-  @override
-  Future<Json> updateApproval(
-    Json task,
-    String status, {
-    String note = '',
-  }) async => _object(
-    await _send(
-      _request('PUT', _uri([task['id'] as String, 'approval']), {
-        ..._version(task),
-        'status': status,
-        'note': note,
       }),
     ),
   );
