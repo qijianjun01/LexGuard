@@ -1,4 +1,4 @@
-import {api, setSession, esc, icon, brand, modal, closeModal} from './shared.js';
+import {api, setSession, restoreSession, esc, icon, brand, modal, closeModal} from './shared.js';
 import {showLogin, showTeam} from './account.js';
 import {showImport} from './import.js';
 import {openReview} from './review.js';
@@ -68,6 +68,7 @@ function emptyHome(todo, filtered) {
 
 function login(message = '') {
   closeModal();
+  history.replaceState(null, '');
   setSession(null);
   notice.hidden = true;
   document.title = '契盾 LexGuard · 合同审查';
@@ -75,7 +76,7 @@ function login(message = '') {
 }
 window.addEventListener('session-expired', () => login('登录已失效，请重新登录后继续复核。'));
 
-function start(session) {
+function start(session, restored = false) {
   setSession(session);
   const {user, legacy} = session;
   let todo = false, offset = 0, query = '', status = '', generation = 0;
@@ -97,6 +98,8 @@ function start(session) {
 
   function open(id, finding = '') {
     if (!view.isConnected) return;
+    if (!legacy) history.replaceState({userId:user.id, taskId:id}, '');
+    currentReview?.cancelStream();
     const seq = ++generation;
     currentReview = openReview(view, id, finding, {
       legacy, toast, team, home, valid:() => valid(seq),
@@ -108,20 +111,28 @@ function start(session) {
   app.querySelector('[data-team]')?.addEventListener('click', team);
   app.querySelector('[data-logout]').onclick = async e => {
     if (!canLeave()) return;
-    e.currentTarget.disabled = true;
-    ++generation;
+    const button = e.currentTarget;
+    button.disabled = true;
+    currentReview?.cancelStream();
     view.inert = true;
-    let message = '';
     try {
       if (!legacy) await api('/auth/logout', {method:'POST', body:{}});
-    } catch {
-      message = '本页已退出，网络异常，未确认远程会话是否已撤销。';
+    } catch (error) {
+      if (!view.isConnected) return;
+      if (error.status !== 401) {
+        button.disabled = view.inert = false;
+        toast('未能确认会话已撤销，请检查网络后重试退出。');
+        currentReview?.resumeStream();
+        return;
+      }
     }
-    if (view.isConnected) login(message);
+    if (view.isConnected) login();
   };
 
   function home() {
     if (!view.isConnected || !canLeave()) return;
+    history.replaceState(null, '');
+    currentReview?.cancelStream();
     currentReview = null;
     document.title = '合同首页 · 契盾 LexGuard';
     view.innerHTML = `<section class="library">
@@ -229,6 +240,10 @@ function start(session) {
       target.querySelector('button').onclick = loadHome;
     }
   }
-  home();
+  const resume = history.state;
+  if (restored && resume?.userId === user.id && resume.taskId) open(resume.taskId);
+  else home();
 }
-login();
+restoreSession().then(session => start(session, true), error => {
+  login(error.status === 401 ? '' : '自动恢复登录失败，请检查网络后刷新页面或重新登录。');
+});

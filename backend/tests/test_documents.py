@@ -3,6 +3,7 @@ from zipfile import ZipFile
 
 import pytest
 from docx import Document
+
 from lexguard.documents import mask, parse_docx, render_docx, render_version_diff_docx, restore
 
 

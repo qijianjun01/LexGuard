@@ -2,6 +2,7 @@ import asyncio
 from datetime import date
 
 import pytest
+
 from lexguard import laws
 from lexguard.laws import search, verify
 

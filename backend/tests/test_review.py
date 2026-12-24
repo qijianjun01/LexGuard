@@ -6,6 +6,7 @@ from uuid import uuid4
 
 import httpx
 from docx import Document
+
 from lexguard import laws, model, workflow
 
 
@@ -146,7 +147,14 @@ def test_parallel_partial_failure_retry_and_sse(api, db, upload, monkeypatch):
     assert result["status"] == "review" and not result["metrics"]["errors"]
     assert sorted(calls) == ["rights", "trade", "trade"]
     assert len(result["findings"]) == 4
-    assert api.get(path + "/events").text == 'data: {"status": "review", "step": "review"}\n\n'
+    event, data, blank = api.get(path + "/events").text.splitlines()
+    assert event == "event: completed" and data.startswith("data: ") and not blank
+    assert json.loads(data[6:]) == {"event": "completed"} | {
+        key: result[key] for key in (
+            "task_id", "status", "step", "product_stage", "resume_target",
+            "version", "contract_version", "decision_version",
+        )
+    }
     with db.connect() as conn:
         rows = conn.execute(
             "SELECT checkpoint FROM checkpoints WHERE thread_id=%s", (task["id"],)

@@ -1,8 +1,9 @@
 from io import BytesIO
 
 from docx import Document
-from lexguard import laws
 from test_review import save_all, version
+
+from lexguard import laws
 
 
 def test_untrusted_model_cannot_supply_statutory_basis():

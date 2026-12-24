@@ -4,6 +4,7 @@ import re
 from hashlib import sha256
 from io import BytesIO
 from zipfile import BadZipFile, ZipFile
+from zlib import error as ZlibError
 
 from defusedxml.common import DefusedXmlException
 from defusedxml.ElementTree import fromstring
@@ -13,6 +14,7 @@ from docx.shared import Pt
 MAX_FILE = 20 * 1024 * 1024
 MAX_EXPANDED = 100 * 1024 * 1024
 MAX_TEXT = 200_000
+ATTACHMENT_WARNING = "正文提及的部分附件未识别到附件正文，请核对是否缺失。"
 W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 TOKEN = r"⟦LG\d{6,}⟧"
 TOKEN_RE = re.compile(TOKEN)
@@ -110,10 +112,22 @@ def _attachment_key(value: str) -> str:
     return value.replace(" ", "").replace("附件", "", 1).strip("：:、.．")
 
 
+class InvalidDocx(ValueError):
+    """The upload is not a supported Word package."""
+
+
+class DocxLimitError(ValueError):
+    def __init__(self, code, message):
+        super().__init__(message)
+        self.code = code
+
+
 def parse_docx(data: bytes, version: str) -> dict:
     """Extract body paragraphs and table rows in XML order with versioned anchors."""
-    if not isinstance(data, bytes) or not data or len(data) > MAX_FILE:
-        raise ValueError("文件为空或超过 20 MB")
+    if not isinstance(data, bytes) or not data:
+        raise InvalidDocx("DOCX 无效，文件为空")
+    if len(data) > MAX_FILE:
+        raise DocxLimitError("file_too_large", "DOCX 文件超过 20 MiB")
     if not isinstance(version, str) or not version.strip():
         raise ValueError("合同版本不能为空")
     warnings = []
@@ -121,12 +135,14 @@ def parse_docx(data: bytes, version: str) -> dict:
         with ZipFile(BytesIO(data)) as archive:
             entries = archive.infolist()
             names = [entry.filename for entry in entries]
-            if len(names) != len(set(names)) or sum(e.file_size for e in entries) > MAX_EXPANDED:
-                raise ValueError("DOCX 包含重复文件或解压后超过 100 MB")
+            if sum(e.file_size for e in entries) > MAX_EXPANDED:
+                raise DocxLimitError("expanded_too_large", "DOCX 解压后超过 100 MiB")
+            if len(names) != len(set(names)):
+                raise InvalidDocx("DOCX 无效，包含重复文件")
             if any(e.flag_bits & 1 for e in entries):
-                raise ValueError("不支持加密的 DOCX")
+                raise InvalidDocx("不支持加密的 DOCX")
             if "[Content_Types].xml" not in names or "word/document.xml" not in names:
-                raise ValueError("文件不是有效的 DOCX")
+                raise InvalidDocx("DOCX 无效，缺少必要文件")
             root = fromstring(archive.read("word/document.xml"), forbid_dtd=True)
             if root.tag != W + "document":
                 raise ValueError("DOCX 正文格式错误")
@@ -149,7 +165,17 @@ def parse_docx(data: bytes, version: str) -> dict:
                 for e in root.iter()
             ):
                 warnings.append("正文含修订、图片或嵌入对象，请核对解析缺口。")
-    except (BadZipFile, KeyError, OSError, DefusedXmlException, SyntaxError, RuntimeError) as exc:
+    except BadZipFile as exc:
+        raise InvalidDocx("DOCX 无效，请检查文件格式") from exc
+    except (
+        LookupError,
+        OSError,
+        DefusedXmlException,
+        SyntaxError,
+        RuntimeError,
+        ZlibError,
+        EOFError,
+    ) as exc:
         raise ValueError("无法解析 DOCX 文件") from exc
     body = root.find(W + "body")
     if body is None:
@@ -191,7 +217,7 @@ def parse_docx(data: bytes, version: str) -> dict:
     if not pieces:
         raise ValueError("DOCX 没有可提取的正文")
     if sum(len(value) for _, value in pieces) > MAX_TEXT:
-        raise ValueError("合同正文超过 20 万字符，请拆分后上传")
+        raise DocxLimitError("text_too_long", "合同正文超过 20 万字符，请拆分后上传")
     mapping = {}
     clauses = []
     for index, (anchor, value) in enumerate(pieces, 1):
@@ -226,7 +252,7 @@ def parse_docx(data: bytes, version: str) -> dict:
     if re.search(r"附件(?:另附|另行提供|未附|缺失)", combined):
         missing.append("未编号附件")
     if missing:
-        warnings.append("正文提及的部分附件未识别到附件正文，请核对是否缺失。")
+        warnings.append(ATTACHMENT_WARNING)
     return dict(
         clauses=clauses,
         warnings=list(dict.fromkeys(warnings)),

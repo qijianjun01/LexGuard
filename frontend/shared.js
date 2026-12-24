@@ -64,13 +64,32 @@ export function issues(task) {
           ...(task.metrics?.errors || [])];
 }
 
-// Credentials are kept only in this page. A refresh replaces both tokens together.
+// Only short-lived access tokens enter JS. The browser rotates the HttpOnly cookie.
 let session = null;
 export function setSession(value) { session = value; }
 
+const tabs = typeof BroadcastChannel === 'function' ? new BroadcastChannel('lexguard-auth') : null;
+function expire(active) {
+  if (!active || session !== active) return;
+  setSession(null);
+  window.dispatchEvent(new Event('session-expired'));
+}
+tabs?.addEventListener('message', ({data}) => {
+  if (!session?.session_id || data?.session_id !== session.session_id) return;
+  if (data.type === 'logout') expire(session);
+  if (data.type === 'refresh') session.access_token = data.access_token;
+});
+
+function authLock(action) {
+  return navigator.locks ? navigator.locks.request('lexguard-auth', action) : action();
+}
+
 async function request(path, options, token) {
-  const {method = 'GET', body, blob = false} = options;
+  const {method = 'GET', body, blob = false, stream, signal, web, sessionId} = options;
   const headers = {};
+  if (web) headers['X-LexGuard-Web'] = '1';
+  if (sessionId) headers['X-LexGuard-Session'] = sessionId;
+  if (stream) headers.Accept = 'text/event-stream';
   if (token) headers.Authorization = `Bearer ${token}`;
   let data = body;
   if (body !== undefined && !(body instanceof FormData)) {
@@ -81,47 +100,138 @@ async function request(path, options, token) {
   const timeout = setTimeout(() => controller.abort(), body instanceof FormData || blob ? 120000 : 30000);
   try {
     const r = await fetch(path, {method, headers, body:data, redirect:'error', cache:'no-store',
-      signal:controller.signal, credentials:'omit'});
+      signal:signal ? AbortSignal.any([signal,controller.signal]) : controller.signal,
+      credentials:web ? 'same-origin' : 'omit'});
     if (!r.ok) {
       const message = await r.json().then(x => x.detail).catch(() => '');
       throw Object.assign(new Error(typeof message === 'string' && message || `请求未完成（${r.status}）`), {status:r.status});
     }
+    if (stream) return r;
     if (r.status === 204) return null;
     return blob ? await r.blob() : await r.json();
   } catch (e) {
-    if (e.status) throw e;
+    if (e.status || signal?.aborted) throw e;
     throw Object.assign(new Error('连接中断或服务超时，请先刷新状态再继续。'), {status:0});
   } finally {
     clearTimeout(timeout);
   }
 }
 
+function rotate(active, token) {
+  return authLock(async () => {
+    // A sibling tab may have rotated while this page was waiting for the lock.
+    if (active !== session || active?.access_token !== token) return;
+    const refresh = () => request('/auth/refresh', {
+      method:'POST', web:true, sessionId:active?.session_id
+    });
+    let next;
+    try {
+      next = await refresh();
+    } catch (e) {
+      if (e.status !== 401 || navigator.locks) throw e;
+      // Without Web Locks, allow a concurrent Set-Cookie response to arrive once.
+      await new Promise(resolve => setTimeout(resolve, 250));
+      if (active !== session || active?.access_token !== token) return;
+      next = await refresh();
+    }
+    if (active !== session) return;
+    if (active) Object.assign(active, next);
+    tabs?.postMessage({type:'refresh', session_id:next.session_id, access_token:next.access_token});
+    return next;
+  });
+}
+
+export function restoreSession() {
+  return rotate(null);
+}
+
 export async function api(path, options = {}) {
   const active = session;
-  const token = active?.access_token;
-  try {
-    let value;
+  if (['/auth/login','/auth/register','/auth/logout'].includes(path)) {
+    return authLock(async () => {
+      if (active !== session) throw new Error('登录状态已改变');
+      const value = await request(path, {...options, web:true, sessionId:active?.session_id});
+      if (path === '/auth/logout') tabs?.postMessage({type:'logout', session_id:active.session_id});
+      return value;
+    });
+  }
+  for (let attempt = 0; ; attempt++) {
+    const token = active?.access_token;
     try {
-      value = await request(path, options, token);
+      const value = await request(path, options, token);
+      if (session !== active) throw new Error('登录状态已改变');
+      return value;
     } catch (e) {
-      if (e.status !== 401 || !active?.refresh_token || session !== active) throw e;
-      // A concurrent request can finish rotating the token before this 401 arrives.
+      if (e.status !== 401 || !active || session !== active || options.signal?.aborted) throw e;
+      if (!active.session_id) { expire(active); throw e; }
+      if (attempt >= 2) throw e;
       if (token === active.access_token) {
-        active.rotating ??= request('/auth/refresh', {
-          method:'POST', body:{refresh_token:active.refresh_token}
-        }).then(next => Object.assign(active, next)).finally(() => { active.rotating = null; });
-        await active.rotating;
+        active.rotating ??= rotate(active, token).finally(() => { active.rotating = null; });
+        try {
+          await active.rotating;
+        } catch (error) {
+          if (error.status === 401 && token === active.access_token) expire(active);
+          throw error;
+        }
       }
-      if (session !== active) throw e;
-      value = await request(path, options, active.access_token);
+      if (session !== active || options.signal?.aborted) throw e;
     }
-    if (session !== active) throw new Error('登录状态已改变');
-    return value;
-  } catch (e) {
-    if (active && session === active && e.status === 401) {
-      setSession(null);
-      window.dispatchEvent(new Event('session-expired'));
+  }
+}
+
+async function readProgress(path, task, signal, onProgress) {
+  const connection = new AbortController();
+  const combined = AbortSignal.any([signal, connection.signal]);
+  let idle;
+  try {
+    const response = await api(path + '/events', {stream:true, signal:combined});
+    if (!response.headers.get('content-type')?.startsWith('text/event-stream')) {
+      throw new Error('进度响应格式错误');
     }
-    throw e;
+    const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+    let buffer = '';
+    while (!combined.aborted) {
+      // The server sends progress every second. A stalled connection must also recover.
+      idle = setTimeout(() => connection.abort(), 15000);
+      const {done, value} = await reader.read();
+      clearTimeout(idle);
+      if (done) throw new Error('进度连接提前结束');
+      buffer += value;
+      const frames = buffer.split(/\r?\n\r?\n/);
+      buffer = frames.pop();
+      if (buffer.length > 65536) throw new Error('进度信息超长');
+      for (const frame of frames) {
+        const lines = frame.split(/\r?\n/);
+        const data = lines.filter(s => s.startsWith('data:')).map(s => s.slice(5)).join('\n');
+        if (!data) continue;
+        const event = JSON.parse(data);
+        if (event.task_id !== task.task_id || !event.version ||
+            !['progress','completed','failed'].includes(event.event)) {
+          throw new Error('进度信息无效');
+        }
+        if (event.event !== 'progress' || event.version !== task.version) return;
+        onProgress(event);
+      }
+    }
+  } finally {
+    clearTimeout(idle);
+    connection.abort();
+  }
+}
+
+// Always finish with one persisted snapshot, even if all three connections failed.
+export async function watchProgress(path, task, signal, onProgress) {
+  for (const delay of [0, 400, 1200]) {
+    if (delay) await new Promise(resolve => {
+      const timer = setTimeout(resolve, delay);
+      signal.addEventListener('abort', () => { clearTimeout(timer); resolve(); }, {once:true});
+    });
+    if (signal.aborted) return;
+    try {
+      await readProgress(path, task, signal, onProgress);
+      return;
+    } catch (error) {
+      if (signal.aborted || [401,403,404].includes(error.status)) break;
+    }
   }
 }

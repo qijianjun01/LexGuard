@@ -2,6 +2,7 @@ import json
 
 import httpx
 import pytest
+
 from lexguard.model import analyze
 
 

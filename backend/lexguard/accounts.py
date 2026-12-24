@@ -7,6 +7,7 @@ import re
 import secrets
 import smtplib
 import ssl
+from datetime import timezone
 from email.message import EmailMessage
 from typing import Annotated, Literal
 from uuid import UUID, uuid4
@@ -26,6 +27,7 @@ Nickname = Annotated[str, Field(min_length=1, max_length=32)]
 Device = Annotated[str, Field(min_length=1, max_length=80)]
 Code = Annotated[str, Field(pattern=r"^[0-9]{6}$")]
 Auth = HTTPBearer(auto_error=False)
+REFRESH_COOKIE = "lexguard_refresh"
 
 
 def normalize_email(value: str) -> str:
@@ -242,14 +244,52 @@ def _public(user):
     return {k: user[k] for k in ("id", "nickname", "email", "avatar")}
 
 
-def _session(conn, user, device):
-    access, refresh = secrets.token_urlsafe(32), secrets.token_urlsafe(48)
-    conn.execute(
-        """INSERT INTO user_sessions(id,user_id,device,access_hash,refresh_hash,access_until,expires_at)
-        VALUES(%s,%s,%s,%s,%s,now()+interval '15 minutes',now()+interval '30 days')""",
-        (uuid4(), user["id"], device, _digest(access), _digest(refresh)),
+def _web_client(request: Request):
+    # Cookie operations require a non-simple header. Never allow a foreign Origin.
+    if request.headers.get("x-lexguard-web") != "1":
+        return False
+    origin = request.headers.get("origin")
+    if origin is not None and origin != f"{request.url.scheme}://{request.url.netloc}":
+        raise HTTPException(403, "仅允许同源会话请求")
+    return True
+
+
+def _cookie_options(db):
+    return {
+        "path": "/auth",
+        "httponly": True,
+        "samesite": "lax",
+        "secure": db.production or os.getenv("LEXGUARD_COOKIE_SECURE", "1").lower() not in ("0", "false"),
+    }
+
+
+def _cookie_session(request):
+    token = request.cookies.get(REFRESH_COOKIE, "")
+    if not re.fullmatch(r"[A-Za-z0-9_-]{32,128}", token):
+        raise _inactive()
+    return token, request.headers.get("x-lexguard-session")
+
+
+def _tokens(user, session, access, refresh, db, response):
+    result = {"access_token": access, "expires_in": 900, "user": _public(user)}
+    if response is None:
+        return result | {"refresh_token": refresh}
+    response.set_cookie(
+        REFRESH_COOKIE, refresh, expires=session["expires_at"].astimezone(timezone.utc),
+        **_cookie_options(db),
     )
-    return {"access_token": access, "refresh_token": refresh, "expires_in": 900, "user": _public(user)}
+    return result | {"session_id": session["session_id"]}
+
+
+def _session(conn, user, device, db, response):
+    access, refresh = secrets.token_urlsafe(32), secrets.token_urlsafe(48)
+    session = conn.execute(
+        """INSERT INTO user_sessions(id,user_id,device,access_hash,refresh_hash,access_until,expires_at)
+        VALUES(%s,%s,%s,%s,%s,now()+interval '15 minutes',now()+interval '30 days')
+        RETURNING id AS session_id,expires_at""",
+        (uuid4(), user["id"], device, _digest(access), _digest(refresh)),
+    ).fetchone()
+    return _tokens(user, session, access, refresh, db, response)
 
 
 def _inactive():
@@ -278,6 +318,7 @@ def current_user(request: Request, bearer=Depends(Auth)):
     if not session:
         raise _inactive()
     request.state.session_id = session["id"]
+    request.state.access_hash = _digest(bearer.credentials)
     return session["user_id"]
 
 
@@ -300,7 +341,7 @@ def task_user(request: Request, bearer=Depends(Auth)):
 
 
 @router.post("/register", status_code=201)
-def register(body: Register, request: Request):
+def register(body: Register, request: Request, response: Response, web=Depends(_web_client)):
     db = request.app.state.db
     _throttle(request, "register", body.email)
     with db.connect() as conn, conn.transaction():
@@ -325,12 +366,12 @@ def register(body: Register, request: Request):
                 "DELETE FROM verification_codes WHERE email=%s AND purpose='reset'", (body.email,)
             )
             _record(conn, db, body.email, "register")
-            return _session(conn, user, body.device)
+            return _session(conn, user, body.device, db, response if web else None)
     raise HTTPException(400, "验证码无效或已过期")
 
 
 @router.post("/login")
-def login(body: Login, request: Request):
+def login(body: Login, request: Request, response: Response, web=Depends(_web_client)):
     db = request.app.state.db
     _throttle(request, "login", body.email)
     with db.connect() as conn, conn.transaction():
@@ -341,13 +382,25 @@ def login(body: Login, request: Request):
             not body.email.endswith(".test") or _simulation(request, body.email)
         ):
             _record(conn, db, body.email, "login")
-            return _session(conn, user, body.device)
+            return _session(conn, user, body.device, db, response if web else None)
         _record(conn, db, body.email, "login_failed")
     raise HTTPException(401, "邮箱或密码错误")
 
 
 @router.post("/refresh")
-def refresh(body: Refresh, request: Request):
+def refresh(
+    request: Request, response: Response, body: Refresh | Input | None = None, web=Depends(_web_client)
+):
+    if isinstance(body, Refresh):
+        if web:
+            raise HTTPException(422, "请勿混用两种刷新凭据")
+        token, session_id = body.refresh_token, None
+    elif web:
+        token, session_id = _cookie_session(request)
+    elif REFRESH_COOKIE in request.cookies:
+        raise HTTPException(403, "缺少同源会话请求头")
+    else:
+        raise HTTPException(422, "缺少刷新凭据")
     access, refresh_token = secrets.token_urlsafe(32), secrets.token_urlsafe(48)
     db = request.app.state.db
     with db.connect() as conn:
@@ -355,17 +408,14 @@ def refresh(body: Refresh, request: Request):
             """UPDATE user_sessions s SET access_hash=%s,refresh_hash=%s,
             access_until=now()+interval '15 minutes',last_seen_at=now()
             FROM users u WHERE s.user_id=u.id AND s.refresh_hash=%s AND s.expires_at>now()
-            AND u.deleted_at IS NULL AND (NOT %s OR u.email NOT LIKE '%%.test') RETURNING u.id,u.email,u.nickname,u.avatar""",
-            (_digest(access), _digest(refresh_token), _digest(body.refresh_token), db.production),
+            AND s.id::text=COALESCE(%s,s.id::text)
+            AND u.deleted_at IS NULL AND (NOT %s OR u.email NOT LIKE '%%.test')
+            RETURNING u.id,u.email,u.nickname,u.avatar,s.id AS session_id,s.expires_at""",
+            (_digest(access), _digest(refresh_token), _digest(token), session_id, db.production),
         ).fetchone()
         if not row:
             raise _inactive()
-        return {
-            "access_token": access,
-            "refresh_token": refresh_token,
-            "expires_in": 900,
-            "user": _public(row),
-        }
+        return _tokens(row, row, access, refresh_token, db, response if web else None)
 
 
 @router.post("/reset")
@@ -432,8 +482,23 @@ def revoke(session_id: UUID, request: Request, user=Depends(current_user)):
 
 
 @router.post("/logout")
-def logout(request: Request, user=Depends(current_user)):
-    with request.app.state.db.connect() as conn:
+def logout(request: Request, response: Response, bearer=Depends(Auth), web=Depends(_web_client)):
+    db = request.app.state.db
+    if web:
+        token, session_id = _cookie_session(request)
+        with db.connect() as conn:
+            if not conn.execute(
+                """DELETE FROM user_sessions WHERE refresh_hash=%s
+                AND id::text=COALESCE(%s,id::text) AND expires_at>now()""",
+                (_digest(token), session_id),
+            ).rowcount:
+                raise _inactive()
+        response.delete_cookie(REFRESH_COOKIE, **_cookie_options(db))
+        return {"ok": True}
+    if REFRESH_COOKIE in request.cookies and (not bearer or "origin" in request.headers):
+        raise HTTPException(403, "缺少同源会话请求头")
+    user = current_user(request, bearer)
+    with db.connect() as conn:
         conn.execute(
             "DELETE FROM user_sessions WHERE id=%s AND user_id=%s", (request.state.session_id, user)
         )

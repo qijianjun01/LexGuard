@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import socket
 import threading
 import time
@@ -113,6 +114,130 @@ def login(page, email: str):
     page.locator('[name="password"]').fill(PASSWORD)
     page.locator(".login-submit").click()
     page.locator("[data-team]").wait_for()
+
+
+def test_web_refresh_two_tabs_and_logout(browser, browser_server, db):
+    context = browser.new_context(ignore_https_errors=True)
+    page = context.new_page()
+    register(page, browser_server, "two-tabs@example.test", "多标签页")
+    import_contract(page, contract_docx(), "刷新样本.docx")
+    page.locator("[data-skip]").click()
+    page.locator("[data-processed]").filter(has_text="1 / 4").wait_for()
+    page.reload()
+    page.locator("[data-processed]").filter(has_text="1 / 4").wait_for(timeout=10000)
+    second = context.new_page()
+    second.goto(browser_server)
+    second.locator("[data-open]").first.wait_for(timeout=10000)
+    for tab in (page, second):
+        assert not tab.evaluate("document.cookie.includes('lexguard_refresh')")
+        assert tab.evaluate("localStorage.length + sessionStorage.length") == 0
+    with db.connect() as conn:
+        conn.execute("UPDATE user_sessions SET access_until=now()")
+    # Start overlapping requests in both pages without serializing their promises.
+    for tab in (page, second):
+        tab.evaluate("""() => {
+          window.check = import('/web/shared.js').then(({api}) =>
+            Promise.all([api('/auth/me'), api('/tasks')]).then(([user]) => user.email));
+        }""")
+    for tab in (page, second):
+        assert tab.evaluate("window.check") == "two-tabs@example.test"
+    page.locator("[data-logout]").click()
+    for tab in (page, second):
+        tab.locator(".login-form").wait_for(timeout=8000)
+    second.reload()
+    second.locator(".login-form").wait_for(timeout=8000)
+    assert not any(c["name"] == "lexguard_refresh" for c in context.cookies())
+    context.close()
+
+
+def queue_contract(page):
+    page.locator("[data-import]").first.click()
+    page.locator("[data-import-file]").set_input_files(
+        {"name": "进度.docx", "mimeType": MIME, "buffer": contract_docx()}
+    )
+    page.locator("[data-import-consent]").check()
+    page.locator("[data-import-detect]").click()
+    page.locator("[data-import-create]").click()
+
+
+def test_web_stale_terminal_event_cannot_restart_polling(browser, browser_server, monkeypatch, db):
+    from lexguard import workflow
+
+    monkeypatch.setattr(workflow, "process_one", lambda db: False)
+    page = browser.new_page(ignore_https_errors=True)
+    register(page, browser_server, "stale-event@example.test", "延迟事件")
+    events = []
+
+    def old_completion(route):
+        events.append(route.request.url)
+        if len(events) > 1:
+            return route.abort("connectionreset")
+        payload = {
+            "event": "completed", "status": "review", "product_stage": "review", "resume_target": "review",
+            "task_id": events[0].split("/")[-2], "version": "00000000-0000-0000-0000-000000000000",
+            "contract_version": 1, "decision_version": 0, "step": "review",
+        }
+        route.fulfill(content_type="text/event-stream", body=f"event: completed\r\ndata: {json.dumps(payload)}\r\n\r\n")
+
+    page.route("**/events", old_completion)
+    queue_contract(page)
+    page.locator(".task-state[role=alert]").wait_for(timeout=12000)
+    assert len(events) == 1
+    with db.connect() as conn:
+        conn.execute("UPDATE tasks SET status='failed',step='failed'")
+    page.locator("[data-reload]").click()
+    page.locator("[data-reimport]").wait_for(timeout=10000)
+    assert len(events) == 1
+    page.close()
+
+
+def test_web_stream_reconnect_fallback_and_cleanup(browser, browser_server, monkeypatch, db):
+    from lexguard import workflow
+
+    process = workflow.process_one
+    monkeypatch.setattr(workflow, "process_one", lambda db: False)
+    page = browser.new_page(ignore_https_errors=True)
+    register(page, browser_server, "stream@example.test", "进度测试")
+    events = []
+    requests = []
+
+    def fail_stream(route):
+        events.append(route.request)
+        route.abort("connectionreset")
+
+    page.on("request", lambda request: requests.append(request.url))
+    page.route("**/events", fail_stream)
+    queue_contract(page)
+    page.locator(".task-state[role=alert]").wait_for(timeout=12000)
+    assert len(events) == 3
+    url = events[0].url.removesuffix("/events")
+    assert requests.index(url) < requests.index(events[0].url) and requests.count(url) >= 2
+    assert all(r.headers.get("authorization", "").startswith("Bearer ") for r in events)
+    assert all("?" not in r.url for r in events)
+    page.unroute("**/events", fail_stream)
+    with page.expect_response(url + "/events", timeout=10000):
+        page.locator("[data-reload]").click()
+    with page.expect_event("requestfailed", predicate=lambda r: r.url == url + "/events", timeout=8000):
+        page.locator("[data-home]").click()
+    with page.expect_response(url + "/events", timeout=10000):
+        page.locator("[data-open]").first.click()
+    # An already open stream must end when the access token expires. Its next
+    # handshake must refresh credentials and resume without reloading the page.
+    with page.expect_response(
+        lambda r: r.url == url + "/events" and r.status == 200, timeout=12000
+    ), page.expect_response(
+        lambda r: r.url == browser_server + "/auth/refresh" and r.status == 200, timeout=10000
+    ):
+        with db.connect() as conn:
+            conn.execute("UPDATE user_sessions SET access_until=now()")
+    monkeypatch.setattr(workflow, "process_one", process)
+    page.locator("[data-processed]").wait_for(timeout=20000)
+    assert requests.count(url) == 5
+    count = requests.count(url + "/events")
+    page.reload()
+    page.locator("[data-processed]").wait_for(timeout=10000)
+    assert requests.count(url + "/events") == count
+    page.close()
 
 
 def import_contract(page, body: bytes, filename: str):

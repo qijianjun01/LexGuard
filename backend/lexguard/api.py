@@ -12,7 +12,8 @@ from typing import Literal
 from uuid import UUID, uuid4
 
 from cryptography.fernet import InvalidToken
-from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response, UploadFile
+from fastapi import APIRouter, Depends, FastAPI, HTTPException, Query, Request, Response, UploadFile
+from fastapi.exception_handlers import http_exception_handler
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from psycopg.types.json import Jsonb
@@ -39,6 +40,7 @@ from .accounts import task_user as auth
 from .db import Database, lock_task, remove
 
 DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+MAX_UPLOAD_BODY = documents.MAX_FILE + 2 * 1024 * 1024  # Multipart envelope, not extra file bytes.
 WEB_INDEX = Path(__file__).resolve().parents[2] / "frontend" / "index.html"
 WEB_ROOT = WEB_INDEX.parent
 WEB_ASSETS = frozenset(
@@ -124,35 +126,61 @@ class AssignmentUpdate(Version):
     status: AssignmentStatus
 
 
-def summary(row):
-    return {key: row[key] for key in PUBLIC}
+def navigation(stage, resume=None):
+    return {"product_stage": stage, "resume_target": resume or stage}
+
+
+def is_contract_upload(request):
+    path = request.url.path
+    return request.method == "POST" and (
+        path in ("/tasks", "/contracts/detect")
+        or re.fullmatch(r"/tasks/[^/]+/versions", path) is not None
+    )
+
+
+class ImportFailure(Exception):
+    def __init__(self, code, detail, status_code=422):
+        super().__init__(detail)
+        self.code = code
+        self.status_code = status_code
+
+    def response(self):
+        payload = navigation("import") | {"code": self.code, "detail": str(self)}
+        if self.code == "parse_failed":
+            # Parsing precedes INSERT. Never persist a broken source to create a failure state.
+            payload["status"] = "parse_failed"
+        return JSONResponse(payload, status_code=self.status_code)
 
 
 def read_contract(file: UploadFile, version: UUID):
     if not file.filename or not file.filename.lower().endswith(".docx"):
-        raise HTTPException(422, "请上传 DOCX 文件")
+        raise ImportFailure("invalid_format", "请上传 DOCX 文件")
     data = file.file.read(documents.MAX_FILE + 1)
     try:
         return data, documents.parse_docx(data, str(version))
+    except documents.DocxLimitError as exc:
+        raise ImportFailure(exc.code, str(exc), 413) from None
+    except documents.InvalidDocx as exc:
+        raise ImportFailure("invalid_format", str(exc)) from None
     except (ValueError, RecursionError):
-        raise HTTPException(422, "DOCX 无效、为空或超出解析限制") from None
+        raise ImportFailure("parse_failed", "DOCX 正文解析失败，请检查文档后重新导入") from None
 
 
 def review_profile(document, contract_type, perspective):
     detected = contracts.detect(document["clauses"])["contract_type"]
     if detected == "unsupported":
-        raise HTTPException(422, "暂未支持这类合同的专项审查，请核对文档")
+        raise ImportFailure("unsupported_contract", "暂未支持这类合同的专项审查，请核对文档")
     if contract_type is None:
         # Clients from the first release sent only a mode. Keep recognized
         # software contracts working without guessing the role on a lease.
         if detected != "software":
-            raise HTTPException(422, "请先确认合同类型及审查身份")
+            raise ImportFailure("profile_required", "请先确认合同类型及审查身份")
         contract_type = detected
     if contract_type == "software" and perspective in (None, "developer"):
         return "software", "developer"
     if contract_type == "lease" and perspective in ("tenant", "landlord"):
         return "lease", perspective
-    raise HTTPException(422, "审查身份与合同类型不匹配，请重新选择")
+    raise ImportFailure("invalid_profile", "审查身份与合同类型不匹配，请重新选择")
 
 
 def get_row(conn, tid, user, *, lock=False, metadata_only=False):
@@ -222,18 +250,54 @@ def mapping_for(db, row, document):
     raise HTTPException(409, "脱敏映射缺失或损坏，请先恢复")
 
 
-def details(db, row):
-    value = summary(row)
-    document = db.unpack(row, "document")
+def task_snapshot(db, conn, row, *, full=False):
+    """Project one saved task revision for reads, writes and homepage rows."""
+    value = {key: row[key] for key in PUBLIC}
+    number = row.get("contract_version")
+    if number is None:
+        versions = conn.execute(
+            "SELECT version,parent_version FROM task_versions WHERE task_id=%s ORDER BY created_at,version",
+            (row["id"],),
+        ).fetchall()
+        number = version_numbers(versions).get(row["version"], 1)
+    status = row["status"]
+    value.update(
+        task_id=row["id"],
+        contract_version=number,
+        exported=status == "confirmed" and bool(row["exported"]),
+    )
+    # Retries may retain an older report until the worker replaces it.
+    ready = status in ("review", "confirmed") and row["report"] is not None
+    document = db.unpack(row, "document") if full or ready else None
+    decisions = db.unpack(row, "draft") if ready and row["draft"] else {}
+    report = db.unpack(row, "report") if ready else None
+    unresolved = quality.annotate_unresolved(document, report, decisions) if ready else []
+    value.update(quality.unresolved_fields(unresolved[0]["unresolved_reason"] if unresolved else None))
+    value["unresolved_count"] = len(unresolved)
+    if status == "failed":
+        target = navigation("audit", "import")
+    elif status == "confirmed":
+        target = navigation("export")
+    elif status != "review":
+        target = navigation("audit")
+    elif not ready or any(f["id"] not in decisions for f in report["findings"]):
+        target = navigation("review")
+    else:
+        # A reminder, never a gate on the existing confirm/export operations.
+        target = navigation("unresolved" if unresolved else "confirm")
+    value.update(target)
+    if not full:
+        return value
+
     value.update(
         warnings=document["warnings"],
         missing_attachments=document["missing_attachments"],
         clauses=[{k: c[k] for k in ("id", "anchor", "text")} for c in document["clauses"]],
-        decisions=db.unpack(row, "draft") if row["draft"] else {},
+        decisions=decisions,
+        unresolved_items=unresolved,
         mapping_available=row["mapping"] is not None,
     )
-    if row["status"] in ("review", "confirmed"):
-        report = db.unpack(row, "report")
+    if ready:
         try:
             mapping = mapping_for(db, row, document)
         except HTTPException:
@@ -242,15 +306,12 @@ def details(db, row):
         for item in report["findings"]:
             for field in ("evidence", "title", "message", "suggestion", "reason"):
                 item[field] = documents.restore(item[field], mapping)
-            if item["citation"] and not quality.laws.verify(item["domain"], item["citation"]):
-                item.update(verified=False, citation=None)
-                item["issues"].append("法源版本已变化，请重新核对")
         value.update(report)
     return value
 
 
 def scoped_details(db, conn, row, user):
-    result = details(db, row) | contract_library.public_metadata(db, row)
+    result = task_snapshot(db, conn, row, full=True) | contract_library.public_metadata(db, row)
     if (
         "team_standards" in result
         and not conn.execute(
@@ -259,6 +320,48 @@ def scoped_details(db, conn, row, user):
         ).fetchone()
     ):
         result.pop("team_standards")
+    return result
+
+
+def page_snapshots(db, conn, user, items_by_id=None):
+    """Read a visible page in one query, without fetching source files or exported bytes."""
+    if items_by_id is not None and not items_by_id:
+        return {}
+    # Current versions form a single chain. Older imports may predate task_versions.
+    query = f"""SELECT {",".join(PUBLIC)},contract_meta,owner,
+        GREATEST(1,(SELECT count(*) FROM task_versions WHERE task_id=tasks.id)) AS contract_version,
+        exported IS NOT NULL AS exported,
+        CASE WHEN status IN ('review','confirmed') THEN document END AS document,
+        CASE WHEN status IN ('review','confirmed') THEN report END AS report,
+        draft
+        FROM tasks WHERE expires_at>now() AND (owner=%s OR EXISTS (
+            SELECT 1 FROM task_members WHERE task_id=tasks.id AND member=%s AND status='active'))"""
+    params = [user, user]
+    if items_by_id is not None:
+        query += " AND id=ANY(%s)"
+        params.append(list(items_by_id))
+    query += " ORDER BY created_at DESC LIMIT 100"
+    result = {}
+    with conn.cursor(name="task_snapshots") as rows:
+        rows.itersize = 10
+        rows.execute(query, params)
+        for row in rows:
+            try:
+                snapshot = task_snapshot(db, conn, row)
+            except InvalidToken:
+                # Leave other contracts accessible. Opening the damaged task still returns 409.
+                snapshot = task_snapshot(db, conn, row | {"report": None})
+                snapshot.update(quality.unresolved_fields("issue"), unresolved_count=1)
+            if items_by_id is None:
+                snapshot.update(
+                    contract_library.public_metadata(db, row), can_delete=row["owner"] == user
+                )
+            else:
+                item = items_by_id[row["id"]]
+                if "risks" in item and item["status"] != row["status"]:
+                    # The worker may have published the report since the library selected this page.
+                    snapshot["risks"], snapshot["risk_incomplete"] = contract_library._risk_data(db, row)
+            result[row["id"]] = snapshot
     return result
 
 
@@ -422,27 +525,62 @@ def create_app(database=None, *, worker=True):
     app.include_router(teams.router)
     app.include_router(knowledge.router)
     app.include_router(calendar_api.router)
-    app.include_router(contract_library.router)
+    # Reuse the library's filters and pagination as a dependency. Register its other
+    # routes unchanged, without mutating the shared router or shadowing GET /contracts.
+    library = APIRouter()
+    library.routes.extend(
+        route
+        for route in contract_library.router.routes
+        if route.endpoint is not contract_library.list_contracts
+    )
+    app.include_router(library)
+
+    @app.get("/contracts", tags=["contracts"])
+    def home(request: Request, page=Depends(contract_library.list_contracts), user=Depends(auth)):
+        db = request.app.state.db
+        items = {UUID(item["id"]): item for item in page["items"]}
+        with db.connect() as conn, conn.transaction():
+            snapshots = page_snapshots(db, conn, user, items)
+        for tid, item in items.items():
+            state = snapshots.get(tid)
+            if not state or str(state["version"]) != item["version"]:
+                raise HTTPException(409, "合同列表已变化，请刷新后重试")
+            item.update(state)
+        return page | navigation("home")
 
     @app.middleware("http")
     async def guard(request, call_next):
         if request.url.scheme != "https":
             return JSONResponse({"detail": "需要 HTTPS"}, status_code=400)
         if request.method in ("POST", "PUT", "PATCH"):
-            upload = request.url.path in ("/tasks", "/contracts/detect") or request.url.path.endswith(
-                "/versions"
-            )
-            limit = documents.MAX_FILE + 65536 if upload else 65536
+            upload = is_contract_upload(request)
             length = request.headers.get("content-length", "")
-            if not length.isdigit() or len(length) > 10 or int(length) > limit:
+            limit = MAX_UPLOAD_BODY if upload else 65536
+            if not length.isascii() or not length.isdigit() or len(length) > 10 or int(length) > limit:
+                if upload:
+                    return ImportFailure(
+                        "request_too_large", "请提供不超过 22 MiB 的有效请求大小", 413
+                    ).response()
                 return JSONResponse({"detail": "请提供正确的请求大小"}, status_code=413)
         response = await call_next(request)
-        response.headers["Cache-Control"] = "no-store"
+        response.headers.setdefault("Cache-Control", "no-store")
         return response
 
     @app.exception_handler(RequestValidationError)
     async def invalid_input(request, exc):
+        if is_contract_upload(request):
+            return ImportFailure("invalid_input", "请检查 DOCX 文件、合同类型及审查身份").response()
         return JSONResponse({"detail": "无效参数，请检查版本、文件及操作字段"}, status_code=422)
+
+    @app.exception_handler(ImportFailure)
+    async def import_failure(request, exc):
+        return exc.response()
+
+    @app.exception_handler(413)
+    async def body_too_large(request, exc):
+        if is_contract_upload(request):
+            return ImportFailure("request_too_large", "上传请求超过 22 MiB", 413).response()
+        return await http_exception_handler(request, exc)
 
     @app.exception_handler(InvalidToken)
     async def invalid_payload(request, exc):
@@ -497,13 +635,13 @@ def create_app(database=None, *, worker=True):
     ):
         return laws.catalog(q, domain, contract_type, history, offset)
 
-    @app.post("/contracts/detect")
+    @app.post("/contracts/detect", max_body_size=MAX_UPLOAD_BODY)
     def detect_contract(file: UploadFile, mode: Literal["rules", "dual"] = "rules", user=Depends(auth)):
         """Inspect without creating a task. Model assistance is explicitly opt-in."""
         _, document = read_contract(file, uuid4())
-        return contracts.detect(document["clauses"], assist=mode == "dual")
+        return contracts.detect(document["clauses"], assist=mode == "dual") | navigation("import")
 
-    @app.post("/tasks", status_code=202)
+    @app.post("/tasks", status_code=202, max_body_size=MAX_UPLOAD_BODY)
     def upload(
         request: Request,
         file: UploadFile,
@@ -579,35 +717,23 @@ def create_app(database=None, *, worker=True):
                     VALUES (%s,%s,'owner',%s)""",
                     (tid, user, user),
                 )
-        return summary(row)
+                return task_snapshot(db, conn, row)
 
     @app.get("/tasks")
     def recent(request: Request, user=Depends(auth)):
         db = request.app.state.db
-        with db.connect() as conn:
-            rows = conn.execute(
-                "SELECT "
-                + ",".join(PUBLIC)
-                + ",contract_meta,owner FROM tasks WHERE expires_at>now() AND "
-                + "(owner=%s OR EXISTS (SELECT 1 FROM task_members "
-                + "WHERE task_id=tasks.id AND member=%s AND status='active')) "
-                + "ORDER BY created_at DESC LIMIT 100",
-                (user, user),
-            ).fetchall()
-
-            return [
-                summary(row)
-                | contract_library.public_metadata(db, row)
-                | {"can_delete": row["owner"] == user}
-                for row in rows
-            ]
+        with db.connect() as conn, conn.transaction():
+            return list(page_snapshots(db, conn, user).values())
 
     @app.get("/tasks/todos")
     def my_todos(request: Request, offset: int = Query(0, ge=0, le=2147483647), user=Depends(auth)):
         db = request.app.state.db
         with db.connect() as conn, conn.transaction():
             conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
-            return todos.list_todos(db, conn, user, offset)
+            items = todos.list_todos(db, conn, user, offset)
+            states = page_snapshots(db, conn, user, {item["id"]: item for item in items})
+            # Keep the assignment's own status, distinct from the task status.
+            return [states[item["id"]] | item for item in items]
 
     @app.get("/tasks/{tid}")
     def task(request: Request, tid: UUID, user=Depends(auth)):
@@ -680,7 +806,7 @@ def create_app(database=None, *, worker=True):
             },
         )
 
-    @app.post("/tasks/{tid}/versions", status_code=202)
+    @app.post("/tasks/{tid}/versions", status_code=202, max_body_size=MAX_UPLOAD_BODY)
     def upload_version(
         request: Request,
         tid: UUID,
@@ -783,7 +909,7 @@ def create_app(database=None, *, worker=True):
                     db.seal(tid, f"version:{new_version}:document", document),
                 ),
             )
-        return summary(current) | {"comparison": diff["counts"]}
+            return task_snapshot(db, conn, current) | {"comparison": diff["counts"]}
 
     @app.get("/tasks/{tid}/comments")
     def comments(request: Request, tid: UUID, user=Depends(auth)):
@@ -1080,21 +1206,17 @@ def create_app(database=None, *, worker=True):
         db = request.app.state.db
 
         def progress():
-            with db.connect() as conn:
+            with db.connect() as conn, conn.transaction():
                 if (
                     hasattr(request.state, "session_id")
                     and not conn.execute(
-                        "SELECT 1 FROM user_sessions WHERE id=%s AND access_until>now() AND expires_at>now()",
-                        (request.state.session_id,),
+                        """SELECT 1 FROM user_sessions WHERE id=%s AND access_hash=%s
+                        AND access_until>now() AND expires_at>now()""",
+                        (request.state.session_id, request.state.access_hash),
                     ).fetchone()
                 ):
                     return None
-                return conn.execute(
-                    "SELECT status,step FROM tasks WHERE id=%s AND expires_at>now() AND "
-                    "(owner=%s OR EXISTS (SELECT 1 FROM task_members "
-                    "WHERE task_id=tasks.id AND member=%s AND status='active'))",
-                    (tid, user, user),
-                ).fetchone()
+                return page_snapshots(db, conn, user, {tid: {}}).get(tid)
 
         first = await asyncio.to_thread(progress)
         if not first:
@@ -1103,13 +1225,25 @@ def create_app(database=None, *, worker=True):
         async def stream():
             row = first
             while row:
-                yield "data: " + json.dumps(row) + "\n\n"
-                if row["status"] not in ("processing", "queued"):
+                status = row["status"]
+                event = "progress" if status in ("processing", "queued") else (
+                    "failed" if status == "failed" else "completed"
+                )
+                data = {key: row[key] for key in (
+                    "task_id", "status", "step", "product_stage", "resume_target",
+                    "version", "contract_version", "decision_version",
+                )}
+                data["event"] = event
+                yield f"event: {event}\ndata: {json.dumps(data, default=str)}\n\n"
+                if event != "progress":
                     break
                 await asyncio.sleep(1)
                 row = await asyncio.to_thread(progress)
 
-        return StreamingResponse(stream(), media_type="text/event-stream")
+        return StreamingResponse(
+            stream(), media_type="text/event-stream",
+            headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+        )
 
     @app.put("/tasks/{tid}/decisions/{finding_id}")
     def decide(request: Request, tid: UUID, finding_id: str, body: Decision, user=Depends(auth)):
@@ -1140,7 +1274,7 @@ def create_app(database=None, *, worker=True):
                 and all(change[k] == last[k] for k in change)
                 and (not assignment or assignment["status"] == "approved")
             ):
-                return summary(row) | {"decision": last}
+                return task_snapshot(db, conn, row) | {"decision": last}
             if current != body.decision_version:
                 raise HTTPException(409, "决策版本已变更")
             item = next((f for f in db.unpack(row, "report")["findings"] if f["id"] == finding_id), None)
@@ -1161,9 +1295,10 @@ def create_app(database=None, *, worker=True):
                     db.seal(tid, "decision", {"finding_id": finding_id, **change}),
                 ),
             )
+            row["draft"] = db.seal(tid, "draft", draft)
             conn.execute(
                 "UPDATE tasks SET draft=%s,decision_version=decision_version+1 WHERE id=%s",
-                (db.seal(tid, "draft", draft), tid),
+                (row["draft"], tid),
             )
             if assignment and assignment["status"] != "approved":
                 conn.execute(
@@ -1171,17 +1306,16 @@ def create_app(database=None, *, worker=True):
                     updated_by=%s,updated_at=now() WHERE task_id=%s AND finding_id=%s""",
                     (current + 1, user, tid, finding_id),
                 )
-            event_row = dict(row)
-            event_row["decision_version"] = current + 1
-            record_event(db, conn, event_row, user, "decision_saved", {"finding_id": finding_id})
-            return summary(row) | {"decision_version": current + 1, "decision": change}
+            row["decision_version"] = current + 1
+            record_event(db, conn, row, user, "decision_saved", {"finding_id": finding_id})
+            return task_snapshot(db, conn, row) | {"decision": change}
 
     @app.post("/tasks/{tid}/confirm")
     def confirm(request: Request, tid: UUID, body: Version, user=Depends(auth)):
         db = request.app.state.db
         with write(db, tid, user, body) as (conn, row):
             if row["status"] == "confirmed":
-                return summary(row)
+                return task_snapshot(db, conn, row)
             if row["status"] != "review":
                 raise HTTPException(409, "当前不能确认")
             report = db.unpack(row, "report")
@@ -1213,7 +1347,7 @@ def create_app(database=None, *, worker=True):
                 (db.seal(tid, "draft", draft), tid),
             ).fetchone()
             record_event(db, conn, confirmed, user, "review_confirmed")
-            return summary(confirmed)
+            return task_snapshot(db, conn, confirmed)
 
     @app.post("/tasks/{tid}/export")
     def export(request: Request, tid: UUID, body: Version, user=Depends(auth)):
@@ -1258,13 +1392,12 @@ def create_app(database=None, *, worker=True):
                 inc = 0
             else:
                 raise HTTPException(409, "当前没有可重试项")
-            return summary(
-                conn.execute(
-                    """UPDATE tasks SET status='queued',step='queued',
+            queued = conn.execute(
+                """UPDATE tasks SET status='queued',step='queued',
                 cycle=cycle+%s,decision_version=decision_version+1 WHERE id=%s RETURNING *""",
-                    (inc, tid),
-                ).fetchone()
-            )
+                (inc, tid),
+            ).fetchone()
+            return task_snapshot(db, conn, queued)
 
     @app.post("/tasks/{tid}/restore")
     def restore(request: Request, tid: UUID, body: Version, user=Depends(auth)):
@@ -1277,7 +1410,7 @@ def create_app(database=None, *, worker=True):
             conn.execute(
                 "UPDATE tasks SET mapping=%s WHERE id=%s", (db.seal(tid, "mapping", mapping), tid)
             )
-            return summary(row)
+            return task_snapshot(db, conn, row)
 
     @app.delete("/tasks/{tid}", status_code=204)
     def delete(request: Request, tid: UUID, user=Depends(auth)):

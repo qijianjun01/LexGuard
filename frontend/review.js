@@ -1,4 +1,4 @@
-import {api, esc, closeModal, icon, pending, issues} from './shared.js';
+import {api, esc, closeModal, icon, pending, issues, watchProgress} from './shared.js';
 import {renderActions} from './collaboration.js';
 
 const levels = {high:'高风险', medium:'中风险', low:'低风险'};
@@ -103,10 +103,21 @@ export function openReview(view, id, initialFinding, nav) {
   const dirty = () => editing && find('[data-text]')?.value !== draftBase;
   const canLeave = () => !busy && (!dirty() || confirm('当前修改未保存，确定放弃吗？'));
   const beforeUnload = e => { if (nav.valid() && dirty()) { e.preventDefault(); e.returnValue = ''; } };
+  let stream;
+  const cancelStream = () => stream?.abort();
+  const resumeStream = () => {
+    if (nav.valid() && stream?.signal.aborted && !blocked && !busy &&
+        ['queued','processing'].includes(task?.status)) load();
+  };
   window.addEventListener('beforeunload', beforeUnload);
+  window.addEventListener('pagehide', cancelStream);
+  window.addEventListener('pageshow', resumeStream);
   const cleanup = new MutationObserver(() => {
     if (nav.valid()) return;
+    cancelStream();
     window.removeEventListener('beforeunload',beforeUnload);
+    window.removeEventListener('pagehide',cancelStream);
+    window.removeEventListener('pageshow',resumeStream);
     cleanup.disconnect();
   });
   cleanup.observe(document.querySelector('#app'),{childList:true,subtree:true});
@@ -136,8 +147,20 @@ export function openReview(view, id, initialFinding, nav) {
     find('[data-restore]')?.addEventListener('click', () => write('/restore','POST',{}));
     find('[data-reimport]')?.addEventListener('click', nav.importFile);
   }
-  async function load(afterDecision = false) {
+  async function followProgress() {
+    stream = new AbortController();
+    const {signal} = stream;
+    const observedVersion = task.version;
+    await watchProgress(path, task, signal, event => {
+      if (nav.valid() && !signal.aborted) {
+        find('.task-state h2').textContent = steps[event.step] || '正在审查合同';
+      }
+    });
+    if (nav.valid() && !signal.aborted) await load(false, observedVersion);
+  }
+  async function load(afterDecision = false, observedVersion = null) {
     if (!nav.valid()) return;
+    cancelStream();
     lock(true);
     editing = false;
     try {
@@ -157,7 +180,9 @@ export function openReview(view, id, initialFinding, nav) {
       }
       render();
       if (['queued','processing'].includes(task.status)) {
-        setTimeout(() => { if (nav.valid() && !busy && !blocked && ['queued','processing'].includes(task.status)) load(); }, 1800);
+        // A delayed terminal event must not restart a stream for the same saved revision.
+        if (task.version !== observedVersion) followProgress();
+        else stop('尚未收到最新审查结果。可重新查询或稍后从首页继续。');
       }
     } catch (e) {
       if (nav.valid()) stop(e.message);
@@ -332,5 +357,5 @@ export function openReview(view, id, initialFinding, nav) {
   }
   view.innerHTML = '<p class="loading">正在加载合同与复核权限…</p>';
   load();
-  return {canLeave};
+  return {canLeave, cancelStream, resumeStream};
 }

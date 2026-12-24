@@ -37,6 +37,69 @@ LEASE_DOMAINS = {"rent", "deposit", "lease_liability", "housing", "privacy", "le
 SOFTWARE_DOMAINS = {"acceptance", "payment", "liability", "ip"}
 RISK_TYPES = {"legal": "法律风险", "commercial": "商业风险", "optimization": "一般优化建议"}
 LEVELS = {"high": "高风险", "medium": "中风险", "low": "低风险"}
+UNRESOLVED_LABELS = {
+    "missing_law": "缺法源",
+    "missing_attachment": "缺附件",
+    "user_skipped": "人工跳过",
+    "issue": "问题项",
+}
+
+
+def unresolved_fields(reason):
+    return {
+        "is_unresolved": reason is not None,
+        "unresolved_reason": reason,
+        "unresolved_label": UNRESOLVED_LABELS.get(reason),
+    }
+
+
+def annotate_unresolved(document, report, draft):
+    """Annotate a freshly decoded report only. Keep the saved review and decisions intact."""
+    items = []
+
+    def add(reason, message, finding=None):
+        items.append(
+            unresolved_fields(reason)
+            | {
+                "finding_id": finding["id"] if finding else None,
+                "clause_id": finding["clause_id"] if finding else None,
+                "message": message,
+            }
+        )
+
+    missing = document.get("missing_attachments", [])
+    for finding in report["findings"]:
+        decision = draft.get(finding["id"], {})
+        if finding["citation"] and not laws.verify(finding["domain"], finding["citation"]):
+            finding.update(verified=False, citation=None)
+            finding["issues"].append("法源版本已变化，请重新核对")
+
+        # One primary reason per finding. Preserve all underlying issues and document gaps.
+        if decision.get("action") == "skip":
+            reason = "user_skipped"
+        elif not finding["citation"]:
+            reason = "missing_law"
+        elif missing:
+            reason = "missing_attachment"
+        elif decision.get("issue") or finding["issues"] or not finding["verified"]:
+            reason = "issue"
+        else:
+            reason = None
+        finding.update(unresolved_fields(reason))
+        if reason:
+            message = decision.get("issue") or "；".join(finding["issues"]) or UNRESOLVED_LABELS[reason]
+            add(reason, message, finding)
+
+    # A document can have gaps even when the audit found no individual risks.
+    for name in missing:
+        add("missing_attachment", name)
+    for warning in document.get("warnings", []):
+        if not missing or warning != documents.ATTACHMENT_WARNING:
+            add("issue", warning)
+    for error in report["metrics"]["errors"]:
+        reason = "missing_law" if error.endswith("/law_unavailable") else "issue"
+        add(reason, error)
+    return items
 
 
 def risk_type(item):
