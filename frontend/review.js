@@ -1,5 +1,7 @@
-import {api, esc, modal, closeModal, icon, pending, issues, watchProgress} from './shared.js';
-import {renderActions} from './collaboration.js';
+import {
+  State as task, publish, allowedRoute, readWorkspace, workspaceWrite,
+  esc, modal, closeModal, icon, documentNotes, watchProgress
+} from './shared.js';
 
 const levels = {high:'高风险', medium:'中风险', low:'低风险'};
 const categories = {commercial:'商业风险', legal:'法律风险', optimization:'优化建议'};
@@ -11,9 +13,7 @@ const steps = {queued:'等待处理', scanning:'扫描合同条款', analyzing:'
 
 function decisionLabel(task, item) {
   const d = task.decisions[item.id];
-  if (d?.action === 'skip') return '已跳过 · 未决';
-  if (d?.issue) return '修改待核实';
-  if (pending(task, item)) return '待核实';
+  if (item.is_unresolved) return esc(item.unresolved_label);
   return d ? (d.action === 'edit' ? '已编辑' : '已采纳') : '未处理';
 }
 
@@ -96,55 +96,77 @@ function decisionPanel(task, collab, f, editing) {
 
 export function openReview(view, id, initialFinding, nav) {
   const path = '/tasks/' + encodeURIComponent(id);
-  let task, collab, selected = initialFinding, filter = 'all', editing = false, busy = false;
-  let draftBase = '', blocked = false;
+  let selected = initialFinding, filter = 'all', editing = false, busy = false;
+  let draftBase = '', blocked = false, returnRoute = 'review';
   const find = s => view.querySelector(s);
-  const version = () => ({version:task.version, decision_version:task.decision_version});
   const dirty = () => editing && find('[data-text]')?.value !== draftBase;
-  const canLeave = () => !busy && (!dirty() || confirm('当前修改未保存，确定放弃吗？'));
+  const canLeave = () => !dirty() || confirm('当前修改未保存，确定放弃吗？');
   const beforeUnload = e => { if (nav.valid() && dirty()) { e.preventDefault(); e.returnValue = ''; } };
   let stream;
   const cancelStream = () => stream?.abort();
   const resumeStream = () => {
     if (nav.valid() && stream?.signal.aborted && !blocked && !busy &&
-        ['queued','processing'].includes(task?.status)) load();
+        ['queued','processing'].includes(task.status)) load();
   };
-  window.addEventListener('beforeunload', beforeUnload);
-  window.addEventListener('pagehide', cancelStream);
-  window.addEventListener('pageshow', resumeStream);
-  const cleanup = new MutationObserver(() => {
-    if (nav.valid()) return;
+  const {signal} = nav;
+  window.addEventListener('beforeunload', beforeUnload, {signal});
+  window.addEventListener('pagehide', cancelStream, {signal});
+  window.addEventListener('pageshow', resumeStream, {signal});
+  signal.addEventListener('abort', () => {
     cancelStream();
-    window.removeEventListener('beforeunload',beforeUnload);
-    window.removeEventListener('pagehide',cancelStream);
-    window.removeEventListener('pageshow',resumeStream);
-    cleanup.disconnect();
-  });
-  cleanup.observe(document.querySelector('#app'),{childList:true,subtree:true});
+    selected = draftBase = '';
+    editing = false;
+  }, {once:true});
 
   function lock(value) {
     busy = value;
     view.inert = value;
     view.setAttribute('aria-busy',String(value));
   }
+
+  function display(snapshot, requested, replace) {
+    const route = allowedRoute(snapshot, requested);
+    if (route === 'confirm' && ['review','unresolved'].includes(task.route)) returnRoute = task.route;
+    closeModal();
+    editing = false;
+    draftBase = '';
+    filter = route === 'unresolved' ? 'pending' : 'all';
+    nav.address(route, replace);
+    publish({...snapshot, route}, signal);
+    render();
+    if (route === 'confirm') preview();
+  }
+
+  function navigate(stage, history = false) {
+    if (!nav.valid()) return;
+    if (busy || blocked || (!history && !canLeave())) {
+      nav.address(task.route, true);
+      return;
+    }
+    display(task, stage, history);
+  }
+
   function jump(fid, keepFilter = false) {
-    if (!canLeave()) return;
+    if (busy || !canLeave()) return;
     selected = fid;
+    if (!keepFilter && task.route !== 'review') return display(task, 'review', false);
     if (!keepFilter) filter = 'all';
     editing = false;
     render();
   }
   function stop(message) {
     blocked = true;
+    editing = false;
+    closeModal();
     view.innerHTML = `<div class="task-state" role="alert"><h2>请先同步合同状态</h2><p>${esc(message)}</p>
       <div><button class="btn" data-home>返回合同</button><button class="btn primary" data-reload>重新查询</button></div></div>`;
     bindNav();
   }
   function bindNav() {
     find('[data-home]').onclick = () => nav.home();
-    find('[data-reload]').onclick = () => { if (canLeave()) load(); };
-    find('[data-retry]')?.addEventListener('click', () => write('/retry','POST',{}));
-    find('[data-restore]')?.addEventListener('click', () => write('/restore','POST',{}));
+    find('[data-reload]').onclick = () => { if (!busy && canLeave()) load({requested:task.route}); };
+    find('[data-retry]')?.addEventListener('click', () => write('/retry'));
+    find('[data-restore]')?.addEventListener('click', () => write('/restore'));
     find('[data-reimport]')?.addEventListener('click', nav.importFile);
   }
   async function followProgress() {
@@ -156,29 +178,27 @@ export function openReview(view, id, initialFinding, nav) {
         find('.task-state h2').textContent = steps[event.step] || '正在审查合同';
       }
     });
-    if (nav.valid() && !signal.aborted) await load(false, observedVersion);
+    if (nav.valid() && !signal.aborted) await load({observedVersion});
   }
-  async function load(afterDecision = false, observedVersion = null) {
+  async function load({requested, afterDecision, observedVersion, first = false} = {}) {
     if (!nav.valid()) return;
     cancelStream();
     lock(true);
     editing = false;
     try {
-      const [latest, rights] = await Promise.all([api(path),api(path + '/collaboration')]);
+      const latest = await readWorkspace(id, signal);
       if (!nav.valid()) return;
-      if (latest.version !== rights.version || latest.decision_version !== rights.decision_version || !roles[rights.my_role]) {
-        stop('合同版本或权限发生变化，请重新查询。');
-        return;
-      }
-      task = latest;
-      collab = rights;
       blocked = false;
-      if (afterDecision) {
-        const next = task.findings.find(f => !task.decisions[f.id] && canDecide(task,collab,f));
-        if (next) selected = next.id;
-        filter = 'all';
+      if (task.version && task.version !== latest.version) {
+        selected = '';
+        requested = null;
       }
-      render();
+      if (afterDecision) {
+        const next = latest.findings?.find(f => !latest.decisions[f.id] && canDecide(latest,latest.collaboration,f));
+        if (next) selected = next.id;
+      }
+      display(latest, requested, !first);
+      if (first && nav.message) nav.toast(nav.message);
       if (['queued','processing'].includes(task.status)) {
         // A delayed terminal event must not restart a stream for the same saved revision.
         if (task.version !== observedVersion) followProgress();
@@ -191,82 +211,114 @@ export function openReview(view, id, initialFinding, nav) {
     }
   }
 
-  async function write(suffix, method, body) {
+  async function write(suffix, method = 'POST', body = {}) {
     const deciding = suffix.startsWith('/decisions/');
-    if (!nav.valid() || busy || blocked || (!deciding && !canLeave())) return false;
+    if (!nav.valid() || busy || blocked || (!deciding && !canLeave())) return;
     lock(true);
     closeModal();
     try {
-      const response = await api(path + suffix, {method,body:{...body,...version()}});
-      if (!nav.valid()) return false;
-      await load(deciding);
-      if (!nav.valid() || blocked) return false;
+      const response = await workspaceWrite(suffix, method, body, signal);
+      if (!nav.valid()) return;
+      if (suffix === '/export') saveReport(response);
+      await load({requested:deciding ? task.route : null, afterDecision:deciding});
+      if (!nav.valid() || blocked) return;
       if (deciding) nav.toast(response.decision?.issue ? `已记入未决事项 · ${response.decision.issue}` : '复核决定已保存');
       if (suffix === '/confirm') nav.toast('本版已确认。' + response.export_notice);
-      return true;
     } catch (e) {
-      if (!nav.valid()) return false;
-      if ([400,422].includes(e.status)) nav.toast(e.message);
-      else if (e.status === 409) {
-        await load();
-        if (nav.valid()) nav.toast(e.message + '。已重新查询，请核对后再操作。');
+      if (!nav.valid()) return;
+      if (e.status === 409) nav.conflict(e);
+      else if ([400,422].includes(e.status)) {
+        nav.toast(e.message);
+        if (task.route === 'confirm') preview();
       } else stop(e.message);
-      return false;
     } finally {
       if (nav.valid()) lock(false);
     }
   }
 
+  function unresolvedList() {
+    return `<ul>${task.unresolved_items.map(item => `<li>${esc(item.anchor)} · ${esc(item.title)} ·
+      ${esc(item.unresolved_label)}<p>${esc(item.message)}</p></li>`).join('')}</ul>`;
+  }
+
+  function preview() {
+    const snapshot = task;
+    const revisions = task.findings.filter(f => !f.is_unresolved && task.decisions[f.id]);
+    const dialog = modal('确认复核结果', `
+      <p>${task.status === 'confirmed' ? '本版已确认。' : '确认后会锁定本版决定。'}未决事项保留原文，不作为正式修订。</p>
+      <details open><summary>拟纳入修订 ${revisions.length} 项</summary>
+        <ul class="collaboration-preview-list">${revisions.map(f => {
+          const d = task.decisions[f.id];
+          return `<li><b>${esc(f.anchor || f.title)}</b><span>${d.action === 'edit' ? '采用编辑稿' : '采纳建议'}</span>
+            <p>${esc(d.action === 'edit' ? d.text : f.suggestion)}</p></li>`;
+        }).join('')}</ul></details>
+      <details open><summary>未决事项 ${task.unresolved_count} 项</summary>${unresolvedList()}</details>
+      ${!task.can_confirm && task.status === 'review' ? '<p class="warning">请先完成各项复核并核对原文映射，由合同所有者确认。</p>' : ''}
+      <div class="dialog-actions">
+        ${task.can_confirm ? '<button class="btn primary" data-collaboration-action="confirm-task">确认并锁定</button>' : ''}
+        <button class="btn ghost" data-collaboration-action="cancel">返回</button></div>`);
+    dialog.querySelector('[data-collaboration-action="cancel"]').onclick = closeModal;
+    dialog.querySelector('[data-collaboration-action="confirm-task"]')?.addEventListener('click', () => write('/confirm'));
+    dialog.addEventListener('close', () => {
+      if (nav.valid() && !busy && snapshot === task) navigate(returnRoute);
+    }, {once:true});
+  }
+
   function download() {
-    if (!nav.valid() || busy || blocked || collab.my_role !== 'owner' || task.status !== 'confirmed' || !task.mapping_available) return;
-    if (!task.unresolved_count) return saveReport();
+    if (!nav.valid() || busy || blocked || task.collaboration.my_role !== 'owner' || task.status !== 'confirmed' || !task.mapping_available) return;
+    if (task.route !== 'export') display(task, 'export', false);
+    if (!task.unresolved_count) return write('/export');
     const snapshot = task;
     const dialog = modal('导出对照稿 · 含未决事项', `
       <p>以下 ${task.unresolved_count} 项保留原文，并列入未决事项汇总表。</p>
-      <ul>${task.unresolved_items.map(item => `<li>${esc(item.anchor)} · ${esc(item.title)} ·
-        ${esc(item.unresolved_label)}<p>${esc(item.message)}</p></li>`).join('')}</ul>
+      ${unresolvedList()}
       <div class="dialog-actions"><button class="btn" data-cancel-export>取消</button>
         <button class="btn primary" data-confirm-export>确认导出</button></div>`);
     dialog.querySelector('[data-cancel-export]').onclick = closeModal;
     dialog.querySelector('[data-confirm-export]').onclick = () => {
-      closeModal();
-      if (snapshot === task) saveReport();
+      if (snapshot === task) write('/export');
     };
   }
 
-  async function saveReport() {
-    if (!nav.valid() || busy || blocked || collab.my_role !== 'owner' || task.status !== 'confirmed' || !task.mapping_available) return;
-    lock(true);
-    try {
-      const {task_id, contract_version} = task;
-      const body = {...version(), task_id, contract_version,
-        idempotency_key:`comparison:${task_id}:${task.version}:${task.decision_version}`};
-      const blob = await api(path + '/export', {method:'POST',body,blob:true});
-      if (!nav.valid()) return;
-      const link = document.createElement('a');
-      link.href = URL.createObjectURL(blob);
-      link.download = `${task.title || '合同'}-修订对照稿.docx`;
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(link.href), 30000);
-    } catch (e) {
-      if (!nav.valid()) return;
-      if (e.status === 409) {
-        window.alert(e.message + '。将重新读取合同状态，请核对后再导出。');
-        await load();
-      } else stop(e.message);
-    } finally {
-      if (nav.valid()) lock(false);
+  function saveReport(blob) {
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `${task.title || '合同'}-修订对照稿.docx`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+  }
+
+  function renderActions() {
+    const collab = task.collaboration;
+    const owner = collab.my_role === 'owner';
+    const confirmed = task.status === 'confirmed';
+    const next = task.findings.find(f => canDecide(task,collab,f) &&
+      (!task.decisions[f.id] || collab.assignments.some(a => a.finding_id === f.id && a.status !== 'approved')));
+    const actions = [];
+    if (confirmed && owner && task.mapping_available) {
+      actions.push(['export', 'download', '导出对照稿', download]);
+    } else if (next) {
+      actions.push(['continue', 'arrow', '继续复核', () => jump(next.id)]);
     }
+    if (owner) actions.push(['confirm','check', task.can_confirm ? '预览并确认' : '查看结果', () => navigate('confirm')]);
+    const container = find('.task-actions');
+    container.innerHTML = `<div class="collaboration-toolbar"><span class="collaboration-status">
+      ${confirmed ? '已确认' : '协作复核中'} · ${roles[collab.my_role]}</span>
+      <div class="collaboration-actions">${actions.map(([name, symbol, label], i) =>
+        `<button class="btn ${i ? 'ghost' : 'primary'}" data-collaboration-action="${name}">${icon(symbol)} ${label}</button>`
+      ).join('')}</div></div>`;
+    for (const [name,,,action] of actions) container.querySelector(`[data-collaboration-action="${name}"]`).onclick = action;
   }
 
   function render() {
+    const collab = task.collaboration;
     const owner = collab.my_role === 'owner';
     const processing = ['queued','processing'].includes(task.status);
     const failed = task.status === 'failed';
     const findings = task.findings || [];
     const done = findings.filter(f => task.decisions[f.id]).length;
-    const warnings = issues(task);
-    const unresolved = findings.filter(f => pending(task,f));
+    const warnings = documentNotes(task);
+    const unresolved = findings.filter(f => f.is_unresolved);
     const totalPending = task.unresolved_count;
     const filterRows = {
       all:findings, todo:findings.filter(f=>!task.decisions[f.id]), pending:unresolved,
@@ -301,7 +353,7 @@ export function openReview(view, id, initialFinding, nav) {
             <div class="risk-filters">
               <select aria-label="筛选审查项">
                 ${Object.entries({all:'全部审查项',todo:'未处理',pending:'未决风险',...levels}).map(([k,v]) => `<option value="${k}" ${filter===k?'selected':''}>${v} (${filterRows[k].length})</option>`).join('')}
-              </select><button class="pending-filter" data-pending>未决 ${totalPending}</button>
+              </select><button class="pending-filter" data-pending>${task.route === 'unresolved' ? '返回复核 · 未决' : '未决'} ${totalPending}</button>
             </div>
             <div class="risk-list">${visible.map(item=>`<button data-risk="${esc(item.id)}" aria-pressed="${f===item}">
               <span class="risk-top"><span class="risk-label ${esc(item.severity)}">${levels[item.severity] || '风险'}</span><span>${esc(item.anchor)}</span></span>
@@ -314,20 +366,17 @@ export function openReview(view, id, initialFinding, nav) {
     </article>`;
     bindNav();
     if (processing || failed) return;
-    renderActions(find('.task-actions'),task,collab,{legacy:nav.legacy,team:nav.team,write,download,jump});
+    renderActions();
     const picker = find('.risk-filters select');
     picker.onchange = () => {
       if (!canLeave()) { picker.value=filter; return; }
+      if (picker.value === 'pending') return display(task, 'unresolved', false);
+      if (task.route !== 'review') display(task, 'review', false);
       filter = picker.value;
       editing = false;
       render();
     };
-    find('[data-pending]').onclick = () => {
-      picker.value = filter === 'pending' ? 'all' : 'pending';
-      picker.onchange();
-      const tip = find('details.warning');
-      if (tip) tip.open = true;
-    };
+    find('[data-pending]').onclick = () => navigate(task.route === 'unresolved' ? 'review' : 'unresolved');
     view.querySelectorAll('[data-risk]').forEach(b=> b.onclick = () => jump(b.dataset.risk,true));
     view.querySelectorAll('[data-clause]').forEach(b=> b.onclick = () => jump(b.dataset.clause));
     const center = (el, parent) => {
@@ -357,7 +406,7 @@ export function openReview(view, id, initialFinding, nav) {
     find('[data-edit]')?.addEventListener('click', () => {
       if (!canLeave()) return;
       editing = !editing;
-      panel.innerHTML = decisionPanel(task,collab,f,editing);
+      panel.innerHTML = decisionPanel(task,task.collaboration,f,editing);
       bindDecision(f);
       find('[data-text]')?.focus();
     });
@@ -380,6 +429,6 @@ export function openReview(view, id, initialFinding, nav) {
     };
   }
   view.innerHTML = '<p class="loading">正在加载合同与复核权限…</p>';
-  load();
-  return {canLeave, cancelStream, resumeStream};
+  load({requested:nav.requested, first:true});
+  return {canLeave, navigate};
 }

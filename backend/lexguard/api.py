@@ -1,6 +1,7 @@
 """HTTPS task API. Only authenticated owners can dereference document IDs."""
 
 import asyncio
+import hmac
 import json
 import os
 import re
@@ -87,7 +88,21 @@ class ComparisonExport(Version):
     idempotency_key: str = Field(min_length=1, max_length=128, pattern=r"^[A-Za-z0-9._:-]+$")
 
 
-class Decision(Version):
+class WorkspaceWrite(Version):
+    # Existing clients submit just the two revision fields.
+    task_id: UUID | None = None
+    contract_version: int | None = Field(default=None, strict=True, ge=1)
+    idempotency_key: str | None = Field(default=None, min_length=1, max_length=128, pattern=r"^[A-Za-z0-9._:-]+$")
+
+    @model_validator(mode="after")
+    def validate_identity(self):
+        fields = {"task_id", "contract_version", "idempotency_key"}
+        if fields & self.model_fields_set and any(getattr(self, key) is None for key in fields):
+            raise ValueError("请同时提供任务编号、合同版次和幂等键")
+        return self
+
+
+class Decision(WorkspaceWrite):
     action: Literal["accept", "edit", "skip"]
     text: str = Field(default="", max_length=4000)
     applicability_confirmed: StrictBool = False
@@ -275,6 +290,30 @@ def contract_number(conn, row):
     return number
 
 
+def reserve_intent(db, conn, row, user, operation, body):
+    """Bind a key to one authorized operation under the existing task row lock."""
+    if body.idempotency_key is None:
+        return False
+    if body.task_id != row["id"] or body.contract_version != contract_number(conn, row):
+        raise HTTPException(409, "任务或合同版次已变更，请重新查询")
+    key = sha256(body.idempotency_key.encode()).digest()
+    payload = json.dumps([str(user), operation, body.model_dump(mode="json")], sort_keys=True)
+    digest = hmac.digest(db.auth_key, payload.encode(), "sha256")
+    existing = conn.execute(
+        "SELECT request_hash FROM workspace_writes WHERE task_id=%s AND key_hash=%s",
+        (row["id"], key),
+    ).fetchone()
+    if existing:
+        if existing["request_hash"] != digest:
+            raise HTTPException(409, "幂等键已用于其他操作或版本，请重新查询")
+        return True
+    conn.execute(
+        "INSERT INTO workspace_writes(task_id,key_hash,request_hash) VALUES (%s,%s,%s)",
+        (row["id"], key, digest),
+    )
+    return False
+
+
 def task_snapshot(db, conn, row, *, full=False, confirmation=False):
     """Project one saved task revision for reads, writes and homepage rows."""
     value = {key: row[key] for key in PUBLIC}
@@ -343,6 +382,15 @@ def task_snapshot(db, conn, row, *, full=False, confirmation=False):
 
 def scoped_details(db, conn, row, user):
     result = task_snapshot(db, conn, row, full=True) | contract_library.public_metadata(db, row)
+    result["can_confirm"] = (
+        row["owner"] == user
+        and result["resume_target"] in ("unresolved", "confirm")
+        and result["mapping_available"]
+        and not conn.execute(
+            """SELECT 1 FROM task_assignments WHERE task_id=%s AND version=%s
+            AND status <> 'approved' LIMIT 1""", (row["id"], row["version"])
+        ).fetchone()
+    )
     if (
         "team_standards" in result
         and not conn.execute(
@@ -1027,6 +1075,7 @@ def create_app(database=None, *, worker=True):
             data = collaboration_payload(db, conn, row)
             role = member_role(conn, tid, user)
             return data | {
+                "task_id": tid,
                 "my_role": role,
                 "my_id": user,
             }
@@ -1296,8 +1345,11 @@ def create_app(database=None, *, worker=True):
             if row["status"] != "review":
                 raise HTTPException(409, "当前不在待复核状态")
             draft = db.unpack(row, "draft") if row["draft"] else {}
-            change = body.model_dump(exclude={"version", "decision_version"})
+            replay = reserve_intent(db, conn, row, user, "decide/" + finding_id, body)
+            change = body.model_dump(include={"action", "text", "applicability_confirmed"})
             current = row["decision_version"]
+            if body.idempotency_key and not replay and current != body.decision_version:
+                raise HTTPException(409, "决策版本已变更")
             last = draft.get(finding_id, {})
             if (
                 last.get("revision") == current
@@ -1342,9 +1394,10 @@ def create_app(database=None, *, worker=True):
             return task_snapshot(db, conn, row) | {"decision": change}
 
     @app.post("/tasks/{tid}/confirm")
-    def confirm(request: Request, tid: UUID, body: Version, user=Depends(auth)):
+    def confirm(request: Request, tid: UUID, body: WorkspaceWrite, user=Depends(auth)):
         db = request.app.state.db
         with write(db, tid, user, body) as (conn, row):
+            reserve_intent(db, conn, row, user, "confirm", body)
             if row["status"] == "confirmed":
                 return task_snapshot(db, conn, row, confirmation=True)
             if row["status"] != "review":
@@ -1384,8 +1437,7 @@ def create_app(database=None, *, worker=True):
     def export(request: Request, tid: UUID, body: ComparisonExport, user=Depends(auth)):
         db = request.app.state.db
         with write(db, tid, user, body) as (conn, row):
-            if body.task_id != tid or body.contract_version != contract_number(conn, row):
-                raise HTTPException(409, "任务或合同版次已变更，请重新查询")
+            reserve_intent(db, conn, row, user, "export", body)
             if row["status"] != "confirmed" or not row["report"] or not row["draft"]:
                 raise HTTPException(409, "请先确认复核结果")
             key = sha256(body.idempotency_key.encode()).digest()
@@ -1450,9 +1502,14 @@ def create_app(database=None, *, worker=True):
             )
 
     @app.post("/tasks/{tid}/retry", status_code=202)
-    def retry(request: Request, tid: UUID, body: Version, user=Depends(auth)):
+    def retry(request: Request, tid: UUID, body: WorkspaceWrite, user=Depends(auth)):
         db = request.app.state.db
-        with write(db, tid, user, body) as (conn, row):
+        with write(db, tid, user, body, allow_replay=bool(body.idempotency_key)) as (conn, row):
+            replay = reserve_intent(db, conn, row, user, "retry", body)
+            if replay and row["decision_version"] == body.decision_version + 1:
+                return task_snapshot(db, conn, row)
+            if body.decision_version != row["decision_version"]:
+                raise HTTPException(409, "决策版本已变更")
             if row["draft"]:
                 raise HTTPException(409, "已开始人工复核，不能覆盖已有决策")
             if row["status"] == "review" and db.unpack(row, "report")["metrics"]["errors"]:
@@ -1469,9 +1526,11 @@ def create_app(database=None, *, worker=True):
             return task_snapshot(db, conn, queued)
 
     @app.post("/tasks/{tid}/restore")
-    def restore(request: Request, tid: UUID, body: Version, user=Depends(auth)):
+    def restore(request: Request, tid: UUID, body: WorkspaceWrite, user=Depends(auth)):
         db = request.app.state.db
         with write(db, tid, user, body) as (conn, row):
+            if reserve_intent(db, conn, row, user, "restore", body):
+                return task_snapshot(db, conn, row)
             parsed = documents.parse_docx(db.unpack(row, "source"), str(body.version))
             mapping = parsed.pop("mapping")
             if parsed != db.unpack(row, "document"):

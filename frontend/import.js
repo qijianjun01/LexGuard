@@ -1,4 +1,4 @@
-import { api, esc, modal, closeModal, icon } from './shared.js';
+import { api, esc, modal, closeModal, icon, State, publish } from './shared.js';
 
 const maxFileSize = 20 * 1024 * 1024;
 const detectedTypes = ['software', 'lease'];
@@ -8,9 +8,8 @@ const detectedTypes = ['software', 'lease'];
  * without creating a task. The contract is uploaded as a task only after the
  * user confirms its review type and perspective.
  */
-export function showImport(onCreated) {
+export function showImport(signal, onCreated, onCancel, conflict) {
   let file = null;
-  let detection = null;
   let contractType = '';
   let perspective = '';
   let mode = 'rules';
@@ -82,7 +81,7 @@ export function showImport(onCreated) {
     if (confirmView.isConnected) {
       confirmView.querySelectorAll('button, input, select').forEach((control) => {
         control.disabled = value || submitted ||
-          (control.hasAttribute('data-import-type') && detectedTypes.includes(detection?.contract_type)) ||
+          (control.hasAttribute('data-import-type') && detectedTypes.includes(State.detection?.contract_type)) ||
           (control.hasAttribute('data-import-perspective') && contractType !== 'lease');
       });
       const create = confirmView.querySelector('[data-import-create]');
@@ -96,6 +95,13 @@ export function showImport(onCreated) {
     errorBox.textContent = message;
   }
 
+  function importState(result, detection = null) {
+    publish({
+      route:'import', product_stage:result.product_stage, resume_target:result.resume_target, detection,
+      ...(result.status && {status:result.status})
+    }, signal);
+  }
+
   function selectionReady() {
     if (!detectedTypes.includes(contractType) || !perspective) return false;
     if (contractType === 'software') return perspective === 'developer';
@@ -107,7 +113,7 @@ export function showImport(onCreated) {
     file = next instanceof File ? next : null;
     consent.checked = false;
     fileInput.value = '';
-    detection = null;
+    importState({product_stage:'import', resume_target:'import'});
     contractType = '';
     perspective = '';
     drop.classList.toggle('has-file', Boolean(file));
@@ -136,6 +142,7 @@ export function showImport(onCreated) {
   }
 
   function detectionMessage() {
+    const {detection} = State;
     if (detection?.contract_type === 'unsupported') {
       return `<div class="im-state is-blocked">
         <span class="im-state-icon">${icon('alert')}</span>
@@ -155,6 +162,7 @@ export function showImport(onCreated) {
   }
 
   function renderConfirm() {
+    const {detection} = State;
     if (!dialog.open || !detection) return;
     const unsupported = detection.contract_type === 'unsupported';
     const autoType = detectedTypes.includes(detection.contract_type);
@@ -275,13 +283,15 @@ export function showImport(onCreated) {
     try {
       const result = await api(`/contracts/detect?mode=${encodeURIComponent(mode)}`, {
         method: 'POST',
-        body,
+        body, signal,
       });
       if (!dialog.open || operation !== requestId || file !== chosenFile) return;
-      detection = result;
+      importState(result, result);
       renderConfirm();
     } catch (error) {
-      if (!dialog.open || operation !== requestId || file !== chosenFile) return;
+      if (!dialog.open || operation !== requestId || file !== chosenFile || signal.aborted) return;
+      if (error.status === 409) return conflict(error);
+      if (error.payload?.product_stage === 'import') importState(error.payload);
       showError(error?.message || '识别失败，请检查文件后重试。');
     } finally {
       if (dialog.open && operation === requestId) {
@@ -292,6 +302,7 @@ export function showImport(onCreated) {
   }
 
   async function createTask() {
+    const {detection} = State;
     if (busy || submitted || !dialog.open || !file || !detection || detection.contract_type === 'unsupported' || !selectionReady()) return;
     const chosenFile = file;
     const operation = ++requestId;
@@ -307,7 +318,7 @@ export function showImport(onCreated) {
       perspective,
     });
     try {
-      const task = await api(`/tasks?${params}`, { method: 'POST', body });
+      const task = await api(`/tasks?${params}`, { method: 'POST', body, signal });
       if (!dialog.open || operation !== requestId || file !== chosenFile) return;
       if (!task?.id) throw new Error('服务器没有返回审查任务编号。请返回合同列表检查任务状态。');
       submitted = true;
@@ -315,7 +326,9 @@ export function showImport(onCreated) {
       if (dialog.open) closeModal();
       onCreated(task.id);
     } catch (error) {
-      if (!dialog.open || operation !== requestId || file !== chosenFile) return;
+      if (!dialog.open || operation !== requestId || file !== chosenFile || signal.aborted) return;
+      if (error.status === 409) return conflict(error);
+      if (error.payload?.product_stage === 'import') importState(error.payload, detection);
       const status = Number(error?.status || 0);
       const uncertain = !status || status >= 500;
       submitted = uncertain;
@@ -353,7 +366,7 @@ export function showImport(onCreated) {
     radio.addEventListener('change', () => {
       if (!radio.checked || busy) return;
       mode = radio.value;
-      detection = null;
+      importState({product_stage:'import', resume_target:'import'});
       root.querySelectorAll('[data-mode-option]').forEach((option) => {
         option.classList.toggle('is-selected', option.dataset.modeOption === mode);
       });
@@ -362,6 +375,7 @@ export function showImport(onCreated) {
   detectButton.addEventListener('click', detect);
   dialog.addEventListener('close', () => {
     requestId += 1;
+    if (!signal.aborted) onCancel();
   }, { once: true });
 
   root.querySelector('[data-mode-option="rules"]')?.classList.add('is-selected');

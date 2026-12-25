@@ -54,13 +54,77 @@ export function modal(title, html) {
   return el;
 }
 
-export function pending(task, f) {
-  return f.is_unresolved;
-}
-
-export function issues(task) {
+// Compatibility projections for the isolated collaboration module only.
+const unresolvedFlag = (_, finding) => finding.is_unresolved;
+export function documentNotes(task) {
   return task.unresolved_items.filter(item => !item.finding_id)
     .map(item => `${item.anchor} · ${item.unresolved_label} · ${item.message}`);
+}
+export {unresolvedFlag as pending, documentNotes as issues};
+
+const empty = {
+  task_id:null, contract_version:null, version:null, decision_version:null,
+  product_stage:'home', resume_target:'home', exported:false, is_unresolved:false,
+  unresolved_reason:null, unresolved_label:null, unresolved_items:Object.freeze([]),
+  unresolved_count:0, collaboration:null, route:'home'
+};
+export let State = Object.freeze(empty);
+let lifetime = new AbortController();
+let intent = null;
+
+// Replace, never merge two task revisions. ES module consumers see the same live binding.
+export function publish(snapshot, signal) {
+  if (signal.aborted) return;
+  State = Object.freeze({...empty, ...snapshot});
+  window.dispatchEvent(new CustomEvent('lexguard:state', {detail:State}));
+}
+
+export function resetWorkspace(route = 'home', taskId = null) {
+  lifetime.abort();
+  lifetime = new AbortController();
+  intent = null;
+  closeModal();
+  publish({route, task_id:taskId, product_stage:route, resume_target:route}, lifetime.signal);
+  return lifetime.signal;
+}
+
+export function allowedRoute(snapshot, requested) {
+  const target = snapshot.resume_target;
+  if (['review','unresolved','confirm','export'].includes(target) &&
+      ['review','unresolved','confirm'].includes(requested)) return requested;
+  return target;
+}
+
+export async function readWorkspace(id, signal) {
+  const path = '/tasks/' + encodeURIComponent(id);
+  const [snapshot, rights] = await Promise.all([
+    api(path, {signal}), api(path + '/collaboration', {signal})
+  ]);
+  if (snapshot.task_id !== id || rights.task_id !== id || !snapshot.version ||
+      snapshot.version !== rights.version || snapshot.decision_version !== rights.decision_version ||
+      !['owner','reviewer'].includes(rights.my_role)) {
+    throw new Error('合同版本或权限发生变化，请重新查询。');
+  }
+  return {...snapshot, collaboration:rights};
+}
+
+export async function workspaceWrite(suffix, method, data, signal) {
+  const {task_id, contract_version, version, decision_version} = State;
+  const body = {...data, task_id, contract_version, version, decision_version};
+  const signature = JSON.stringify([suffix, method, body]);
+  // Only an uncertain delivery of this exact intent can reuse a key.
+  if (intent?.signature !== signature) intent = {signature, key:crypto.randomUUID()};
+  body.idempotency_key = intent.key;
+  try {
+    const value = await api('/tasks/' + encodeURIComponent(task_id) + suffix, {
+      method, body, signal, blob:suffix === '/export'
+    });
+    if (!signal.aborted) intent = null;
+    return value;
+  } catch (error) {
+    if (!signal.aborted && error.status >= 400 && error.status < 500) intent = null;
+    throw error;
+  }
 }
 
 // Only short-lived access tokens enter JS. The browser rotates the HttpOnly cookie.
@@ -102,8 +166,9 @@ async function request(path, options, token) {
       signal:signal ? AbortSignal.any([signal,controller.signal]) : controller.signal,
       credentials:web ? 'same-origin' : 'omit'});
     if (!r.ok) {
-      const message = await r.json().then(x => x.detail).catch(() => '');
-      throw Object.assign(new Error(typeof message === 'string' && message || `请求未完成（${r.status}）`), {status:r.status});
+      const payload = await r.json().catch(() => null);
+      const message = typeof payload?.detail === 'string' && payload.detail || `请求未完成（${r.status}）`;
+      throw Object.assign(new Error(message), {status:r.status, payload});
     }
     if (stream) return r;
     if (r.status === 204) return null;

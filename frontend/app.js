@@ -1,4 +1,4 @@
-import {api, setSession, restoreSession, esc, icon, brand, modal, closeModal} from './shared.js';
+import {api, setSession, restoreSession, esc, icon, brand, modal, closeModal, State, publish, resetWorkspace} from './shared.js';
 import {showLogin, showTeam} from './account.js';
 import {showImport} from './import.js';
 import {openReview} from './review.js';
@@ -66,9 +66,11 @@ function emptyHome(todo, filtered) {
   </div>`;
 }
 
+let sessionScope;
 function login(message = '') {
-  closeModal();
-  history.replaceState(null, '');
+  sessionScope?.abort();
+  resetWorkspace();
+  history.replaceState(null, '', '#home');
   setSession(null);
   notice.hidden = true;
   document.title = '契盾 LexGuard · 合同审查';
@@ -77,10 +79,13 @@ function login(message = '') {
 window.addEventListener('session-expired', () => login('登录已失效，请重新登录后继续复核。'));
 
 function start(session, restored = false) {
+  sessionScope?.abort();
+  sessionScope = new AbortController();
   setSession(session);
   const {user, legacy} = session;
   let todo = false, offset = 0, query = '', status = '', generation = 0;
-  let currentReview;
+  let currentReview, signal, listRequest;
+  let signingOut = false;
   app.innerHTML = `<header class="topbar"><div class="top-inner">
     <button class="home-logo" aria-label="返回合同首页">${brand()}</button>
     <div class="top-tools">
@@ -90,22 +95,68 @@ function start(session, restored = false) {
     </div></div></header>
     <section id="view"></section>`;
   const view = app.querySelector('#view');
-  const valid = id => id === generation && view.isConnected;
+  const valid = id => id === generation && view.isConnected && !signal.aborted;
   const canLeave = () => !currentReview || currentReview.canLeave();
   const team = () => showTeam(() => {
-    if (view.isConnected && !currentReview) loadHome();
-  }).catch(e => toast(e.message));
+    if (view.isConnected && State.route === 'home') loadHome();
+  }).catch(e => { if (view.isConnected) toast(e.message); });
 
-  function open(id, finding = '') {
-    if (!view.isConnected) return;
-    if (!legacy) history.replaceState({userId:user.id, taskId:id}, '');
-    currentReview?.cancelStream();
-    const seq = ++generation;
+  function address(stage, taskId, replace = false) {
+    const hash = '#' + stage + (taskId ? '/' + taskId : '');
+    const method = replace || location.hash === hash ? 'replaceState' : 'pushState';
+    history[method]({userId:user.id, taskId, stage}, '', hash);
+  }
+
+  function clear(stage, id = null) {
+    generation++;
+    currentReview = null;
+    signal = resetWorkspace(stage, id);
+    notice.hidden = true;
+    view.inert = false;
+    view.removeAttribute('aria-busy');
+    view.replaceChildren();
+  }
+
+  function conflict(error) {
+    const id = State.task_id;
+    const message = error.message + '。将重新读取完整状态，请核对后再操作。';
+    if (id) open(id, '', null, true, message);
+    else { home(true); window.alert(message); toast(message); }
+  }
+
+  function open(id, finding = '', requested = null, replace = false, message = '') {
+    if (!view.isConnected || signingOut) return;
+    clear(null, id);
+    if (message) window.alert(message);
+    const seq = generation;
     currentReview = openReview(view, id, finding, {
-      legacy, toast, team, home, valid:() => valid(seq),
-      importFile:() => showImport(open)
+      toast, home, signal, conflict, valid:() => valid(seq), requested, message,
+      importFile:() => home(false, true),
+      address:(stage, normalize = false) => {
+        address(stage, id, replace || normalize);
+        replace = false;
+      }
     });
   }
+
+  function navigate(fresh = false) {
+    if (signingOut) return;
+    if (!canLeave()) {
+      address(State.route, State.task_id, true);
+      return;
+    }
+    const match = /^#(import|audit|review|unresolved|confirm|export)\/([0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})$/i.exec(location.hash);
+    if (history.state?.userId && history.state.userId !== user.id) return home(true);
+    if (!match) return home(true, location.hash === '#import');
+    const [, stage, id] = match;
+    if (currentReview && State.task_id === id && State.version) {
+      currentReview.navigate(stage, true);
+    } else {
+      // F5 and home always resume from the server. Back/forward can revisit a valid view.
+      open(id.toLowerCase(), '', fresh ? null : stage, true);
+    }
+  }
+  window.addEventListener('popstate', () => navigate(), {signal:sessionScope.signal});
 
   app.querySelector('.home-logo').onclick = () => home();
   app.querySelector('[data-team]')?.addEventListener('click', team);
@@ -113,7 +164,8 @@ function start(session, restored = false) {
     if (!canLeave()) return;
     const button = e.currentTarget;
     button.disabled = true;
-    currentReview?.cancelStream();
+    signingOut = true;
+    clear('home');
     view.inert = true;
     try {
       if (!legacy) await api('/auth/logout', {method:'POST', body:{}});
@@ -121,19 +173,21 @@ function start(session, restored = false) {
       if (!view.isConnected) return;
       if (error.status !== 401) {
         button.disabled = view.inert = false;
+        signingOut = false;
+        home(true);
         toast('未能确认会话已撤销，请检查网络后重试退出。');
-        currentReview?.resumeStream();
         return;
       }
     }
     if (view.isConnected) login();
   };
 
-  function home() {
-    if (!view.isConnected || !canLeave()) return;
-    history.replaceState(null, '');
-    currentReview?.cancelStream();
-    currentReview = null;
+  function home(replace = false, importing = false) {
+    // Browser navigation checks the draft before accepting the history entry.
+    if (!view.isConnected || signingOut || (!replace && !canLeave())) return;
+    const stage = importing ? 'import' : 'home';
+    clear(stage);
+    address(stage, null, replace);
     document.title = '合同首页 · 契盾 LexGuard';
     view.innerHTML = `<section class="library">
       <div class="library-heading"><div><h1>我的合同</h1><p>查找已导入的合同，或从待办继续上次的复核。</p></div>
@@ -173,11 +227,17 @@ function start(session, restored = false) {
       loadHome();
     });
     view.querySelector('[data-refresh]').onclick = loadHome;
-    view.querySelector('[data-import]').onclick = () => showImport(open);
-    loadHome();
+    view.querySelector('[data-import]').onclick = () => home(false, true);
+    if (importing) {
+      showImport(signal, id => open(id, '', null, true), () => home(true), conflict);
+    } else loadHome();
   }
 
   async function loadHome() {
+    if (State.route !== 'home' || signingOut) return;
+    listRequest?.abort();
+    listRequest = new AbortController();
+    const options = {signal:AbortSignal.any([signal, listRequest.signal])};
     const seq = ++generation;
     const target = view.querySelector('#results');
     const filtered = !todo && !!(query || status);
@@ -189,11 +249,14 @@ function start(session, restored = false) {
     if (!todo && query) params.set('q',query);
     if (!todo && status) params.set('status',status);
     try {
-      const [contracts, tasks, invites] = await Promise.all([
-        api(`/contracts?${params}`), api(`/tasks/todos?offset=${todo ? offset : 0}`),
-        legacy ? null : api('/invitations'),
+      const [listing, todos, invites] = await Promise.all([
+        api(`/contracts?${params}`, options), api(`/tasks/todos?offset=${todo ? offset : 0}`, options),
+        legacy ? null : api('/invitations', options),
       ]);
       if (!valid(seq)) return;
+      publish({route:'home', product_stage:listing.product_stage, resume_target:listing.resume_target,
+        contracts:listing, tasks:todos}, signal);
+      const {contracts, tasks} = State;
       const count = invites?.invitations.length;
       if (!legacy) {
         const el = app.querySelector('#invites');
@@ -221,16 +284,17 @@ function start(session, restored = false) {
         el.querySelector('.danger').onclick = async e => {
           e.currentTarget.disabled = true;
           try {
-            const {results} = await api('/contracts/batch',{method:'POST',body:{action:'delete',items:[{task_id:item.id,version:item.version}]}});
+            const {results} = await api('/contracts/batch',{signal,method:'POST',body:{action:'delete',items:[{task_id:item.id,version:item.version}]}});
             if (!results[0].success) throw new Error(results[0].error);
             if (el.open) closeModal();
             if (valid(seq)) loadHome();
           } catch (error) {
+            if (valid(seq) && error.status === 409) return conflict(error);
             if (el.open) el.querySelector('.error-text').textContent = error.message;
           }
         };
       });
-      target.querySelector('[data-import]')?.addEventListener('click', () => showImport(open));
+      target.querySelector('[data-import]')?.addEventListener('click', () => home(false, true));
       target.querySelector('[data-clear]')?.addEventListener('click', () => {
         todo = false; offset = 0; query = status = ''; home();
       });
@@ -240,9 +304,8 @@ function start(session, restored = false) {
       target.querySelector('button').onclick = loadHome;
     }
   }
-  const resume = history.state;
-  if (restored && resume?.userId === user.id && resume.taskId) open(resume.taskId);
-  else home();
+  if (restored) navigate(true);
+  else home(true);
 }
 restoreSession().then(session => start(session, true), error => {
   login(error.status === 401 ? '' : '自动恢复登录失败，请检查网络后刷新页面或重新登录。');
