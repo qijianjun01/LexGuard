@@ -123,8 +123,17 @@ def test_web_refresh_two_tabs_and_logout(browser, browser_server, db):
     import_contract(page, contract_docx(), "刷新样本.docx")
     page.locator("[data-skip]").click()
     page.locator("[data-processed]").filter(has_text="1 / 4").wait_for()
-    page.reload()
+    saved = workspace_state(page)
+    before = next(c for c in context.cookies() if c["name"] == "lexguard_refresh")
+    with page.expect_response(browser_server + "/auth/refresh") as renewed:
+        page.reload()
+    assert renewed.value.status == 200
     page.locator("[data-processed]").filter(has_text="1 / 4").wait_for(timeout=10000)
+    restored = wait_route(page, saved["resume_target"], saved["task_id"])
+    for field in ("contract_version", "version", "decision_version", "decisions"):
+        assert restored[field] == saved[field]
+    after = next(c for c in context.cookies() if c["name"] == "lexguard_refresh")
+    assert before["httpOnly"] and after["httpOnly"] and before["value"] != after["value"]
     second = context.new_page()
     second.goto(browser_server)
     second.locator("[data-open]").first.wait_for(timeout=10000)

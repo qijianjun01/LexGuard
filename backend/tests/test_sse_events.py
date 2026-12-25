@@ -67,6 +67,9 @@ def test_sse_terminal_matches_persisted_stage_and_checks_owner(api, db, account)
     assert process_one(db)
     (done,) = messages(api.get(url, headers=headers))
     assert done["event"] == "completed" and done["status"] == "review"
+    snapshot = api.get(url.removesuffix("/events"), headers=headers).json()
+    assert snapshot["clauses"] and snapshot["findings"]
+    assert all(snapshot[key] == value for key, value in done.items() if key != "event")
     with db.connect() as conn:
         conn.execute("UPDATE user_sessions SET access_until=now()")
     assert api.get(url, headers=headers).status_code == 401

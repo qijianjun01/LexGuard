@@ -332,6 +332,14 @@ def task_snapshot(db, conn, row, *, full=False, confirmation=False):
     value.update(quality.unresolved_fields(unresolved[0]["unresolved_reason"] if unresolved else None))
     value["unresolved_count"] = len(unresolved)
     if status == "failed":
+        value["step"] = "failed"
+        if full:
+            value["failure_reason"] = {
+                "failed_timeout": "自动审查处理超时。",
+                "failed_scanning": "合同条款扫描中断。",
+                "failed_analyzing": "模型分析中断。",
+                "failed_verifying": "原文与依据核验中断。",
+            }.get(row["step"], "审查流程中断，未记录具体原因。")
         target = navigation("audit", "import")
     elif status == "confirmed":
         target = navigation("export")

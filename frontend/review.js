@@ -496,7 +496,7 @@ export function openReview(view, id, initialFinding, nav) {
       ${!ready ? `<section class="task-state" role="status">
         ${failed ? icon('alert') : '<span class="spinner"></span>'}
         <h2>${failed ? '审查未完成' : steps[task.step] || '正在审查合同'}</h2>
-        <p>${failed ? '可重试本次任务，或检查文件后重新导入。' : '完成后将自动打开复核页，也可以稍后从合同首页继续。'}</p>
+        <p>${failed ? esc(task.failure_reason || '') + '可重试本次任务，或检查文件后重新导入。' : '完成后将自动打开复核页，也可以稍后从合同首页继续。'}</p>
         ${failed ? `<div>${retryable ? '<button class="btn primary" data-retry>重试审查</button>':''}<button class="btn" data-reimport>重新导入</button></div>` : ''}
       </section>` : `
         <nav class="pane-tabs" aria-label="工作区视图">${Object.entries(panes).map(([key,label]) =>

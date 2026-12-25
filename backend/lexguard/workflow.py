@@ -188,7 +188,14 @@ def process_one(db):
                 conn.execute("UPDATE tasks SET status='review',step='review' WHERE id=%s", (tid,))
             except Exception as exc:
                 logger.error("task=%s error=%s", tid, type(exc).__name__)
-                conn.execute("UPDATE tasks SET status='failed',step='failed' WHERE id=%s", (tid,))
+                # Keep a safe failure category across reloads, never the exception text.
+                conn.execute(
+                    """UPDATE tasks SET status='failed',step=CASE
+                        WHEN %s THEN 'failed_timeout'
+                        WHEN step IN ('scanning','analyzing','verifying') THEN 'failed_' || step
+                        ELSE 'failed' END WHERE id=%s""",
+                    (isinstance(exc, TimeoutError), tid),
+                )
             return True
         return False
 

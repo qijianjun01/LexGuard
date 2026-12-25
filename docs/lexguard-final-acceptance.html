@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>契盾 LexGuard · 阶段 6 最终验收报告</title>
+<style>
+:root{color-scheme:light;--ink:#18293e;--muted:#50647b;--line:#d9e2eb;--ok:#096349;--warn:#87490d;--blue:#154d9a}
+*{box-sizing:border-box}body{margin:0;background:#f5f7fa;color:var(--ink);font:15px/1.68 "Microsoft YaHei UI","PingFang SC",system-ui,sans-serif}
+main{width:min(1160px,94%);margin:auto;padding:30px 0 48px}h1,h2,h3,p{margin:0 0 .6em}h1{font-size:clamp(23px,3vw,32px);letter-spacing:.02em}h2{font-size:21px}h3{font-size:17px;margin-top:1.25em}header p,small,footer,.muted{color:var(--muted)}header p,footer{font-size:13px}header strong{color:var(--blue)}
+nav{display:flex;gap:6px;flex-wrap:wrap;margin:18px 0 14px}button{font:inherit;cursor:pointer;line-height:1.5;padding:8px 15px;border:1px solid var(--line);border-radius:6px;color:var(--ink);background:white}button:hover{border-color:var(--blue)}button[aria-selected=true]{background:var(--blue);border-color:var(--blue);color:white}button:focus-visible,[tabindex]:focus-visible{outline:3px solid #d68a1f;outline-offset:3px}
+section{background:white;border:1px solid var(--line);border-radius:9px;padding:clamp(15px,2.3vw,30px)}
+section>:last-child{margin-bottom:0}.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:18px 0 22px}.metrics div{padding:14px 16px;background:#f2f7fb;border-radius:6px;color:var(--muted)}.metrics b{display:block;color:var(--ink);font-size:clamp(21px,2.4vw,29px);font-variant-numeric:tabular-nums;line-height:1.35}
+.pass,.attention{display:inline-block;border-radius:4px;padding:2px 9px;font-size:13px;font-weight:650;white-space:nowrap;background:#e0f4eb;color:var(--ok)}.attention{background:#fff0d8;color:var(--warn)}.callout{background:#fff7e8;border-left:3px solid #d5943e;color:#673c10;padding:13px 16px;margin-top:15px}
+ul,ol{padding-left:1.45em}li{margin:6px 0}code{font:13px/1.6 Consolas,"Cascadia Mono",monospace;color:#194675;overflow-wrap:anywhere;white-space:normal}table{width:100%;table-layout:fixed;border-collapse:collapse;margin:14px 0 18px;text-align:left;font-size:14px}td,th{padding:12px 10px;vertical-align:top;border-bottom:1px solid var(--line);overflow-wrap:anywhere}thead{background:#eff4f9}tbody tr:hover{background:#f8fbff}td code.ref{display:block;padding:1px 0 5px;font-size:12.5px}.num{display:block;color:var(--blue);font-size:13px;font-variant-numeric:tabular-nums}.matrix th:first-child{width:17%}.matrix th:nth-child(2){width:44%}.matrix th:last-child,.quality th:last-child{width:9%}.quality th:first-child{width:23%}
+footer{margin:14px 0}pre{border:1px solid var(--line);padding:12px;background:#f8fafc;white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:800px){main{padding-top:18px}.metrics{grid-template-columns:1fr 1fr;gap:7px}.metrics div{padding:10px;font-size:13px}nav button{padding:6px 9px;font-size:14px}table,tbody,tr,td,tbody th{display:block;width:100%!important}thead{display:none}tr{padding:10px 0;border-bottom:1px solid var(--line)}td,th{border:none;padding:4px 0}tbody th{font-size:16px}.num{display:inline-block;margin-right:10px}}
+@media print{body{background:white;font-size:12px}nav,footer{display:none}main{width:100%;padding:0}section,section[hidden]{display:block!important;border:0;padding:8px 0}section+section{break-before:page}tr,li,.callout{break-inside:avoid}table,td code.ref{font-size:10px}td,th{padding:5px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<p><strong>契盾 LexGuard</strong>　/　PC Web 三栏工作台　/　阶段 6</p>
+<h1>最终验收报告</h1>
+<p>2026-12-25　·　Windows 本地受控环境　·　迁移前基准 <code>39e5023</code>　·　验收版本 <code>044ee80</code> 加阶段 6 工作区改动</p>
+</header>
+<nav role="tablist" aria-label="验收报告章节">
+<button id="t0" role="tab" aria-controls="summary" aria-selected="true">验收结论</button>
+<button id="t1" role="tab" aria-controls="matrix" aria-selected="false" tabindex="-1">12 项场景</button>
+<button id="t2" role="tab" aria-controls="quality" aria-selected="false" tabindex="-1">质量门禁</button>
+<button id="t3" role="tab" aria-controls="migration" aria-selected="false" tabindex="-1">隔离与升级</button>
+<button id="t4" role="tab" aria-controls="limits" aria-selected="false" tabindex="-1">未覆盖项</button>
+</nav>
+<section id="summary" role="tabpanel" aria-labelledby="t0" tabindex="0">
+<h2><span class="pass">通过</span>　7 节点主流程通过受控迁移验收</h2>
+<p>从导入 DOCX 到下载对照稿，12 项场景均有自动化证据。确认及导出会提示未决事项，用户可以继续，文末会列出条款位置及未决原因。</p>
+<div class="metrics">
+<div>业务场景<b>12 / 12</b></div><div>pytest 全量<b>459 / 459</b></div>
+<div>其中 Playwright<b>20 / 20</b></div><div>本轮修复<b>1 项</b></div>
+</div>
+<div class="callout"><strong>上线前仍需验证</strong>　建议先在预发布环境用备份恢复演练数据库升级，再通过真实域名验证登录续期、SSE 长连接和模型辅助审查。本次没有操作正式库或调用在线模型。</div>
+<h3>本轮发现与处理</h3>
+<p><strong>场景 06　审查失败后看不到原因。</strong> 测试分别注入扫描超时和核验异常。原页面只有“审查未完成”，详情也没有原因，两条回归测试均在修复前失败，修复后通过。</p>
+<p>工作流用既有 <code>tasks.step</code> 保存超时或中断阶段。任务详情只返回固定提示 <code>failure_reason</code>，对外 <code>step</code> 保持 <code>failed</code>。刷新后提示仍在，重试成功即清除。历史失败记录缺少原因时会如实提示，无法还原当时的具体异常。</p>
+<p class="muted">业务改动限于 <code>backend/lexguard/workflow.py</code>、<code>backend/lexguard/api.py</code> 和 <code>frontend/review.js</code>。未增加数据库表或列，SSE 字段清单保持不变。</p>
+</section>
+<section id="matrix" role="tabpanel" aria-labelledby="t1" tabindex="0" hidden>
+<h2>12 项场景可追溯表</h2>
+<p class="muted">按用户操作顺序列出关键断言。表内引用 32 个不同测试函数，关联多个场景的函数重复列出。每个路径均可作为 pytest 运行目标。</p>
+<table class="matrix">
+<thead><tr><th>编号与场景</th><th>测试文件与函数</th><th>实际验证</th><th>结果</th></tr></thead>
+<tbody>
+<tr><th scope="row"><span class="num">01</span>导入 DOCX 并确认身份</th><td><code class="ref">backend/tests/test_stage6_acceptance.py::test_web_detect_back_and_confirm_tenant_before_creation</code><code class="ref">backend/tests/test_contract_types.py::test_rental_gate_and_version_history</code><code class="ref">backend/tests/test_product_contract.py::test_product_stages_and_current_version_export</code></td><td>识别阶段不建任务。租赁合同未选身份时禁止提交，错误组合返回 422。选择承租人后收到 202，仅创建一条任务并进入 audit。</td><td><span class="pass">通过</span></td></tr>
+<tr><th scope="row"><span class="num">02</span>超过 20 MB</th><td><code class="ref">backend/tests/test_product_contract.py::test_request_file_and_expansion_limits_are_independent</code><code class="ref">backend/tests/test_product_contract.py::test_request_limit_checks_stream_even_when_length_is_understated</code><code class="ref">backend/tests/test_product_contract.py::test_compressed_package_and_text_limits</code></td><td>20 MiB 文件可提交，增加 1 字节返回 413 file_too_large。请求体超过 22 MiB 返回 request_too_large，伪造较小的 Content-Length 也无法绕过。</td><td><span class="pass">通过</span></td></tr>
+<tr><th scope="row"><span class="num">03</span>格式不符或解析失败</th><td><code class="ref">backend/tests/test_product_contract.py::test_upload_error_contract_and_no_phantom_tasks</code><code class="ref">backend/tests/test_web_flow.py::test_import_file_scope_and_unknown_submission_outcome</code></td><td>识别及建任务两个接口均验证。错误扩展名、伪装文件和空文件返回 422 invalid_format。正文 XML 损坏或空白返回 422 parse_failed，回到 import 且不创建任务。</td><td><span class="pass">通过</span></td></tr>
+<tr><th scope="row"><span class="num">04</span>识别不确定或不支持</th><td><code class="ref">backend/tests/test_stage6_acceptance.py::test_web_detect_back_and_confirm_tenant_before_creation</code><code class="ref">backend/tests/test_contract_types.py::test_detection_never_creates_task_or_contacts_model_in_rules_mode</code><code class="ref">backend/tests/test_contract_types.py::test_no_upload_on_unconfirmed_lease_or_unsupported_type</code></td><td>合作协议提示手选类型，劳动合同不显示创建按钮。两者均可返回选择文件，再导入住宅租赁合同。</td><td><span class="pass">通过</span></td></tr>
+<tr><th scope="row"><span class="num">05</span>审查完成与 SSE 一致性</th><td><code class="ref">backend/tests/test_sse_events.py::test_sse_terminal_matches_persisted_stage_and_checks_owner</code><code class="ref">backend/tests/test_sse_events.py::test_sse_uses_current_decisions_on_reconnect</code><code class="ref">backend/tests/test_web_flow.py::test_web_stream_reconnect_fallback_and_cleanup</code></td><td>收到 completed 后，任务 ID、状态、步骤、产品节点、恢复目标和三项版本字段与持久化详情逐一相等。详情包含条款和风险。断线可重连并回查快照。</td><td><span class="pass">通过</span></td></tr>
+<tr><th scope="row"><span class="num">06</span>审查失败与恢复</th><td><code class="ref">backend/tests/test_stage6_acceptance.py::test_web_audit_failure_reason_survives_refresh_and_retry</code><code class="ref">backend/tests/test_stage6_acceptance.py::test_verification_failure_reason_is_safe_and_snapshot_only</code><code class="ref">backend/tests/test_three_column_review.py::test_document_gaps_and_failure_return_to_import</code></td><td>注入扫描超时和核验异常，页面刷新后保留安全原因。重试成功回到原任务的 review 并清除失败提示。重新导入会清空旧任务。</td><td><span class="pass">通过</span></td></tr>
+<tr><th scope="row"><span class="num">07</span>四种决定与幂等性</th><td><code class="ref">backend/tests/test_stage6_acceptance.py::test_four_decisions_replay_and_concurrent_confirmation</code><code class="ref">backend/tests/test_workspace_writes.py::test_workspace_write_replay_conflict_and_scoping</code><code class="ref">backend/tests/test_three_column_review.py::test_manual_issue_is_persistent_and_excluded_from_revisions</code></td><td>采纳、编辑、跳过、标记问题依次提交并分别同键重放。决定版本由 0 递增至 4，仅有 4 条决定和 4 条保存审计，最终 2 条修订、2 条未决。</td><td><span class="pass">通过</span></td></tr>
+<tr><th scope="row"><span class="num">08</span>复核与未决双向定位</th><td><code class="ref">backend/tests/test_three_column_review.py::test_linked_selection_issue_filters_and_preview</code><code class="ref">backend/tests/test_three_column_review.py::test_related_source_and_missing_law</code></td><td>选中风险后切换 review 与 unresolved，保持同一任务和风险 ID。左栏关联条款和右栏预览可返回中栏，四个原因可筛选，未决计数随决定增减。</td><td><span class="pass">通过</span></td></tr>
+<tr><th scope="row"><span class="num">09</span>重复确认</th><td><code class="ref">backend/tests/test_stage6_acceptance.py::test_four_decisions_replay_and_concurrent_confirmation</code><code class="ref">backend/tests/test_workspace_writes.py::test_legacy_decision_and_confirmation_stay_compatible</code><code class="ref">backend/tests/test_review.py::test_confirm_export_idempotent_and_recovery</code></td><td>同一确认请求并发两次均返回 200，响应一致，决定集合和版本不变。只记录一次 review_confirmed，旧版请求也有回归覆盖。</td><td><span class="pass">通过</span></td></tr>
+<tr><th scope="row"><span class="num">10</span>F5 刷新继续复核</th><td><code class="ref">backend/tests/test_web_flow.py::test_web_refresh_two_tabs_and_logout</code><code class="ref">backend/tests/test_web_flow.py::test_web_routes_resume_and_reset_between_tasks</code><code class="ref">backend/tests/test_auth_refresh.py::test_web_session_rotates_and_logs_out_with_expired_access</code></td><td>浏览器重载触发 /auth/refresh 并收到 200。HttpOnly Cookie 发生轮换，按 resume_target 回到同一任务，三项版本、决定和 1 / 4 进度保持一致。</td><td><span class="pass">通过</span></td></tr>
+<tr><th scope="row"><span class="num">11</span>多标签页写冲突</th><td><code class="ref">backend/tests/test_web_flow.py::test_web_concurrent_tabs_recover_real_conflict</code><code class="ref">backend/tests/test_three_column_review.py::test_three_pane_conflict_refresh_and_edited_diff</code></td><td>第二个标签页用旧版本保存，实际返回 409。仅弹窗一次，清空旧草稿后重取任务与协作快照。左、中、右三栏同时展示最新问题项。</td><td><span class="pass">通过</span></td></tr>
+<tr><th scope="row"><span class="num">12</span>含未决事项导出</th><td><code class="ref">backend/tests/test_web_flow.py::test_web_personal_review_exports_idempotent_reports_with_pending_items</code><code class="ref">backend/tests/test_export_contract.py::test_confirmation_and_docx_distinguish_edited_skipped_and_revisions</code><code class="ref">backend/tests/test_export_contract.py::test_missing_attachments_and_law_allow_export_with_precise_summary</code><code class="ref">backend/tests/test_export_contract.py::test_mapping_and_report_fields_checked_before_first_export_and_replay</code></td><td>确认和下载前提示未决项，取消不发请求，继续可下载。重开 DOCX 核对原文、确认文本、法律及商业依据和末尾定位表。校验四类中文原因、跳过项排除及 XML 占位符清理。</td><td><span class="pass">通过</span></td></tr>
+</tbody></table>
+<p>场景 06 以修复后的全量回归为准。场景 12 同时验证脱敏映射缺失或损坏时返回 409，停止输出文件。</p>
+</section>
+<section id="quality" role="tabpanel" aria-labelledby="t2" tabindex="0" hidden>
+<h2>最终质量门禁</h2>
+<table class="quality"><thead><tr><th>检查</th><th>执行结果</th><th>状态</th></tr></thead><tbody>
+<tr><th scope="row">pytest 全量</th><td>48 个测试文件，459 项通过，0 失败、0 错误、0 跳过。改动前基线 454 项全部通过。新增 5 项，加强 2 项。</td><td><span class="pass">通过</span></td></tr>
+<tr><th scope="row">Playwright</th><td>20 项全部通过，计入 pytest 总数。<code>test_web_flow.py</code> 13 项，<code>test_three_column_review.py</code> 5 项，<code>test_stage6_acceptance.py</code> 2 项。</td><td><span class="pass">通过</span></td></tr>
+<tr><th scope="row">视口与滚动</th><td>1440×900、1280×720、1024×768、1023×780、768×780、390×780、320×780 均无横向溢出。两种主要桌面分辨率单独验证三栏滚动互不影响。</td><td><span class="pass">通过</span></td></tr>
+<tr><th scope="row">Ruff</th><td><code>ruff check --no-cache backend</code> 通过。</td><td><span class="pass">通过</span></td></tr>
+<tr><th scope="row">JavaScript</th><td>对 <code>frontend/</code> 下 account.js、app.js、collaboration.js、import.js、review.js、shared.js 逐个运行 <code>node --check</code>，6 / 6 通过。</td><td><span class="pass">通过</span></td></tr>
+<tr><th scope="row">Git 与新增文件</th><td><code>git diff --check</code> 和 <code>git diff --check 39e5023</code> 退出码均为 0。另查未跟踪新文件的行尾空白与末尾换行。Git 的 LF / CRLF 转换提示不影响结果。</td><td><span class="pass">通过</span></td></tr>
+</tbody></table>
+<h3>执行口径</h3>
+<p>Windows · Python 3.12.10 · pytest 9.2.0 · Playwright 1.62.0 · Microsoft Edge 159 · Node.js 24.18.0 · Ruff 0.17.8。浏览器由 Playwright 启动无头 Edge，连接本机 HTTPS 服务，使用本地开发证书并忽略证书告警。数据库用例按测试创建独立 PostgreSQL schema，结束时清理。</p>
+<p>全量按 9 组执行。收集清单逐个核对，组间无重复或遗漏。各组通过数为 62、115、87、90、74、6、7、6、12。定向回归的 9 项及修复前的失败复现均不另计入全量。</p>
+<h3>复跑方法</h3>
+<p>全量运行时将 <code>test_web_flow.py</code> 拆成 6 项和 7 项两组。两组各自的 deselected 数对应另一组已执行的用例。先准备项目虚拟环境、可用的本地测试数据库与加密配置、Edge 和 <code>.local</code> 开发证书。在仓库根目录使用 PowerShell 执行以下命令。浏览器依赖缺失会跳过部分测试，需核对跳过数。</p>
+<pre><code>.\.venv\Scripts\python.exe -m pytest backend/tests -q -p no:cacheprovider -rs
+.\.venv\Scripts\ruff.exe check --no-cache backend
+Get-ChildItem frontend -File -Filter *.js | ForEach-Object { node --check $_.FullName }
+git diff --check</code></pre>
+</section>
+<section id="migration" role="tabpanel" aria-labelledby="t3" tabindex="0" hidden>
+<h2>隔离范围与数据库升级</h2>
+<h3>受保护代码</h3>
+<p><span class="pass">无越界修改</span>　从 <code>39e5023</code> 起逐次检查 4 个提交并对照工作区。<code>mobile/</code>、<code>backend/lexguard/teams.py</code>、<code>frontend/collaboration.js</code> 与 <code>backend/lexguard/versions.py</code> 均未改动。</p>
+<p><code>backend/lexguard/export_reports.py</code> 在前序阶段有其他改动。用 Python AST 定位 <code>calendar_export</code>，逐次比对全部 7 行函数源码，内容一致。</p>
+<p>检查已跟踪文件和未忽略的新文件，未发现临时包、补丁残留、备份或调试日志。业务增量未发现断点或调试输出。三栏测试保留视口测量输出和按环境变量启用的截图功能。工作区未新增截图，未清理用户原有的忽略目录或本地配置。</p>
+<h3>新增迁移共 2 个，阶段 6 未新增 SQL</h3>
+<table class="quality"><thead><tr><th>迁移文件</th><th>变更与验证</th><th>结果</th></tr></thead><tbody>
+<tr><th scope="row"><code>backend/lexguard/migrations/015_comparison_exports.sql</code></th><td><code>comparison_exports</code> 存储导出键指纹、合同及决策版本、结果指纹与修订 ID。<code>reset_comparison_export</code> 触发器在合同版本或决策版本改变时清空旧导出缓存。</td><td><span class="pass">通过</span></td></tr>
+<tr><th scope="row"><code>backend/lexguard/migrations/016_workspace_writes.sql</code></th><td><code>workspace_writes</code> 保存任务 ID、幂等键哈希和请求哈希，不存明文决定。两张新表均以任务 ID 和键哈希为联合主键，随任务删除级联清理。</td><td><span class="pass">通过</span></td></tr>
+</tbody></table>
+<p><strong>升级演练</strong>　在隔离 schema 中运行至 014，写入一条带加密原件与旧导出缓存的合成任务，再连续执行两次新版 <code>Database.migrate()</code>。015、016 各登记一次，旧版本号与两份密文保持一致。分别更新决策版本和合同版本均清空缓存，删除任务后两表记录均清除。</p>
+<p><code>backend/tests/test_stage6_acceptance.py::test_upgrade_from_014_preserves_existing_task_and_resets_export</code></p>
+<h3>正式库启动与回退建议</h3>
+<ol>
+<li>升级前备份 PostgreSQL，单独安全保管原 <code>LEXGUARD_KEY</code>。先在隔离环境恢复并抽检旧合同及脱敏映射，确认可解密。</li>
+<li>安排维护窗口，排空旧服务的写入和后台审查任务。核对目标数据库、schema 和建表、建函数、建触发器权限。确认生产环境和 HTTPS 同源配置。</li>
+<li>先启动一个新版实例。FastAPI 在启动期间调用 <code>Database.migrate()</code>，持有 PostgreSQL 咨询锁，按文件名顺序逐个事务执行未登记脚本，随后初始化 LangGraph 检查点。无需手工重复执行 SQL。</li>
+<li>检查 <code>migrations</code> 中 015、016 的记录、新表和触发器，验证 <code>/health</code>、登录续期、SSE 与一份含未决项的 DOCX 下载。旧稿没有导出校验记录时，首次下载会从确认稿重新生成。</li>
+<li>迁移或抽检异常时暂停写入，先查已提交的脚本和日志。必要时恢复匹配的应用版本、数据库备份与原密钥。单独删除迁移登记不能撤销 DDL。</li>
+</ol>
+</section>
+<section id="limits" role="tabpanel" aria-labelledby="t4" tabindex="0" hidden>
+<h2>已知未覆盖项</h2>
+<p>以下项目不计入本地受控验收通过数。</p>
+<table class="quality"><thead><tr><th>范围</th><th>建议核验内容</th><th>状态</th></tr></thead><tbody>
+<tr><th scope="row">DeepSeek 在线审查</th><td>本次使用本地规则和模拟模型响应。上线前用经授权的脱敏样本验证供应商连通性、延迟、费用、超时降级和结果质量。当前结果不能证明模型查准率或召回率。</td><td><span class="attention">未执行</span></td></tr>
+<tr><th scope="row">生产反向代理与 TLS</th><td>通过正式域名和实际代理检查 HTTPS 转发、Secure Cookie、Origin、SSE 分段到达、压缩缓冲、空闲超时及断线重连。开发证书测试不能验证公网信任链。</td><td><span class="attention">未执行</span></td></tr>
+<tr><th scope="row">真实数据升级与恢复</th><td>本次验证的是合成任务和迁移脚本。尚未用正式库备份验证历史数据分布、旧稿实际重生成、锁等待时长、回退耗时及可接受的数据恢复点。</td><td><span class="attention">未执行</span></td></tr>
+<tr><th scope="row">其他浏览器</th><td>浏览器自动化覆盖 Edge 的 Chromium 内核。Firefox、Safari 及真实移动设备上的会话保持、文件下载、标签页协作和排版仍待验证。</td><td><span class="attention">未执行</span></td></tr>
+<tr><th scope="row">容量与外部服务</th><td>覆盖双标签冲突、并发确认和断网恢复，未做生产规模并发压测、长时间稳定性测试或真实 SMTP 验证码投递。</td><td><span class="attention">未执行</span></td></tr>
+</tbody></table>
+</section>
+<footer>契盾 LexGuard　·　单文件离线报告　·　可用左右方向键切换标签，打印时自动展开所有章节。</footer>
+</main>
+<script>
+const tabs = Array.from(document.querySelectorAll('[role=tab]'));
+function selectTab(item) {
+  for (const tab of tabs) {
+    const selected = tab === item;
+    tab.setAttribute('aria-selected', String(selected));
+    tab.tabIndex = selected ? 0 : -1;
+    document.getElementById(tab.getAttribute('aria-controls')).hidden = !selected;
+  }
+  item.focus();
+}
+tabs.forEach((item, index) => {
+  item.addEventListener('click', () => selectTab(item));
+  item.addEventListener('keydown', event => {
+    const keys = {ArrowLeft:(index + tabs.length - 1) % tabs.length,
+                  ArrowRight:(index + 1) % tabs.length, Home:0, End:tabs.length - 1};
+    if (!Object.hasOwn(keys, event.key)) return;
+    event.preventDefault();
+    selectTab(tabs[keys[event.key]]);
+  });
+});
+</script>
+</body>
+</html>
