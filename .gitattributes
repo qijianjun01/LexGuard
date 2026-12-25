@@ -3,3 +3,8 @@ backend/eval/lease_holdout.json text eol=lf
 backend/eval/lease_validation.json text eol=lf
 backend/eval/lease_acceptance.json text eol=lf
 backend/eval/lease_unseen.json text eol=lf
+
+# Keep GitHub language statistics focused on the active application.
+design/** linguist-documentation=true
+docs/** linguist-documentation=true
+mobile/** linguist-detectable=false
