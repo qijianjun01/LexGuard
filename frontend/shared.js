@@ -2,6 +2,14 @@ export const esc = v => String(v ?? '').replace(/[&<>"']/g, c =>
   ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]));
 
 const symbols = {
+  spark: 'M10 3c1.2 6.5 2.5 8 8 9-5.5 1-6.8 2.5-8 9-1.2-6.5-2.5-8-8-9 5.5-1 6.8-2.5 8-9ZM19 2v6m-3-3h6m-2 11v4m-2-2h4',
+  scale: 'M12 3v17M6 21h12M3 7l9-2 9 2M5 7l-4 8a5 5 0 0 0 8 0L5 7m14 0-4 8a5 5 0 0 0 8 0L19 7M1 15h8m6 0h8',
+  flag: 'M5 21V4c5-4 9 4 15 0v10c-6 4-10-4-15 0',
+  filter: 'M3 6h4m4 0h10M3 18h10m4 0h4M9 4a2 2 0 1 0 0 4 2 2 0 1 0 0-4M15 16a2 2 0 1 0 0 4 2 2 0 1 0 0-4',
+  skip: 'M5 5l10 7-10 7zM19 5v14',
+  pin: 'M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0ZM15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+  checkDoc: 'M5 2h9l5 5v15H5ZM14 2v6h5M8 14l3 3 5-6',
+  info: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 11v5m0-9v.6',
   plus: 'M5 12h14M12 5v14', x: 'M6 6l12 12M6 18 18 6',
   arrow: 'M4 12h16m-7-7 7 7-7 7', back: 'M20 12H4m7-7-7 7 7 7',
   check: 'M4 12l5 5L20 6', chevron: 'M6 9l6 6 6-6',
@@ -66,7 +74,7 @@ const empty = {
   task_id:null, contract_version:null, version:null, decision_version:null,
   product_stage:'home', resume_target:'home', exported:false, is_unresolved:false,
   unresolved_reason:null, unresolved_label:null, unresolved_items:Object.freeze([]),
-  unresolved_count:0, collaboration:null, route:'home'
+  unresolved_count:0, collaboration:null, route:'home', selected_finding_id:null, selected_clause_id:null
 };
 export let State = Object.freeze(empty);
 let lifetime = new AbortController();

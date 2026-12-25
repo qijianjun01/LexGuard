@@ -79,6 +79,8 @@ def annotate_unresolved(document, report, draft):
         # One primary reason per finding. Preserve all underlying issues and document gaps.
         if decision.get("action") == "skip":
             reason = "user_skipped"
+        elif decision.get("action") == "issue":
+            reason = "issue"
         elif decision.get("action") == "edit" and (decision.get("issue") or not finding["citation"]):
             reason = "issue"
         elif not finding["citation"]:
@@ -383,6 +385,8 @@ def grounded(item, clause, mapping):
 def check_decision(item, decision, clause, mapping):
     if decision["action"] == "skip":
         return "已跳过"
+    if decision["action"] == "issue":
+        return "人工标记为问题项，需进一步核实"
     if not grounded(item, clause, mapping):
         return "原文或依据待核实"
     if not decision["applicability_confirmed"]:

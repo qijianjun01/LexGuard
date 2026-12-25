@@ -88,6 +88,7 @@ function start(session, restored = false) {
   let signingOut = false;
   app.innerHTML = `<header class="topbar"><div class="top-inner">
     <button class="home-logo" aria-label="返回合同首页">${brand()}</button>
+    <nav class="stage-trail" aria-label="审查流程"></nav>
     <div class="top-tools">
       ${legacy ? '' : `<button class="btn ghost" data-team>${icon('users')}团队与邀请<span id="invites" hidden></span></button>`}
       <div class="who"><b>${esc(user.nickname.slice(0,1))}</b><span>${esc(user.nickname)}</span></div>

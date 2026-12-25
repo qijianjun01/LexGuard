@@ -33,7 +33,7 @@ _STATUS = {
     "dismissed": "已忽略",
     "overdue": "已逾期",
 }
-_ACTION = {"accept": "已采纳", "edit": "已编辑", "skip": "已跳过"}
+_ACTION = {"accept": "已采纳", "edit": "已编辑", "skip": "已跳过", "issue": "问题项"}
 MAX_CALENDAR_ROWS = 100000
 
 

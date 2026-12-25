@@ -103,7 +103,7 @@ class WorkspaceWrite(Version):
 
 
 class Decision(WorkspaceWrite):
-    action: Literal["accept", "edit", "skip"]
+    action: Literal["accept", "edit", "skip", "issue"]
     text: str = Field(default="", max_length=4000)
     applicability_confirmed: StrictBool = False
 
