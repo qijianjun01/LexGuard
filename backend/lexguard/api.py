@@ -7,6 +7,7 @@ import re
 import threading
 from contextlib import asynccontextmanager, contextmanager
 from datetime import date
+from hashlib import sha256
 from pathlib import Path
 from typing import Literal
 from uuid import UUID, uuid4
@@ -78,6 +79,12 @@ class Version(BaseModel):
     model_config = ConfigDict(extra="forbid")
     version: UUID
     decision_version: int = Field(strict=True, ge=0)
+
+
+class ComparisonExport(Version):
+    task_id: UUID
+    contract_version: int = Field(strict=True, ge=1)
+    idempotency_key: str = Field(min_length=1, max_length=128, pattern=r"^[A-Za-z0-9._:-]+$")
 
 
 class Decision(Version):
@@ -243,16 +250,21 @@ def mapping_for(db, row, document):
     try:
         if row["mapping"] is not None:
             mapping = db.unpack(row, "mapping")
-            if all(documents.restore(c["masked"], mapping) == c["text"] for c in document["clauses"]):
+            clauses = document["clauses"]
+            tokens = {token for c in clauses for token in documents.TOKEN_RE.findall(c["masked"])}
+            if (
+                isinstance(mapping, dict)
+                and mapping.keys() == tokens
+                and all(isinstance(v, str) and v for v in mapping.values())
+                and all(documents.restore(c["masked"], mapping) == c["text"] for c in clauses)
+            ):
                 return mapping
-    except InvalidToken:
+    except (InvalidToken, ValueError):
         pass
     raise HTTPException(409, "脱敏映射缺失或损坏，请先恢复")
 
 
-def task_snapshot(db, conn, row, *, full=False):
-    """Project one saved task revision for reads, writes and homepage rows."""
-    value = {key: row[key] for key in PUBLIC}
+def contract_number(conn, row):
     number = row.get("contract_version")
     if number is None:
         versions = conn.execute(
@@ -260,10 +272,16 @@ def task_snapshot(db, conn, row, *, full=False):
             (row["id"],),
         ).fetchall()
         number = version_numbers(versions).get(row["version"], 1)
+    return number
+
+
+def task_snapshot(db, conn, row, *, full=False, confirmation=False):
+    """Project one saved task revision for reads, writes and homepage rows."""
+    value = {key: row[key] for key in PUBLIC}
     status = row["status"]
     value.update(
         task_id=row["id"],
-        contract_version=number,
+        contract_version=contract_number(conn, row),
         exported=status == "confirmed" and bool(row["exported"]),
     )
     # Retries may retain an older report until the worker replaces it.
@@ -286,6 +304,26 @@ def task_snapshot(db, conn, row, *, full=False):
         # A reminder, never a gate on the existing confirm/export operations.
         target = navigation("unresolved" if unresolved else "confirm")
     value.update(target)
+    if full or confirmation:
+        value["unresolved_items"] = unresolved
+        value["mapping_available"] = row["mapping"] is not None
+    if ready and (full or confirmation):
+        try:
+            mapping = mapping_for(db, row, document)
+        except HTTPException:
+            if confirmation:
+                raise
+            mapping = {}
+            value["mapping_available"] = False
+        for item in unresolved:
+            for field in ("title", "message"):
+                item[field] = documents.restore(item[field], mapping)
+        if confirmation:
+            value["revision_count"] = sum(not f["is_unresolved"] for f in report["findings"])
+            value["export_notice"] = (
+                f"含 {len(unresolved)} 项未决事项，将保留原文并列入对照稿汇总表。"
+                if unresolved else "没有未决事项。"
+            )
     if not full:
         return value
 
@@ -294,15 +332,8 @@ def task_snapshot(db, conn, row, *, full=False):
         missing_attachments=document["missing_attachments"],
         clauses=[{k: c[k] for k in ("id", "anchor", "text")} for c in document["clauses"]],
         decisions=decisions,
-        unresolved_items=unresolved,
-        mapping_available=row["mapping"] is not None,
     )
     if ready:
-        try:
-            mapping = mapping_for(db, row, document)
-        except HTTPException:
-            mapping = {}
-            value["mapping_available"] = False
         for item in report["findings"]:
             for field in ("evidence", "title", "message", "suggestion", "reason"):
                 item[field] = documents.restore(item[field], mapping)
@@ -1315,7 +1346,7 @@ def create_app(database=None, *, worker=True):
         db = request.app.state.db
         with write(db, tid, user, body) as (conn, row):
             if row["status"] == "confirmed":
-                return task_snapshot(db, conn, row)
+                return task_snapshot(db, conn, row, confirmation=True)
             if row["status"] != "review":
                 raise HTTPException(409, "当前不能确认")
             report = db.unpack(row, "report")
@@ -1347,31 +1378,69 @@ def create_app(database=None, *, worker=True):
                 (db.seal(tid, "draft", draft), tid),
             ).fetchone()
             record_event(db, conn, confirmed, user, "review_confirmed")
-            return task_snapshot(db, conn, confirmed)
+            return task_snapshot(db, conn, confirmed, confirmation=True)
 
     @app.post("/tasks/{tid}/export")
-    def export(request: Request, tid: UUID, body: Version, user=Depends(auth)):
+    def export(request: Request, tid: UUID, body: ComparisonExport, user=Depends(auth)):
         db = request.app.state.db
         with write(db, tid, user, body) as (conn, row):
-            if row["status"] != "confirmed":
+            if body.task_id != tid or body.contract_version != contract_number(conn, row):
+                raise HTTPException(409, "任务或合同版次已变更，请重新查询")
+            if row["status"] != "confirmed" or not row["report"] or not row["draft"]:
                 raise HTTPException(409, "请先确认复核结果")
+            key = sha256(body.idempotency_key.encode()).digest()
+            # The task row lock serializes the lookup, generation and audit event.
+            # An existing key takes precedence over a cache for another request.
+            cached = conn.execute(
+                """SELECT * FROM comparison_exports WHERE task_id=%s AND (
+                    key_hash=%s OR (contract_version=%s AND version=%s AND decision_version=%s)
+                ) ORDER BY (key_hash=%s) DESC LIMIT 1""",
+                (tid, key, body.contract_version, body.version, body.decision_version, key),
+            ).fetchone()
+            if cached and (
+                cached["contract_version"] != body.contract_version
+                or cached["version"] != body.version
+                or cached["decision_version"] != body.decision_version
+            ):
+                raise HTTPException(409, "导出幂等键已用于其他版本，请重新查询")
             document = db.unpack(row, "document")
             mapping = mapping_for(db, row, document)
+            if any("⟦LG" in c["text"] for c in document["clauses"]):
+                raise HTTPException(409, "原文含脱敏占位符，请核对原始合同")
             report = db.unpack(row, "report")
             draft = db.unpack(row, "draft")
-            if row["exported"]:
+            if set(draft) != {f["id"] for f in report["findings"]}:
+                raise HTTPException(409, "复核记录不完整，请重新核对")
+            if cached:
+                if not row["exported"]:
+                    raise HTTPException(409, "对照稿缓存缺失，请恢复备份")
+                data = db.unpack(row, "exported")
+                if sha256(data).digest() != cached["result_hash"]:
+                    raise HTTPException(409, "对照稿缓存校验失败，请恢复备份")
+                revisions = cached["revision_ids"]
+                included = set(revisions)
                 if any(
-                    not draft[f["id"]]["issue"] and not quality.laws.verify(f["domain"], f["citation"])
+                    f["id"] in included and not laws.verify(f["domain"], f["citation"])
                     for f in report["findings"]
                 ):
                     raise HTTPException(409, "法源发生变化，暂停提供旧稿，请重新审查")
-                data = db.unpack(row, "exported")
             else:
-                data = quality.export_report(document, report, draft, mapping)
+                # Pre-migration copies have no verified receipt. Regenerate from the confirmed draft.
+                data, revisions = quality.export_report(document, report, draft, mapping)
+                if documents.contains_placeholder(data):
+                    raise HTTPException(409, "对照稿含未还原的脱敏占位符，已停止导出")
                 conn.execute(
                     "UPDATE tasks SET exported=%s WHERE id=%s", (db.seal(tid, "exported", data), tid)
                 )
-            record_event(db, conn, row, user, "docx_exported")
+                record_event(db, conn, row, user, "docx_exported")
+            if not cached or cached["key_hash"] != key:
+                conn.execute(
+                    """INSERT INTO comparison_exports
+                    (task_id,key_hash,contract_version,version,decision_version,result_hash,revision_ids)
+                    VALUES (%s,%s,%s,%s,%s,%s,%s)""",
+                    (tid, key, body.contract_version, body.version, body.decision_version,
+                     sha256(data).digest(), revisions),
+                )
             return Response(
                 data,
                 media_type=DOCX,

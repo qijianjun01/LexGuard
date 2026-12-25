@@ -5,7 +5,7 @@ from uuid import uuid4
 from zipfile import ZipFile
 
 from lxml import etree
-from test_review import save_all, version
+from test_review import export_body, save_all, version
 
 from lexguard import laws
 from lexguard.documents import W
@@ -82,7 +82,8 @@ def test_tracked_export_requires_confirmed_owner_and_intact_preview(api, db, upl
     assert all(change["text"] in accepted for change in summary["applied"])
     assert "七个工作日" in "".join(tree.itertext())
     assert "tracked_docx_exported" in {e["action"] for e in api.get(path + "/audit").json()}
-    assert api.post(path + "/export", json=data).content != first.content
+    comparison = api.post(path + "/export", json=export_body(task))
+    assert comparison.is_success and comparison.content != first.content
     with db.connect() as c:
         row = c.execute("SELECT id,source FROM tasks WHERE id=%s", (task["id"],)).fetchone()
         assert not payload(db.unpack(row, "source")).findall(".//" + W + "ins")

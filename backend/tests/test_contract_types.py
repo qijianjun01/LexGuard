@@ -7,6 +7,7 @@ from pathlib import Path
 import httpx
 import pytest
 from docx import Document
+from test_review import export_body
 
 from lexguard import documents, model, workflow
 from lexguard.contracts import detect
@@ -278,12 +279,13 @@ def test_rental_rule_review_calendar_and_docx(api, db):
         assert saved.status_code == 200 and not saved.json()["decision"]["issue"]
         version["decision_version"] = saved.json()["decision_version"]
     assert api.post(path + "/confirm", json=version).status_code == 200
-    exported = api.post(path + "/export", json=version)
+    body = export_body(task | version)
+    exported = api.post(path + "/export", json=body)
     assert exported.status_code == 200
     tables = Document(BytesIO(exported.content)).tables
     assert len(tables) == 2 and all(t.cell(2, 1).text for t in tables)
     assert any("6,400" in t.cell(3, 1).text for t in tables)
-    assert api.post(path + "/export", json=version).content == exported.content
+    assert api.post(path + "/export", json=body).content == exported.content
     with db.connect() as conn:
         conn.execute("UPDATE tasks SET mapping=NULL WHERE id=%s", (task["id"],))
     assert api.post(path + "/restore", json=version).status_code == 200

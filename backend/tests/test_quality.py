@@ -1,7 +1,7 @@
 from io import BytesIO
 
 from docx import Document
-from test_review import save_all, version
+from test_review import export_body, save_all, version
 
 from lexguard import laws
 
@@ -39,11 +39,11 @@ def test_cached_copy_cannot_survive_withdrawal(api, upload, monkeypatch):
     task = upload()
     path = save_all(api, task)
     assert api.post(path + "/confirm", json=version(task)).status_code == 200
-    first = api.post(path + "/export", json=version(task))
+    first = api.post(path + "/export", json=export_body(task))
     assert first.status_code == 200
     assert Document(BytesIO(first.content)).tables[0].cell(2, 1).text
     monkeypatch.setattr(laws, "verify", lambda *args: False)
-    assert api.post(path + "/export", json=version(task)).status_code == 409
+    assert api.post(path + "/export", json=export_body(task)).status_code == 409
 
 
 def test_pending_at_confirmation_cannot_silently_upgrade(api, upload, monkeypatch):
@@ -52,6 +52,7 @@ def test_pending_at_confirmation_cannot_silently_upgrade(api, upload, monkeypatc
     with monkeypatch.context() as m:
         m.setattr(laws, "search", lambda domain: [])
         assert api.post(path + "/confirm", json=version(task)).status_code == 200
-    result = api.post(path + "/export", json=version(task))
+    result = api.post(path + "/export", json=export_body(task))
     doc = Document(BytesIO(result.content))
-    assert all("七个工作日内支付尾款" not in t.cell(2, 1).text for t in doc.tables)
+    assert all("七个工作日内支付尾款" not in cell.text for t in doc.tables for row in t.rows for cell in row.cells)
+    assert doc.tables[-1].cell(1, 2).text == "问题项"

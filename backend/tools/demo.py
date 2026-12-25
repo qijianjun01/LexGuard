@@ -63,14 +63,21 @@ def run(client, directory, missing):
             res = client.put(path + "/decisions/" + f["id"], json=body | decision).raise_for_status()
             body["decision_version"] = res.json()["decision_version"]
         for _ in range(2):
-            client.post(path + "/confirm", json=body).raise_for_status()
+            confirmation = client.post(path + "/confirm", json=body).raise_for_status().json()
+        body.update(
+            task_id=confirmation["task_id"],
+            contract_version=confirmation["contract_version"],
+            idempotency_key=f"demo-{body['version']}-{body['decision_version']}",
+        )
         data = client.post(path + "/export", json=body).raise_for_status().content
         assert data == client.post(path + "/export", json=body).raise_for_status().content
         report = Document(BytesIO(data))
-        count = sum(bool(t.cell(2, 1).text) for t in report.tables)
-        assert count == (0 if missing else 4)
+        count = sum(t.cell(0, 0).text == "原文位置" and len(t.columns) == 2 for t in report.tables)
+        pending = len(report.tables[-1].rows) - 1 if missing else 0
+        assert count == confirmation["revision_count"] == (0 if missing else 4)
+        assert pending == confirmation["unresolved_count"]
         (directory / (name + "-review.docx")).write_bytes(data)
-        print(f"{name} OK, revisions={count}, unresolved={len(report.tables) - count}")
+        print(f"{name} OK, revisions={count}, unresolved={pending}")
     finally:
         client.delete(path).raise_for_status()
 

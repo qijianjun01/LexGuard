@@ -143,7 +143,8 @@ docker compose ps
 2. 等待 review，检查 warnings、missing_attachments、metrics.errors 以及每项的 verified 和 issues。verified 表示程序核对通过，法律适用性单独确认。模型或法源出错时，在首次人工决策前可向 /retry 提交 version 和 decision_version。失败分支重跑，成功结果保留。
 3. 向 `PUT /tasks/{id}/decisions/{finding_id}` 提交 version、最新 decision_version、action 和 applicability_confirmed。action 取 accept、edit 或 skip，edit 另传 text。使用返回的 decision_version 处理下一项。出现 409 时重新查询，避免覆盖其他人的决策。
 4. 用 `GET /tasks/todos?offset=0` 获取个人待办，每次最多 40 条。用 `GET /tasks/{id}/collaboration` 查看本人角色、指派和能否确认。指派或重办后读取返回的最新 decision_version。
-5. 全部决定和指派完成后向任务子路由 `/confirm`、`/export` 依次 POST 这两个版本字段。状态 confirmed 后冻结决策。未能核对的内容只进入未决事项。映射丢失时通过 `/restore` 从受控原件重建。用 `DELETE /tasks/{id}` 清理合同、决策、派生文件和检查点。运行中的任务若正持锁，会返回 409。
+5. 全部决定和指派完成后向任务子路由 `/confirm` POST `version` 和 `decision_version`。状态 confirmed 后冻结决策。核对返回的 `revision_count`、`unresolved_count`、`unresolved_items` 和 `export_notice`。未决事项保留原文并列入汇总表，用户仍可确认导出。
+6. 向 `POST /tasks/{id}/export` 提交确认响应中的 `task_id`、`contract_version`、`version`、`decision_version` 以及客户端生成的 `idempotency_key`（建议 UUID）。重试请沿用原键，合同或决策版本变化后换新键。缺字段返回 422，版本冲突返回 409，须重新读取合同。映射丢失时通过 `/restore` 从受控原件重建。用 `DELETE /tasks/{id}` 清理合同、决策、派生文件和检查点。
 
 ## 测试与数据边界
 

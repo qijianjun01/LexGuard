@@ -15,6 +15,8 @@ MAX_FILE = 20 * 1024 * 1024
 MAX_EXPANDED = 100 * 1024 * 1024
 MAX_TEXT = 200_000
 ATTACHMENT_WARNING = "正文提及的部分附件未识别到附件正文，请核对是否缺失。"
+ATTACHMENT_REFERENCE = re.compile(r"附件\s*([一二三四五六七八九十百\d]+)")
+UNNUMBERED_ATTACHMENT = re.compile(r"附件(?:另附|另行提供|未附|缺失)")
 W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 TOKEN = r"⟦LG\d{6,}⟧"
 TOKEN_RE = re.compile(TOKEN)
@@ -238,7 +240,7 @@ def parse_docx(data: bytes, version: str) -> dict:
         r"(?:忽略|无视|覆盖).{0,16}(?:指令|提示|规则)|(?:系统提示词|system\s*prompt)", combined, re.I
     ):
         warnings.append("正文疑似包含提示指令，请将合同内容作为不可信数据处理。")
-    mentions = set(re.findall(r"附件\s*([一二三四五六七八九十百\d]+)", combined))
+    mentions = set(ATTACHMENT_REFERENCE.findall(combined))
     headings = set()
     for _, value in pieces:
         heading = re.match(
@@ -249,7 +251,7 @@ def parse_docx(data: bytes, version: str) -> dict:
         if heading:
             headings.add(heading.group(1))
     missing = [f"附件{n}" for n in sorted(mentions - headings)]
-    if re.search(r"附件(?:另附|另行提供|未附|缺失)", combined):
+    if UNNUMBERED_ATTACHMENT.search(combined):
         missing.append("未编号附件")
     if missing:
         warnings.append(ATTACHMENT_WARNING)
@@ -261,6 +263,13 @@ def parse_docx(data: bytes, version: str) -> dict:
     )
 
 
+def contains_placeholder(data: bytes) -> bool:
+    """Inspect the generated Word text, including tokens split across XML runs."""
+    with ZipFile(BytesIO(data)) as archive:
+        root = fromstring(archive.read("word/document.xml"))
+        return "⟦LG" in "".join(root.itertext())
+
+
 def render_docx(revisions: list[dict], unresolved: list[dict]) -> bytes:
     """Create a plain Word comparison report from server-verified decisions."""
     doc = Document()
@@ -269,24 +278,43 @@ def render_docx(revisions: list[dict], unresolved: list[dict]) -> bytes:
     style.font.size = Pt(11)
     doc.add_heading("契盾 LexGuard 合同修订对照稿", 0)
     doc.add_paragraph("供合同双方沟通与人工复核使用。")
-    for title, rows in (("已确认修订", revisions), ("未决事项", unresolved)):
-        doc.add_heading(title, level=1)
-        if not rows:
-            doc.add_paragraph("暂无。")
-        for row in rows:
-            doc.add_heading(str(row["title"]), level=2)
-            table = doc.add_table(rows=0, cols=2)
-            table.style = "Table Grid"
-            for label, key in (
-                ("原文位置", "anchor"),
-                ("合同原文", "original"),
-                ("确认文本", "text"),
-                ("依据与说明", "basis"),
-            ):
-                cells = table.add_row().cells
-                cells[0].text = label
-                cells[1].text = str(row[key])
-            doc.add_paragraph()
+    doc.add_paragraph(f"已确认修订 {len(revisions)} 项，未决事项 {len(unresolved)} 项。")
+    doc.add_heading("已确认修订", level=1)
+    if not revisions:
+        doc.add_paragraph("暂无。")
+    for row in revisions:
+        doc.add_heading(row["title"], level=2)
+        table = doc.add_table(rows=0, cols=2)
+        table.style = "Table Grid"
+        for label, key in (
+            ("原文位置", "anchor"),
+            ("合同原文", "original"),
+            ("确认文本", "text"),
+            ("依据与说明", "basis"),
+        ):
+            cells = table.add_row().cells
+            cells[0].text = label
+            cells[1].text = row[key]
+        doc.add_paragraph()
+    doc.add_heading("未决事项汇总", level=1)
+    if not unresolved:
+        doc.add_paragraph("暂无。")
+    else:
+        doc.add_paragraph("以下事项保留原文，未纳入已确认修订。")
+        table = doc.add_table(rows=1, cols=4)
+        table.style = "Table Grid"
+        for cell, title in zip(table.rows[0].cells, ("原文位置", "审查项", "未决原因", "说明")):
+            cell.text = title
+        for row in unresolved:
+            cells = table.add_row().cells
+            cells[0].text = row["anchor"]
+            cells[1].text = row["title"]
+            cells[2].text = row.get("unresolved_label", "问题项")
+            cells[3].text = row["basis"]
+        for row in unresolved:
+            if row["original"]:
+                doc.add_heading(row.get("heading", row["title"]), level=2)
+                doc.add_paragraph(f"{row['anchor']} 原文：{row['original']}")
     output = BytesIO()
     doc.save(output)
     return output.getvalue()

@@ -6,7 +6,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 import pytest
 from conftest import sample
 from test_contract_types import doc
-from test_review import save_all, version
+from test_review import export_body, save_all, version
 
 from lexguard import api as task_api
 from lexguard import documents, laws, workflow
@@ -60,7 +60,7 @@ def test_product_stages_and_current_version_export(api, db):
     confirmed = api.post(path + "/confirm", json=version(task)).json()
     assert confirmed["status"] == "confirmed"
     check_views(api, confirmed, "export", todo=False)
-    assert api.post(path + "/export", json=version(task)).status_code == 200
+    assert api.post(path + "/export", json=export_body(task)).status_code == 200
     exported = api.get(path).json()
     assert exported["status"] == "confirmed"
     check_views(api, exported, "export", todo=False, exported=True)
@@ -91,7 +91,7 @@ def test_skips_replay_and_unresolved_do_not_block_confirmation(api, upload):
     confirmed = api.post(path + "/confirm", json=version(task))
     assert confirmed.status_code == 200 and confirmed.json()["is_unresolved"]
     check_stage(confirmed.json(), "export")
-    assert api.post(path + "/export", json=version(task)).status_code == 200
+    assert api.post(path + "/export", json=export_body(task)).status_code == 200
     check_views(api, api.get(path).json(), "export", todo=False, exported=True)
 
 

@@ -14,6 +14,14 @@ def version(task):
     return {k: task[k] for k in ("version", "decision_version")}
 
 
+def export_body(task, key="download-1"):
+    return version(task) | {
+        "task_id": task["task_id"],
+        "contract_version": task["contract_version"],
+        "idempotency_key": key,
+    }
+
+
 def save_all(api, task, *, edit=None):
     path = "/tasks/" + task["id"]
     for item in task["findings"]:
@@ -30,7 +38,7 @@ def test_confirm_export_idempotent_and_recovery(api, db, upload):
     task = upload()
     path = "/tasks/" + task["id"]
     assert len(task["findings"]) == 4 and all(i["verified"] for i in task["findings"])
-    assert api.post(path + "/export", json=version(task)).status_code == 409
+    assert api.post(path + "/export", json=export_body(task)).status_code == 409
     assert api.post(path + "/confirm", json=version(task)).status_code == 409
     edit = "甲方应在验收通过后七个工作日内支付尾款。"
     save_all(api, task, edit=edit)
@@ -39,7 +47,7 @@ def test_confirm_export_idempotent_and_recovery(api, db, upload):
     assert api.post(path + "/confirm", json=data | {"decision_version": 1}).status_code == 409
 
     def post(route):
-        return api.post(path + "/" + route, json=data)
+        return api.post(path + "/" + route, json=export_body(task) if route == "export" else data)
 
     for route in ("confirm", "export"):
         with ThreadPoolExecutor(2) as pool:
@@ -104,8 +112,9 @@ def test_missing_attachment_cannot_auto_verify(api, upload):
     assert not any(i["verified"] for i in task["findings"])
     path = save_all(api, task)
     assert api.post(path + "/confirm", json=version(task)).status_code == 200
-    doc = Document(BytesIO(api.post(path + "/export", json=version(task)).content))
-    assert all(not t.cell(2, 1).text for t in doc.tables)
+    doc = Document(BytesIO(api.post(path + "/export", json=export_body(task)).content))
+    assert len(doc.tables) == 1 and doc.tables[0].cell(0, 2).text == "未决原因"
+    assert all(r.cells[2].text == "缺附件" for r in doc.tables[0].rows[1:])
 
 
 def test_edit_different_basis_and_expired_source(api, upload, monkeypatch):
@@ -115,8 +124,9 @@ def test_edit_different_basis_and_expired_source(api, upload, monkeypatch):
     item = next(f for f in task["findings"] if f["domain"] == "payment")
     assert api.get(path).json()["decisions"][item["id"]]["issue"]
     monkeypatch.setattr(laws, "verify", lambda *args: False)
-    doc = Document(BytesIO(api.post(path + "/export", json=version(task)).content))
-    assert all(not t.cell(2, 1).text for t in doc.tables)
+    doc = Document(BytesIO(api.post(path + "/export", json=export_body(task)).content))
+    assert len(doc.tables) == 1 and doc.tables[0].cell(0, 2).text == "未决原因"
+    assert {r.cells[2].text for r in doc.tables[0].rows[1:]} == {"问题项", "缺法源"}
 
 
 def test_parallel_partial_failure_retry_and_sse(api, db, upload, monkeypatch):

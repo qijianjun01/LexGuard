@@ -5,6 +5,7 @@ from threading import Barrier
 
 import pytest
 from cryptography.fernet import InvalidToken
+from test_review import export_body
 
 from lexguard.db import purge_expired
 from lexguard.workflow import process_one
@@ -134,7 +135,7 @@ def test_other_owner_cannot_read_modify_or_delete(api, upload):
         == 404
     )
     assert api.post(f"{path}/confirm", headers=headers, json=version_body(task)).status_code == 404
-    assert api.post(f"{path}/export", headers=headers, json=version_body(task)).status_code == 404
+    assert api.post(f"{path}/export", headers=headers, json=export_body(task)).status_code == 404
     assert api.delete(path, headers=headers).status_code == 404
     assert api.get(path).status_code == 200
 

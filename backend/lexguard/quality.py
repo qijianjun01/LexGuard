@@ -57,12 +57,14 @@ def annotate_unresolved(document, report, draft):
     """Annotate a freshly decoded report only. Keep the saved review and decisions intact."""
     items = []
 
-    def add(reason, message, finding=None):
+    def add(reason, message, finding=None, *, title="审查提示", clause=None):
         items.append(
             unresolved_fields(reason)
             | {
                 "finding_id": finding["id"] if finding else None,
-                "clause_id": finding["clause_id"] if finding else None,
+                "clause_id": finding["clause_id"] if finding else (clause or {}).get("id"),
+                "anchor": finding["anchor"] if finding else (clause or {}).get("anchor", "全文检查"),
+                "title": finding["title"] if finding else title,
                 "message": message,
             }
         )
@@ -77,6 +79,8 @@ def annotate_unresolved(document, report, draft):
         # One primary reason per finding. Preserve all underlying issues and document gaps.
         if decision.get("action") == "skip":
             reason = "user_skipped"
+        elif decision.get("action") == "edit" and (decision.get("issue") or not finding["citation"]):
+            reason = "issue"
         elif not finding["citation"]:
             reason = "missing_law"
         elif missing:
@@ -87,18 +91,26 @@ def annotate_unresolved(document, report, draft):
             reason = None
         finding.update(unresolved_fields(reason))
         if reason:
-            message = decision.get("issue") or "；".join(finding["issues"]) or UNRESOLVED_LABELS[reason]
+            details = [decision.get("issue"), *finding["issues"]]
+            message = "；".join(dict.fromkeys(filter(None, details))) or UNRESOLVED_LABELS[reason]
             add(reason, message, finding)
 
     # A document can have gaps even when the audit found no individual risks.
-    for name in missing:
-        add("missing_attachment", name)
+    if missing:
+        references = {}
+        for clause in document["clauses"]:
+            for match in documents.ATTACHMENT_REFERENCE.finditer(clause["text"]):
+                references.setdefault("附件" + match[1], clause)
+            if documents.UNNUMBERED_ATTACHMENT.search(clause["text"]):
+                references.setdefault("未编号附件", clause)
+        for name in missing:
+            add("missing_attachment", name, title="附件引用", clause=references.get(name))
     for warning in document.get("warnings", []):
         if not missing or warning != documents.ATTACHMENT_WARNING:
             add("issue", warning)
     for error in report["metrics"]["errors"]:
         reason = "missing_law" if error.endswith("/law_unavailable") else "issue"
-        add(reason, error)
+        add(reason, error, title="法源检索" if reason == "missing_law" else "审查异常")
     return items
 
 
@@ -404,39 +416,52 @@ def check_decision(item, decision, clause, mapping):
 
 def export_report(document, report, draft, mapping):
     clauses = {c["id"]: c for c in document["clauses"]}
-    revisions, pending = [], []
+    pending = annotate_unresolved(document, report, draft)
+    # Recheck only eligible revisions. Preserve the exact reasons already shown in the snapshot.
+    rechecked = {}
+    for item in report["findings"]:
+        if item["is_unresolved"]:
+            continue
+        decision = draft[item["id"]]
+        issue = check_decision(item, decision, clauses.get(item["clause_id"]), mapping)
+        if issue:
+            rechecked[item["id"]] = decision | {"issue": issue}
+    if rechecked:
+        pending = annotate_unresolved(document, report, draft | rechecked)
+    revisions = []
+    titles = {}
     for item in report["findings"]:
         decision = draft[item["id"]]
-        clause = clauses.get(item["clause_id"])
-        issue = decision["issue"] or check_decision(item, decision, clause, mapping)
-        citation = item["citation"]
+        title = documents.restore(item["title"], mapping)
         label = RISK_TYPES.get(item.get("risk_type"))
+        titles[item["id"]] = f"【{LEVELS[item['severity']]} · {label}】{title}" if label else title
+        if item["is_unresolved"]:
+            continue
+        citation = item["citation"]
         anchors = [item["anchor"]] + [
             clauses[cid]["anchor"] for cid in item.get("related_clause_ids", []) if cid in clauses
         ]
         row = dict(
-            title=f"【{LEVELS[item['severity']]} · {label}】{item['title']}" if label else item["title"],
+            finding_id=item["id"],
+            title=titles[item["id"]],
             anchor="、".join(anchors),
-            original=clause["text"] if clause else "未定位",
-            text="",
-            basis=issue or "",
+            original=clauses[item["clause_id"]]["text"],
         )
-        if issue:
-            row["basis"] = "，".join([issue] + item["issues"])
-            pending.append(row)
-            continue
         row["text"] = (
             decision["text"]
             if decision["action"] == "edit"
             else documents.restore(item["suggestion"], mapping)
         )
         row["basis"] = (
-            f"建议文本供协商，适用性已由复核人确认。{item['reason']}\n"
-            f"{citation['law']}{citation['article']}（{citation['version']}，"
+            f"商业协商说明：{documents.restore(item['reason'], mapping)}\n"
+            f"法律依据（适用性已由复核人确认）：{citation['law']}{citation['article']}（{citation['version']}，"
             f"{citation['effective']} 生效）\n{citation['quote']}\n"
             f"{citation['applicability']}\n{citation['url']}"
         )
         revisions.append(row)
-    for warning in document["warnings"] + document["missing_attachments"] + report["metrics"]["errors"]:
-        pending.append(dict(title="审查提示", anchor="全文", original="", text="", basis=warning))
-    return documents.render_docx(revisions, pending)
+    for row in pending:
+        row["title"] = documents.restore(row["title"], mapping)
+        row["basis"] = documents.restore(row["message"], mapping)
+        row["heading"] = titles.get(row["finding_id"], row["title"])
+        row["original"] = clauses.get(row["clause_id"], {}).get("text", "")
+    return documents.render_docx(revisions, pending), [r["finding_id"] for r in revisions]

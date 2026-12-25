@@ -1,4 +1,4 @@
-import {api, esc, closeModal, icon, pending, issues, watchProgress} from './shared.js';
+import {api, esc, modal, closeModal, icon, pending, issues, watchProgress} from './shared.js';
 import {renderActions} from './collaboration.js';
 
 const levels = {high:'高风险', medium:'中风险', low:'低风险'};
@@ -202,7 +202,7 @@ export function openReview(view, id, initialFinding, nav) {
       await load(deciding);
       if (!nav.valid() || blocked) return false;
       if (deciding) nav.toast(response.decision?.issue ? `已记入未决事项 · ${response.decision.issue}` : '复核决定已保存');
-      if (suffix === '/confirm') nav.toast('本版已确认，可以下载对照稿。');
+      if (suffix === '/confirm') nav.toast('本版已确认。' + response.export_notice);
       return true;
     } catch (e) {
       if (!nav.valid()) return false;
@@ -217,11 +217,31 @@ export function openReview(view, id, initialFinding, nav) {
     }
   }
 
-  async function download() {
+  function download() {
+    if (!nav.valid() || busy || blocked || collab.my_role !== 'owner' || task.status !== 'confirmed' || !task.mapping_available) return;
+    if (!task.unresolved_count) return saveReport();
+    const snapshot = task;
+    const dialog = modal('导出对照稿 · 含未决事项', `
+      <p>以下 ${task.unresolved_count} 项保留原文，并列入未决事项汇总表。</p>
+      <ul>${task.unresolved_items.map(item => `<li>${esc(item.anchor)} · ${esc(item.title)} ·
+        ${esc(item.unresolved_label)}<p>${esc(item.message)}</p></li>`).join('')}</ul>
+      <div class="dialog-actions"><button class="btn" data-cancel-export>取消</button>
+        <button class="btn primary" data-confirm-export>确认导出</button></div>`);
+    dialog.querySelector('[data-cancel-export]').onclick = closeModal;
+    dialog.querySelector('[data-confirm-export]').onclick = () => {
+      closeModal();
+      if (snapshot === task) saveReport();
+    };
+  }
+
+  async function saveReport() {
     if (!nav.valid() || busy || blocked || collab.my_role !== 'owner' || task.status !== 'confirmed' || !task.mapping_available) return;
     lock(true);
     try {
-      const blob = await api(path + '/export', {method:'POST',body:version(),blob:true});
+      const {task_id, contract_version} = task;
+      const body = {...version(), task_id, contract_version,
+        idempotency_key:`comparison:${task_id}:${task.version}:${task.decision_version}`};
+      const blob = await api(path + '/export', {method:'POST',body,blob:true});
       if (!nav.valid()) return;
       const link = document.createElement('a');
       link.href = URL.createObjectURL(blob);
@@ -229,7 +249,11 @@ export function openReview(view, id, initialFinding, nav) {
       link.click();
       setTimeout(() => URL.revokeObjectURL(link.href), 30000);
     } catch (e) {
-      if (nav.valid()) stop(e.message);
+      if (!nav.valid()) return;
+      if (e.status === 409) {
+        window.alert(e.message + '。将重新读取合同状态，请核对后再导出。');
+        await load();
+      } else stop(e.message);
     } finally {
       if (nav.valid()) lock(false);
     }
@@ -243,7 +267,7 @@ export function openReview(view, id, initialFinding, nav) {
     const done = findings.filter(f => task.decisions[f.id]).length;
     const warnings = issues(task);
     const unresolved = findings.filter(f => pending(task,f));
-    const totalPending = unresolved.length + warnings.length;
+    const totalPending = task.unresolved_count;
     const filterRows = {
       all:findings, todo:findings.filter(f=>!task.decisions[f.id]), pending:unresolved,
       high:findings.filter(f=>f.severity==='high'), medium:findings.filter(f=>f.severity==='medium'), low:findings.filter(f=>f.severity==='low'),

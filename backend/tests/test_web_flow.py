@@ -290,8 +290,9 @@ def apply_decisions(page, edit_payment: bool, skip_first: bool, *, expected_coun
 
 
 def export_bytes(page, *, action: str = "export") -> bytes:
+    page.locator(f'[data-collaboration-action="{action}"]').click()
     with page.expect_download(timeout=30_000) as result:
-        page.locator(f'[data-collaboration-action="{action}"]').click()
+        page.locator("[data-confirm-export]").click(timeout=5000)
     return result.value.path().read_bytes()
 
 
@@ -312,9 +313,17 @@ def test_web_personal_review_exports_idempotent_reports_with_pending_items(brows
     page.locator('[data-collaboration-action="confirm"]').click()
     page.locator('[data-collaboration-action="confirm-task"]').click()
     page.locator('[data-collaboration-action="export"]').wait_for()
+    exports = []
+    page.on("request", lambda r: exports.append(r.post_data_json) if r.url.endswith("/export") else None)
+    page.locator('[data-collaboration-action="export"]').click()
+    page.locator("dialog").filter(has_text="人工跳过").wait_for(timeout=5000)
+    page.locator("[data-cancel-export]").click()
+    assert not exports
     first = export_bytes(page)
     second = export_bytes(page)
     assert first == second
+    assert len(exports) == 2 and exports[0] == exports[1]
+    assert set(exports[0]) == {"task_id", "version", "contract_version", "decision_version", "idempotency_key"}
     report = document_text(first)
     assert "甲方应在阶段验收完成并收到发票后十个工作日内支付该阶段款项。" in report
     assert "跳过" in report and "未决事项" in report
@@ -329,7 +338,31 @@ def test_web_personal_review_exports_idempotent_reports_with_pending_items(brows
     page.locator('[data-collaboration-action="confirm-task"]').click()
     page.locator('[data-collaboration-action="export"]').wait_for()
     missing_report = document_text(export_bytes(page))
-    assert "附件一" in missing_report
+    assert "附件一" in missing_report and "缺附件" in missing_report
+    assert f"未决事项 {pending} 项" in missing_report
+    page.close()
+
+
+def test_web_export_without_pending_refreshes_snapshot_on_conflict(browser, browser_server):
+    page = browser.new_page(ignore_https_errors=True, accept_downloads=True)
+    register(page, browser_server, "export-retry@example.test", "导出复核人")
+    import_contract(page, contract_docx(), "导出版本冲突.docx")
+    apply_decisions(page, edit_payment=False, skip_first=False)
+    page.locator('[data-collaboration-action="confirm"]').click()
+    page.locator('[data-collaboration-action="confirm-task"]').click()
+    download = page.locator('[data-collaboration-action="export"]')
+    download.wait_for()
+    conflicts = []
+    page.once("dialog", lambda dialog: (conflicts.append(dialog.message), dialog.accept()))
+    page.route("**/export", lambda r: r.fulfill(status=409, json={"detail": "合同版本变化"}), times=1)
+    task_url = browser_server + "/tasks/" + page.evaluate("history.state.taskId")
+    with page.expect_response(task_url), page.expect_response(task_url + "/collaboration"):
+        download.click()
+    assert len(conflicts) == 1 and "合同版本变化" in conflicts[0]
+    with page.expect_download(timeout=15000) as result:
+        download.click()
+    data = result.value.path().read_bytes()
+    assert "已确认修订 4 项，未决事项 0 项" in document_text(data)
     page.close()
 
 

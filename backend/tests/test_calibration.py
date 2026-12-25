@@ -165,12 +165,12 @@ def test_export_shows_categories_and_severity_after_confirmation(api, upload):
     from io import BytesIO
 
     from docx import Document
-    from test_review import save_all, version
+    from test_review import export_body, save_all, version
 
     task = upload(extra="乙方不得请求法院调减违约金。")
     path = save_all(api, task)
     assert api.post(path + "/confirm", json=version(task)).status_code == 200
-    doc = Document(BytesIO(api.post(path + "/export", json=version(task)).content))
+    doc = Document(BytesIO(api.post(path + "/export", json=export_body(task)).content))
     titles = [p.text for p in doc.paragraphs]
     assert any("中风险" in t and "法律风险" in t for t in titles)
     assert any("高风险" in t and "商业风险" in t for t in titles)

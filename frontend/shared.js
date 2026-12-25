@@ -55,13 +55,12 @@ export function modal(title, html) {
 }
 
 export function pending(task, f) {
-  const d = task.decisions?.[f.id];
-  return !f.verified || !f.citation || !!f.issues?.length || d?.action === 'skip' || !!d?.issue;
+  return f.is_unresolved;
 }
 
 export function issues(task) {
-  return [...(task.warnings || []), ...(task.missing_attachments || []).map(v => `缺失附件：${v}`),
-          ...(task.metrics?.errors || [])];
+  return task.unresolved_items.filter(item => !item.finding_id)
+    .map(item => `${item.anchor} · ${item.unresolved_label} · ${item.message}`);
 }
 
 // Only short-lived access tokens enter JS. The browser rotates the HttpOnly cookie.
